@@ -72,7 +72,7 @@ export function setupSlothLayout() {
     if (overlay) bindRoot(overlay, overlay.querySelectorAll('.scp-sp-tab-pane > .scp-sp-group'), open);
     for (const root of document.querySelectorAll('.st-copilot-settings')) {
         const groups = [...root.querySelectorAll('.scp-settings-flat-section')];
-        bindRoot(root, groups, new Set(groups.slice(0,1)));
+        bindRoot(root, groups, new Set());
     }
     // Settings link opens the complete editor without adding another settings copy.
     document.getElementById('scp-open-full-settings')?.addEventListener('click', () => import('./ui-settings.js').then(m => m.openSettingsPanel()));

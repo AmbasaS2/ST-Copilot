@@ -122,3 +122,18 @@ test('common and data settings use concise labels without changing user content'
     configureLocale('en');
     assert.equal(t('Data management'),'Data management');
 });
+
+
+test('Copilot keeps its English title and describes every feature in Korean', async () => {
+    const { configureLocale, t } = await import('../src/utils/sloth-i18n.js');
+    configureLocale('ko');
+    assert.equal(t('ST-Copilot'), 'Copilot');
+    assert.equal(t('Copilot (Sloth)'), 'Copilot');
+    assert.equal(t('Lorebook Knowledge Graph'), '로어북 관계도');
+    assert.equal(t('Advanced settings'), '고급 설정');
+    assert.equal(t('Keep selected messages and entries in the AI context.'), '선택한 메시지와 항목을 AI 참고 자료에 고정합니다.');
+    configureLocale('en');
+    assert.equal(t('ST-Copilot'), 'Copilot');
+    assert.equal(t('Copilot (Sloth)'), 'Copilot');
+    assert.equal(t('View and edit lorebook entries.'), 'View and edit lorebook entries.');
+});

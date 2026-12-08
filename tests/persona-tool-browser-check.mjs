@@ -42,6 +42,24 @@ const fixture = "(" + (async function fixtureMain(){
  check(report.stages.at(-1).storage.verify===0&&report.stages.at(-1).storage.read===0,'closed navigation touched files');
  document.getElementById('scp-wand-btn').click();await app.ensureCopilotChat();await pause(450);
  check(document.getElementById('scp-window').style.display==='flex','window failed to open');
+ const native=document.querySelector('.st-copilot-settings');
+ check(native.querySelector(':scope > .inline-drawer > .inline-drawer-header b').textContent==='Copilot','native name translated');
+ check(document.querySelector('#scp-window .scp-title').title==='Copilot','window branding translated');
+ const advancedNative=native.querySelector('.scp-native-advanced');
+ check(!advancedNative.open&&!advancedNative.contains(document.getElementById('scp-enabled'))&&!advancedNative.contains(document.getElementById('scp-open-full-settings')),'native quick launch hidden');
+ check(advancedNative.contains(document.getElementById('scp-opacity-slider')),'advanced setting removed');
+ const menuTrigger=document.getElementById('scp-menu-trigger'),menu=document.getElementById('scp-menu-panel');
+ menuTrigger.click();await pause(120);
+ const items=[...menu.querySelectorAll('.scp-menu-item')];
+ check(menu.classList.contains('open')&&items.length===10,'menu not open or missing feature');
+ check(items.every(item=>item.querySelector('.scp-menu-label')?.textContent.trim()&&item.querySelector('.scp-menu-description')?.textContent.trim()),'menu feature lacks explanation');
+ check(items.some(item=>item.querySelector('.scp-menu-label').textContent==='로어북 관계도'),'Korean menu labels missing');
+ const mr=menu.getBoundingClientRect();
+ check(mr.width>0&&mr.left>=-1&&mr.right<=innerWidth+1,'menu exceeds viewport: '+JSON.stringify({left:mr.left,right:mr.right,width:innerWidth}));
+ check(document.querySelector('#scp-qp-toggle-btn > span').textContent.trim()&&document.querySelector('#scp-fav-btn > span').textContent.trim(),'toolbar action labels absent');
+ report.menu={features:items.length,width:Math.round(mr.width),nativeQuickLaunch:true,descriptions:true};
+ menuTrigger.click();
+
  check(document.getElementById('scp-sess-name').textContent==='No Sessions'||document.getElementById('scp-sess-name').textContent==='대화방 없음','empty session display: '+document.getElementById('scp-sess-name').textContent);
  for(let i=0;i<40;i++){ctx.chat.push({mes:'RP '+i,name:'Fixture',send_date:String(i)});await emit('MESSAGE_RECEIVED');}
  await pause(1000);await stage('open empty + 40 messages');

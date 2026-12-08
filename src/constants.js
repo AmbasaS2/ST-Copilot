@@ -1,5 +1,5 @@
 export const EXT_NAME = 'st_copilot';
-export const EXT_DISPLAY = 'Copilot (Sloth)';
+export const EXT_DISPLAY = 'Copilot';
 export const WIN_ID = 'scp-window';
 export const ICON_ID = 'scp-dock-icon';
 export const MODAL_ID = 'scp-ctx-modal';

@@ -1,12 +1,25 @@
 <div class="st-copilot-settings">
     <div class="inline-drawer">
         <div class="inline-drawer-toggle inline-drawer-header">
-            <b>ST-Copilot</b>
+            <b>Copilot</b>
             <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
         </div>
-        <div class="inline-drawer-content" style="padding-top:10px;">
+        <div class="inline-drawer-content">
             <div class="flex-container flexFlowColumn gap-1">
 
+                    <label class="checkbox_label">
+                        <input id="scp-enabled" type="checkbox" />
+                        <span>Enable ST-Copilot</span>
+                    </label>
+                    <div class="flex-container gap-1">
+                        <button id="scp-open-window" class="menu_button interactable" style="flex:1">
+                            <i class="fa-solid fa-robot"></i> Open Copilot
+                        </button>
+                        <button type="button" id="scp-open-full-settings" class="menu_button interactable" style="flex:1"><i class="fa-solid fa-gear"></i> Full settings</button>
+                    </div>
+                <details class="scp-native-advanced">
+                    <summary>Advanced settings</summary>
+                    <div class="flex-container flexFlowColumn gap-1">
                 <!-- ── General ─────────────────────────────────── -->
                 <div class="scp-settings-flat-section">
                     <div class="scp-settings-flat-title"><i class="fa-solid fa-sliders"></i> Common settings</div>
@@ -16,10 +29,6 @@
   <label class="scp-sloth-option" title="Show Copilot pin buttons in the main roleplay chat."><input type="checkbox" data-scp-sloth-setting="slothRoleplayPins"><span>Show roleplay pin buttons</span></label>
   <label class="scp-sloth-option" title="Assemble the full context for a more accurate token estimate. Off uses a lightweight estimate."><input type="checkbox" data-scp-sloth-setting="slothExactTokenCount"><span>Detailed token estimate (slower)</span></label>
 </div>
-                    <label class="checkbox_label">
-                        <input id="scp-enabled" type="checkbox" />
-                        <span>Enable ST-Copilot</span>
-                    </label>
                     <label class="checkbox_label" style="margin-top:6px">
                         <input id="scp-icon-persistent" type="checkbox" />
                         <span>Always show floating icon</span>
@@ -39,15 +48,9 @@
                             <span id="scp-opacity-val" style="font-size:12px;min-width:34px;text-align:right;color:var(--SmartThemeQuoteColor,#a99bfb)">95%</span>
                         </div>
                     </div>
-                    <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap">
-                        <button id="scp-open-window" class="menu_button interactable" style="flex:1">
-                            <i class="fa-solid fa-robot"></i> Open Copilot
-                        </button>
-                        <button type="button" id="scp-open-full-settings" class="menu_button interactable" style="flex:1"><i class="fa-solid fa-gear"></i> Full settings</button>
                         <button type="button" class="menu_button interactable scp-start-tutorial" style="flex:1">
                             <i class="fa-solid fa-compass"></i> Start tutorial
                         </button>
-                    </div>
                 </div>
                 <div class="scp-settings-flat-section">
                     <div class="scp-settings-flat-title"><i class="fa-solid fa-database"></i> Data management</div>
@@ -427,6 +430,8 @@
                     </div>
                 </div>
 
+                    </div>
+                </details>
             </div>
         </div>
     </div>

@@ -7,15 +7,15 @@
     <div class="scp-header" id="scp-drag-handle">
         <div class="scp-header-left">
             <span class="scp-logo">${I.bot}</span>
-            <span class="scp-title">ST-Copilot</span>
+            <span class="scp-title">Copilot</span>
             <span class="scp-char-badge" id="scp-char-badge"></span>
         </div>
         <div class="scp-header-right">
-            <button class="scp-hbtn scp-search-hbtn" id="scp-search-btn" title="Search in chat (Ctrl+F)">${I.search}</button>
-            <button class="scp-hbtn scp-hbtn-ghost" id="scp-ghost-btn" title="Toggle Ghost Mode — transparent & click-through">${I.ghost}</button>
-            <button class="scp-hbtn scp-hbtn-gear" id="scp-ext-settings-btn" title="Settings">${I.gear}<span class="scp-gear-ov-dot" id="scp-gear-ov-dot" style="display:none"></span></button>
-            <button class="scp-hbtn" id="scp-min-btn" title="Minimize to icon">${I.minus}</button>
-            <button class="scp-hbtn scp-hbtn-close" id="scp-close-btn" title="Hide">${I.x}</button>
+            <button class="scp-hbtn scp-search-hbtn" id="scp-search-btn" title="Search in chat (Ctrl+F)" aria-label="Search in chat (Ctrl+F)">${I.search}</button>
+            <button class="scp-hbtn scp-hbtn-ghost" id="scp-ghost-btn" title="Toggle Ghost Mode — transparent & click-through" aria-label="Toggle Ghost Mode — transparent & click-through">${I.ghost}</button>
+            <button class="scp-hbtn scp-hbtn-gear" id="scp-ext-settings-btn" title="Settings" aria-label="Settings">${I.gear}<span class="scp-gear-ov-dot" id="scp-gear-ov-dot" style="display:none"></span></button>
+            <button class="scp-hbtn" id="scp-min-btn" title="Minimize to icon" aria-label="Minimize to icon">${I.minus}</button>
+            <button class="scp-hbtn scp-hbtn-close" id="scp-close-btn" title="Hide" aria-label="Hide">${I.x}</button>
         </div>
     </div>
 
@@ -44,8 +44,8 @@
                     </div>
                 </div>
             </div>
-            <button class="scp-tbtn" id="scp-rename-sess-btn" title="Rename session">${I.edit}</button>
-            <button class="scp-tbtn scp-tbtn-danger" id="scp-del-sess-btn" title="Delete session">${I.trash}</button>
+            <button class="scp-tbtn" id="scp-rename-sess-btn" title="Rename session" aria-label="Rename session">${I.edit}</button>
+            <button class="scp-tbtn scp-tbtn-danger" id="scp-del-sess-btn" title="Delete session" aria-label="Delete session">${I.trash}</button>
         </div>
         <div class="scp-toolbar-sep"></div>
         <label class="scp-depth-label" title="Main chat messages injected into each request">RP range</label>
@@ -53,11 +53,11 @@
         <span class="scp-depth-val scp-depth-clickable" id="scp-depth-val" title="Click to enter exact value">15</span>
         <div class="scp-toolbar-sep"></div>
         <div class="scp-pick-wrap">
-            <button class="scp-tbtn" id="scp-pick-btn" title="Pick specific chat messages for context (replaces Ctx slider)">${I.pick}</button>
+            <button class="scp-tbtn" id="scp-pick-btn" title="Pick specific chat messages for context (replaces Ctx slider)" aria-label="Pick specific chat messages for context (replaces Ctx slider)">${I.pick}</button>
             <span class="scp-pick-badge" id="scp-pick-badge" style="display:none"></span>
         </div>
         <div class="scp-menu-dropdown" id="scp-menu-dropdown">
-            <button class="scp-tbtn" id="scp-menu-trigger" title="Menu">${I.menu}</button>
+            <button class="scp-tbtn" id="scp-menu-trigger" title="Menu" aria-label="Features">${I.menu}<span>Features</span></button>
             <div class="scp-menu-panel" id="scp-menu-panel">
                 <button class="scp-menu-item" id="scp-menu-lb-item">${I.book}<span>Lorebook Manager</span></button>
                 <button class="scp-menu-item" id="scp-menu-char-item">${I.user}<span>Character Manager</span></button>
@@ -70,11 +70,11 @@
     <div class="scp-search-bar" id="scp-search-bar">
         <span class="scp-search-bar-icon">${I.search}</span>
         <input type="text" id="scp-search-input" class="scp-search-input" placeholder="Search messages…" autocomplete="off" spellcheck="false">
-        <button class="scp-search-nav scp-search-word-btn" id="scp-search-word" title="Whole word">W</button>
+        <button class="scp-search-nav scp-search-word-btn" id="scp-search-word" title="Whole word" aria-label="Whole word">W</button>
         <span class="scp-search-count" id="scp-search-count"></span>
-        <button class="scp-search-nav" id="scp-search-prev" title="Previous (Shift+Enter)">↑</button>
-        <button class="scp-search-nav" id="scp-search-next" title="Next (Enter)">↓</button>
-        <button class="scp-search-close-btn" id="scp-search-close" title="Close">✕</button>
+        <button class="scp-search-nav" id="scp-search-prev" title="Previous (Shift+Enter)" aria-label="Previous (Shift+Enter)">↑</button>
+        <button class="scp-search-nav" id="scp-search-next" title="Next (Enter)" aria-label="Next (Enter)">↓</button>
+        <button class="scp-search-close-btn" id="scp-search-close" title="Close" aria-label="Close">✕</button>
     </div>
 
     <div class="scp-messages" id="scp-messages"></div>
@@ -82,14 +82,14 @@
     <div class="scp-thinking-bar" id="scp-thinking-bar" style="display:none">
         <div class="scp-dots"><span></span><span></span><span></span></div>
         <span id="scp-thinking-text">Thinking…</span>
-        <button class="scp-stop-btn" id="scp-stop-btn" title="Abort">${I.stop}</button>
+        <button class="scp-stop-btn" id="scp-stop-btn" title="Abort" aria-label="Abort">${I.stop}</button>
     </div>
 
     <div class="scp-actions-bar">
-        <button class="scp-action-btn" id="scp-inspect-btn" title="View raw context payload">${I.search}<span>Context</span></button>
-        <button class="scp-action-btn" id="scp-regen-btn" title="Regenerate last response">${I.refresh}<span>Regen</span></button>
-        <button class="scp-action-btn scp-qp-toggle-action" id="scp-qp-toggle-btn" title="Quick Prompts">${I.lightning}</button>
-        <button class="scp-action-btn scp-fav-toggle-action" id="scp-fav-btn" title="Starred Messages">${I.star}</button>
+        <button class="scp-action-btn" id="scp-inspect-btn" title="View raw context payload" aria-label="View raw context payload">${I.search}<span>Raw Context Payload</span></button>
+        <button class="scp-action-btn" id="scp-regen-btn" title="Regenerate last response" aria-label="Regenerate last response">${I.refresh}<span>Regen</span></button>
+        <button class="scp-action-btn scp-qp-toggle-action" id="scp-qp-toggle-btn" title="Quick Prompts" aria-label="Quick Prompts">${I.lightning}<span>Quick Prompts</span></button>
+        <button class="scp-action-btn scp-fav-toggle-action" id="scp-fav-btn" title="Starred Messages" aria-label="Starred Messages">${I.star}<span>Favorites</span></button>
         <div class="scp-flex-grow"></div>
         <span class="scp-token-count" id="scp-token-count" title="Estimated payload tokens"></span>
         <span class="scp-msg-count" id="scp-msg-count"></span>
@@ -98,9 +98,9 @@
     <div class="scp-qp-bar" id="scp-qp-bar"></div>
 
     <div class="scp-input-row">
-        <button class="scp-attach-btn" id="scp-attach-btn" title="Attach files or images">${I.paperclip}</button>
+        <button class="scp-attach-btn" id="scp-attach-btn" title="Attach files or images" aria-label="Attach files or images">${I.paperclip}</button>
         <textarea id="scp-input" class="scp-input" placeholder="Ask about the roleplay…" rows="1"></textarea>
-        <button class="scp-send-btn" id="scp-send-btn" title="Send (Enter)">${I.send}</button>
+        <button class="scp-send-btn" id="scp-send-btn" title="Send (Enter)" aria-label="Send (Enter)">${I.send}</button>
     </div>
 
     <div id="scp-fav-panel" class="scp-fav-panel" style="display:none">

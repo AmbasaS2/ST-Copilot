@@ -1,12 +1,12 @@
 {
-  "display_name": "Copilot (Sloth)",
+  "display_name": "Copilot",
   "loading_order": 60,
   "requires": [],
   "optional": [],
   "js": "index.js",
   "css": "sloth.css",
   "author": "QQ-Corporation (fork: AmbasaS2)",
-  "version": "3.0.0-ambasa.5",
+  "version": "3.0.0-ambasa.6",
   "homePage": "https://github.com/AmbasaS2/ST-Copilot",
   "auto_update": true,
   "description": "SillyTavern companion with lightweight runtime, Korean/English UI and native theme integration."

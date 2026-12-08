@@ -754,7 +754,57 @@ Object.assign(ko, {
   "Click to open the edit panel and fix manually": "편집 창에서 직접 수정",
   "No editable lorebooks available": "수정할 수 있는 로어북이 없습니다."
 });
-const en = { "ST-Copilot": "Copilot (Sloth)", "Enable ST-Copilot": "Enable Copilot (Sloth)", "Find and delete leftover empty Copilot session files in user/files": "Scan for potentially unreferenced session files; never deletes automatically." };
+// Presentation labels and descriptions. Keep protocol keys and model prompts unchanged.
+Object.assign(ko, {
+  "ST-Copilot": "Copilot",
+  "Copilot (Sloth)": "Copilot",
+  "ST-Copilot — click to restore": "Copilot 열기",
+  "Managers": "자료 관리",
+  "Context & world": "AI 참고 자료",
+  "History & actions": "기록 및 검색",
+  "Lorebook Knowledge Graph": "로어북 관계도",
+  "Activation Inspector": "로어북 발동 확인",
+  "Context Pins": "참고 자료 고정",
+  "Sessions & Tags": "대화방 관리",
+  "Advanced settings": "고급 설정",
+  "Features": "기능",
+  "RP range": "RP 메시지",
+  "Raw Context Payload": "전송 내용",
+  "Favorites": "즐겨찾기",
+  "Quick Prompts": "빠른 프롬프트",
+  "Session": "대화방",
+  "View and edit character cards.": "캐릭터 카드 내용을 확인하고 수정합니다.",
+  "View and edit lorebook entries.": "로어북 항목을 확인하고 수정합니다.",
+  "Review changes, proposals, and undo history.": "AI 수정 제안을 확인하고 변경 기록을 되돌릴 수 있습니다.",
+  "Manage information remembered by Copilot.": "Copilot이 기억하는 정보를 확인하고 수정합니다.",
+  "View and edit SillyTavern preset prompts.": "실리태번 프리셋의 프롬프트를 확인하고 수정합니다.",
+  "Explore connections between lorebook entries.": "로어북 항목 사이의 관계를 시각적으로 확인합니다.",
+  "Inspect lorebook keywords and activation conditions.": "로어북 키워드와 발동 조건을 확인합니다.",
+  "Keep selected messages and entries in the AI context.": "선택한 메시지와 항목을 AI 참고 자료에 고정합니다.",
+  "Search conversations and open tools by name.": "대화 내용을 찾거나 이름으로 기능을 실행합니다.",
+  "Organize Copilot conversations with tags.": "Copilot 대화방을 태그로 분류하고 관리합니다.",
+  "Choose the model Copilot uses to answer.": "Copilot 응답에 사용할 모델과 연결 방식을 정합니다.",
+  "Choose which roleplay information Copilot receives.": "Copilot에게 보낼 RP 메시지와 캐릭터 정보를 정합니다.",
+  "Save and reuse a set of Copilot settings.": "현재 설정을 저장하고 다른 채팅에서도 불러올 수 있습니다.",
+  "Allow Copilot to read or modify information through tools.": "AI가 도구를 사용해 정보를 조회하거나 수정할 수 있도록 합니다.",
+  "Copilot remembers selected information separately from the roleplay lorebook.": "RP 로어북과 별개로 Copilot이 참고할 정보를 기억합니다.",
+  "Choose the speaking style and personality of Copilot.": "Copilot의 말투와 인격을 정합니다.",
+  "Only changes how the Copilot window looks.": "Copilot 창의 표시 방식만 바꿉니다.",
+  "Detailed token estimate (slower)": "정밀 토큰 계산 (느림)",
+  "Low Performance Mode (Save CPU)": "저사양 모드 (CPU 절약)",
+  "Show roleplay pin buttons": "RP 메시지 고정 버튼 표시",
+  "Wobbly window drag (jelly physics)": "창 이동 시 흔들림 효과",
+  "Toggle Ghost Mode — transparent & click-through": "투명 모드: 창 뒤쪽 조작",
+  "Ghost Mode": "투명 모드",
+  "Enable ST-Copilot": "Copilot 활성화",
+  "Open Copilot": "Copilot 열기",
+  "Context Payload": "AI에 보낼 정보",
+  "Session History Limit": "Copilot 대화 기록 범위",
+  "Main Chat Depth": "RP 메시지 범위",
+  "Max additional tool rounds": "최대 추가 도구 호출 횟수",
+  "View raw context payload": "AI에 실제 전송할 내용 확인"
+});
+const en = { "ST-Copilot": "Copilot", "Copilot (Sloth)": "Copilot", "Enable ST-Copilot": "Enable Copilot", "Find and delete leftover empty Copilot session files in user/files": "Scan for potentially unreferenced session files; never deletes automatically." };
 let locale = 'en';
 export function configureLocale(preference) {
     let language = globalThis.navigator?.language || 'en';
