@@ -62,9 +62,10 @@ export function createDataStore({source, read, write, saveHost, withLock = work 
         if (before !== next || beforeError !== failure) onStatus(status());
     };
     const assertHost = () => { if (source() !== host) throw new Error('Copilot settings context changed. Reload before saving.'); };
-    const legacy = () => Object.fromEntries(DATA_KEYS.filter(key => Object.hasOwn(host,key)).map(key => [key, clone(host[key])]));
+    const legacy = () => Object.fromEntries(DATA_KEYS.filter(key => Object.hasOwn(host,key) && host[key] !== undefined).map(key => [key, clone(host[key])]));
     async function confirmLegacy(remote) {
         const current = legacy(), removable = [];
+        normalize(current);
         for (const [key,value] of Object.entries(current)) {
             if (meaningful(key,value) && !same(value,remote.data[key])) {
                 const fingerprint = await digest(value);
@@ -101,6 +102,7 @@ export function createDataStore({source, read, write, saveHost, withLock = work 
             assertHost();
             await reconcileAttempt(remote);
             const current = legacy();
+            normalize(current);
             if (remote === null && host.slothDataFormat === 1) throw new Error('The linked Copilot data file is missing. Nothing was overwritten.');
             if (remote === null && Object.entries(current).some(([key,value]) => meaningful(key,value))) {
                 const legacyDigests = {};
@@ -134,7 +136,10 @@ export function createDataStore({source, read, write, saveHost, withLock = work 
                 const generation = changed, snapshot = normalize(data);
                 const remote = validate(await read());
                 assertHost();
-                if (!await reconcileAttempt(remote) && !same(remote,base)) throw new Error('Copilot data changed on another device. Unsaved changes are retained; no overwrite was attempted.');
+                const recovered = await reconcileAttempt(remote);
+                if (!recovered && !same(remote,base)) throw new Error('Copilot data changed on another device. Unsaved changes are retained; no overwrite was attempted.');
+                if (recovered) await confirmLegacy(base);
+                else if (attempt) attempt = null;
                 if (base && same(snapshot,normalize(base.data))) { saved = generation; continue; }
                 if (!base && !Object.entries(snapshot).some(([key,value]) => meaningful(key,value))) { saved = generation; attempt = null; continue; }
                 const payload = {format:DATA_FORMAT,revision:(base?.revision||0)+1,writeId:newId(),legacyDigests:base?.legacyDigests||{},data:snapshot};

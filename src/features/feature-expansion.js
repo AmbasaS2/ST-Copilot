@@ -1,6 +1,6 @@
 import { icon } from '../ui/ui-icons.js';
 import { t } from '../utils/sloth-i18n.js';
-import { getSettings, saveSettings, getCurrentSession, getActiveSession, getChatBucket } from '../session.js';
+import { getSettings, saveSettings, getCopilotData, ensureCopilotData, isCopilotDataReady, getCurrentSession, getActiveSession, getChatBucket } from '../session.js';
 import {
     openContextPins,
     pinRoleplayMessage,
@@ -200,7 +200,7 @@ export function setupExpansion() {
     });
     document.addEventListener('scp-session-updated', () => syncMessageContextPins());
     const schedulePins = () => {
-        if (scheduled || !getSettings().enabled || !getSettings().slothRoleplayPins) return;
+        if (scheduled || !isCopilotDataReady() || !getSettings().enabled || !getSettings().slothRoleplayPins) return;
         scheduled = true;
         requestAnimationFrame(addPins);
     };
@@ -209,10 +209,11 @@ export function setupExpansion() {
         const enabled = !!getSettings().slothRoleplayPins && !!getSettings().enabled;
         if (enabled === pinsEnabled) return;
         pinsEnabled = enabled;
-        if (enabled) schedulePins();
+        if (enabled) ensureCopilotData().then(schedulePins).catch(() => {});
         else document.querySelectorAll('#chat .scp-rp-pin').forEach(button => button.remove());
     });
-    schedulePins();
+    if (pinsEnabled) ensureCopilotData().then(schedulePins).catch(() => {});
+    document.addEventListener('scp-data-status', () => { if (isCopilotDataReady()) schedulePins(); });
     const ctx = SillyTavern.getContext(),
         types = ctx.event_types || ctx.eventTypes || {};
     for (const name of ['MESSAGE_RECEIVED', 'MESSAGE_SENT', 'MESSAGE_DELETED', 'MESSAGE_EDITED', 'MESSAGE_UPDATED', 'MESSAGE_SWIPED', 'CHAT_CHANGED', 'USER_MESSAGE_RENDERED', 'CHARACTER_MESSAGE_RENDERED', 'MORE_MESSAGES_LOADED'])
@@ -220,7 +221,7 @@ export function setupExpansion() {
             ctx.eventSource?.on(types[name], (index) => {
                 try {
                     if (!getSettings().enabled) return;
-                    if (getSettings().contextPins?.length) syncMessageContextPins(name === 'MESSAGE_SWIPED' ? { roleplaySwipedIndex: Number(index) } : {});
+                    if (getCopilotData().contextPins?.length) syncMessageContextPins(name === 'MESSAGE_SWIPED' ? { roleplaySwipedIndex: Number(index) } : {});
                     expireTemporaryMemories();
                     schedulePins();
                 } catch (error) {

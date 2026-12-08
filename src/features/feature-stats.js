@@ -1,3 +1,4 @@
+import { getCopilotData, requireCopilotData, saveCopilotData, ensureCopilotData, isCopilotDataReady } from '../session.js';
 import { getSettings, saveSettings, getBindingKey } from '../session.js';
 import { escHtml, showCustomDialog } from '../utils/util-dom.js';
 import { EXT_DISPLAY } from '../constants.js';
@@ -16,7 +17,7 @@ const _STAT_META = [
 ];
 
 export function _ensureStats() {
-    const s = getSettings();
+    const s = getCopilotData();
     if (!s.stats) s.stats = { g:{}, c:{}, ch:{} };
     if (!s.stats.g) s.stats.g = {};
     if (!s.stats.c) s.stats.c = {};
@@ -35,6 +36,7 @@ export function _toDateKey(d) {
 
 export function recordStat(metricIdx, value = 1) {
     try {
+        if (!isCopilotDataReady()) return;
         if (metricIdx < 0 || metricIdx >= _STAT_N || !value) return;
         const st = _ensureStats();
         const dk = _statDateKey();
@@ -49,7 +51,7 @@ export function recordStat(metricIdx, value = 1) {
         inc(st.c[charId]);
         if (!st.ch[chk]) st.ch[chk] = {};
         inc(st.ch[chk]);
-        saveSettings();
+        saveCopilotData();
     } catch(_) {}
 }
 
@@ -201,8 +203,8 @@ export function renderStatsPane(container) {
     resetBtn.addEventListener('click', async () => {
         const ok = await showCustomDialog({ type:'confirm', title:'Reset Statistics', message:'Delete ALL collected statistics permanently? This cannot be undone.', delayConfirm:3 });
         if (!ok) return;
-        getSettings().stats = { g:{}, c:{}, ch:{} };
-        saveSettings();
+        requireCopilotData().stats = { g:{}, c:{}, ch:{} };
+        saveCopilotData();
         renderStatsPane(container);
         toastr.success('Statistics cleared.', EXT_DISPLAY);
     });

@@ -1,4 +1,5 @@
 import { icon } from './ui/ui-icons.js';
+import { setupSlothDataControls } from './utils/sloth-data-ui.js';
 import { setupPersonaSettings } from './utils/sloth-persona.js';
 import { configureLocale, localizeTemplate, setupSlothSettings, t } from './utils/sloth-i18n.js';
 import { setupOnboarding } from './features/feature-onboarding.js';
@@ -6,7 +7,7 @@ import { EXT_NAME, EXT_DISPLAY, CHANGELOG, I, WIN_ID, ICON_ID, MODAL_ID, ICON_ST
 import { state } from './state.js';
 import { setupExpansion } from './features/feature-expansion.js';
 import { sortSessions, sessionTagBadges, openSessionOrganizer } from './features/feature-session-organizer.js';
-import { getSettings, saveSettings, isActiveSessionReady, isBucketForCurrentChat, getChatStorageIdentity, getChatBucket, setActiveSession, confirmDeleteCurrentSession, getCurrentSession, exportCurrentSession, importSession, showSessionDialog } from './session.js';
+import { getSettings, saveSettings, ensureCopilotData, isActiveSessionReady, isBucketForCurrentChat, getChatStorageIdentity, getChatBucket, setActiveSession, confirmDeleteCurrentSession, getCurrentSession, exportCurrentSession, importSession, showSessionDialog } from './session.js';
 import { _dbgSetupGlobalErrorHandlers, _dbgAdd, dbgDownload, _dbgSnapshotSettings } from './utils/util-debug.js';
 import { showCustomDialog, escHtml, autoResize, copyText } from './utils/util-dom.js';
 import { setupExternalWIChangeListener } from './features/feature-lorebook-engine.js';
@@ -427,7 +428,7 @@ function attachWindowListeners() {
         },
     });
     document.getElementById('scp-send-btn')?.addEventListener('click', async () => {
-        try { await ensureCopilotChat(); await sendDraft(); } catch (error) { console.error(error); }
+        try { const requested = JSON.parse(getChatStorageIdentity()).slice(0, 3); await ensureCopilotChat(); if (JSON.stringify(requested) === JSON.stringify(JSON.parse(getChatStorageIdentity()).slice(0, 3))) await sendDraft(); } catch (error) { console.error(error); }
     });
 
     // Modals
@@ -516,6 +517,8 @@ function sessionUIIsVisible() {
 // The host may emit two events for one chat selection. Do work only on demand.
 export async function ensureCopilotChat({ refresh = false } = {}) {
     const identity = getChatStorageIdentity();
+    await ensureCopilotData();
+    if (getChatStorageIdentity() !== identity) return;
     if (pendingChatLoad && pendingChatIdentity === identity) return pendingChatLoad;
     const ready = isActiveSessionReady();
     if (ready && !refresh && (!windowIsVisible() || renderedChatIdentity === identity)) return;
@@ -572,6 +575,7 @@ async function init() {
     setupSettingsPanelListeners();
     setupSlothSettings(getSettings, saveSettings, applyCustomTheme);
     setupPersonaSettings(getSettings, saveSettings);
+    setupSlothDataControls();
     const { refreshPromptManager, setupPromptManagerListeners } = await import('./ui/ui-prompt-manager.js');
     refreshPromptManagerOnDemand = refreshPromptManager;
     setupPromptManagerListeners();
@@ -654,7 +658,7 @@ async function init() {
             .forEach(event => es.on(event, () => { if (sessionUIIsVisible()) refreshPromptManager(); }));
     }
 
-    if (windowIsVisible()) await ensureCopilotChat({ refresh: true });
+    if (windowIsVisible()) await ensureCopilotChat({ refresh: true }).catch(error => console.warn('[Copilot (Sloth)] data not loaded', error));
     addWandButton();
     setupOnboarding();
     if (getSettings().changelogAutoShow) checkChangelogAutoShow();
