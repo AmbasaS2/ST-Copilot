@@ -109,3 +109,16 @@ test('tool rounds finalize once at the limit or when all lookups are redundant',
     assert.equal(shouldFinalizeToolRound(1,3,0),true);
     assert.equal(shouldFinalizeToolRound(2,3,1),true);
 });
+
+
+test('common and data settings use concise labels without changing user content', async () => {
+    const { configureLocale,t }=await import('../src/utils/sloth-i18n.js');
+    configureLocale('ko');
+    assert.equal(t('Common settings'),'공통 설정');
+    assert.equal(t('Data management'),'데이터 관리');
+    assert.equal(t('No Sessions'),'대화방 없음');
+    assert.equal(t('Save my information'),'내 정보 저장');
+    assert.equal(t('My original prompt {{user}}'),'My original prompt {{user}}');
+    configureLocale('en');
+    assert.equal(t('Data management'),'Data management');
+});

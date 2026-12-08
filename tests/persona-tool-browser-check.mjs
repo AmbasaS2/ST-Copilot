@@ -27,6 +27,7 @@ const fixture = "(" + (async function fixtureMain(){
  const emit=async name=>ctx.eventSource.emit(event_types[name]||name);
  async function switchChat(id,meta={}){ctx.chatId=id;ctx.chat=[];ctx.chatMetadata=meta;await emit('CHARACTER_SELECTED');await emit('CHAT_CHANGED');}
  try{
+ localStorage.setItem('language','ko-kr');
  const app=await import('/scripts/extensions/third-party/ST-Copilot/index.js');
  await until(()=>initialized,'extension initialization');await pause(250);
  const s=ctx.extensionSettings.st_copilot;
@@ -41,7 +42,7 @@ const fixture = "(" + (async function fixtureMain(){
  check(report.stages.at(-1).storage.verify===0&&report.stages.at(-1).storage.read===0,'closed navigation touched files');
  document.getElementById('scp-wand-btn').click();await app.ensureCopilotChat();await pause(450);
  check(document.getElementById('scp-window').style.display==='flex','window failed to open');
- check(document.getElementById('scp-sess-name').textContent==='No Sessions'||document.getElementById('scp-sess-name').textContent==='세션 없음','empty session display: '+document.getElementById('scp-sess-name').textContent);
+ check(document.getElementById('scp-sess-name').textContent==='No Sessions'||document.getElementById('scp-sess-name').textContent==='대화방 없음','empty session display: '+document.getElementById('scp-sess-name').textContent);
  for(let i=0;i<40;i++){ctx.chat.push({mes:'RP '+i,name:'Fixture',send_date:String(i)});await emit('MESSAGE_RECEIVED');}
  await pause(1000);await stage('open empty + 40 messages');
  check(s.contextDepth===15,'context depth grew');check(!ctx.chatMetadata.st_copilot,'empty view wrote metadata');
@@ -49,6 +50,30 @@ const fixture = "(" + (async function fixtureMain(){
  await pause(1100);await stage('12 open chat switches');
  check(report.settingsWrites===0&&report.metadataWrites===0,'open navigation wrote host data');check(report.stages.at(-1).storage.upload===0,'empty navigation uploaded file');
  document.getElementById('scp-ext-settings-btn').click();await until(()=>document.getElementById('scp-settings-overlay').style.display==='flex','settings open');await pause(300);
+ const pane=document.getElementById('scp-sp-pane-global'),overlay=document.getElementById('scp-settings-overlay');
+ const common=document.getElementById('scp-sp-enabled').closest('.scp-sp-group');
+ const connection=document.getElementById('scp-sp-conn-source').closest('.scp-sp-group');
+ const persona=document.getElementById('scp-sloth-persona-settings');
+ check(pane.children[0]===common&&pane.children[1]===connection&&pane.children[2]===persona,'settings priority order');
+ check(common.querySelector('.scp-fold-toggle').getAttribute('aria-expanded')==='true','common settings collapsed');
+ check(!persona.querySelector('[data-scp-persona-editor]').open&&!persona.querySelector('[data-scp-persona-profile]').open,'persona editor opened by default');
+ const advanced=document.getElementById('scp-sp-lb-manage-prompt').closest('.scp-sp-group');
+ const fold=advanced.querySelector('.scp-fold-toggle');
+ check(fold.getAttribute('aria-expanded')==='false','advanced prompt group open by default');
+ check(!document.getElementById('scp-sp-lb-manage-prompt').getClientRects().length,'collapsed prompt is visible');
+ fold.click(); check(fold.getAttribute('aria-expanded')==='true'&&document.getElementById('scp-sp-lb-manage-prompt').getClientRects().length>0,'cannot expand advanced prompt');
+ fold.click();
+ const search=document.getElementById('scp-sp-search');
+ search.value='로어북 수정';search.dispatchEvent(new Event('input',{bubbles:true}));await pause(250);
+ check(overlay.classList.contains('scp-sp-searching')&&document.getElementById('scp-sp-lb-manage-prompt').getClientRects().length>0,'settings search did not reveal collapsed prompt');
+ search.value='';search.dispatchEvent(new Event('input',{bubbles:true}));await pause(100);
+ check(!overlay.classList.contains('scp-sp-searching')&&fold.getAttribute('aria-expanded')==='false'&&!document.getElementById('scp-sp-lb-manage-prompt').getClientRects().length,'search did not restore fold');
+ const storageGroup=document.getElementById('scp-sp-clear-sessions').closest('.scp-sp-group');
+ check(storageGroup!==common&&storageGroup.querySelector('[data-scp-storage-controls] .scp-sloth-storage'),'storage not separated');
+ const panel=overlay.querySelector('.scp-settings-panel'),rect=panel.getBoundingClientRect();
+ check(rect.width<=innerWidth+1&&rect.left>=-1&&rect.right<=innerWidth+1,'settings panel exceeds viewport');
+ report.layout={viewport:innerWidth,panelWidth:Math.round(rect.width),openGroups:[...pane.querySelectorAll(':scope > .scp-sp-group')].filter(g=>!g.classList.contains('scp-folded')).length,collapsedSearch:true,dataSeparated:true};
+ await stage('settings layout and search');
  document.getElementById('scp-sp-close').click();await pause(150);
  document.getElementById('scp-min-btn').click();document.getElementById('scp-wand-btn').click();await app.ensureCopilotChat();
  document.getElementById('scp-close-btn').click();document.getElementById('scp-wand-btn').click();await app.ensureCopilotChat();await pause(400);await stage('settings + minimize + hide/reopen');
@@ -85,9 +110,13 @@ const fixture = "(" + (async function fixtureMain(){
  check(s.slothPersona.presetId==='builtin:ddini'&&!s.slothPersona.personality,'built-in prompt copied into settings');
  check(field('name').value==='Ddini'&&field('personality').value.includes('(◕‿◕✿)'),'Ddini definition not loaded');
  check(action('delete').disabled,'builtin can be deleted');
- field('humanName').value='Actual Human';field('humanInfo').value='Not my RP persona';action('apply').click();await pause(80);
+ root.querySelector('[data-scp-persona-profile] > summary').click();
+ check(field('humanName').getClientRects().length>0,'Human profile editor not visible');
+ field('humanName').value='Actual Human';field('humanInfo').value='Not my RP persona';action('apply-profile').click();await pause(80);
  choose('builtin:tifo');await pause(100);
  check(field('humanName').value==='Actual Human'&&field('humanInfo').value==='Not my RP persona','Human identity changed on preset switch');
+ root.querySelector('[data-scp-persona-editor] > summary').click();
+ check(field('name').getClientRects().length>0,'personality editor not visible');
  field('name').value='My Helper';field('personality').value='My custom voice';action('save').click();
  await until(()=>document.querySelector('.scp-dialog-overlay .scp-dialog-input'),'custom preset save dialog');
  document.querySelector('.scp-dialog-overlay .scp-dialog-input').value='My custom preset';
@@ -161,6 +190,6 @@ const server=http.createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const port=server.address().port;
 const chrome=process.env.CHROME_PATH||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const child=spawn(chrome,['--headless=new','--disable-gpu','--disable-extensions','--no-first-run','--disable-background-networking','--disable-default-apps','--no-default-browser-check','--user-data-dir='+profile,'http://127.0.0.1:'+port+'/'],{stdio:'ignore'});
-let timeout;const r=await Promise.race([result,new Promise(resolve=>timeout=setTimeout(()=>resolve({pass:false,failure:'browser report timeout',counts}),25000))]);clearTimeout(timeout);
+const child=spawn(chrome,['--headless=new','--window-size='+ (process.env.SCP_TEST_VIEWPORT||'1200,900'),'--disable-gpu','--disable-extensions','--no-first-run','--disable-background-networking','--disable-default-apps','--no-default-browser-check','--user-data-dir='+profile,'http://127.0.0.1:'+port+'/'],{stdio:'ignore'});
+let timeout;const r=await Promise.race([result,new Promise(resolve=>timeout=setTimeout(()=>resolve({pass:false,failure:'browser report timeout',counts}),35000))]);clearTimeout(timeout);
 console.log(JSON.stringify(r,null,2));child.kill();server.close();setTimeout(()=>{try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100})}catch{}process.exit(r.pass?0:1)},500);
