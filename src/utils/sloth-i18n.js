@@ -1292,6 +1292,14 @@ Object.assign(ko, {
   "Active session": "현재 대화방"
 });
 Object.assign(ko, {"Start a new Copilot conversation": "새 Copilot 대화 시작", "Start without the old Copilot link? This does not delete files or change RP messages.": "기존 Copilot 연결을 해제하고 새 대화를 시작할까요? 파일은 삭제하지 않으며 RP 메시지도 그대로 유지됩니다."});
+Object.assign(ko, {
+  "Conversation {0}": "대화 {0}",
+  "Create": "만들기",
+  "Temporary (deleted when switching conversations)": "임시 대화 (다른 대화로 전환하면 삭제)",
+  "Could not send the message. Check the connection and conversation status.": "메시지를 전송하지 못했습니다. 연결과 대화 상태를 확인하세요.",
+  "No Copilot conversation is linked to this chat. The server could not check older files. Retry or start a new conversation without deleting old files.": "이 채팅에는 연결된 Copilot 대화가 없습니다. 서버에서 이전 파일의 존재 여부를 확인하지 못했습니다. 다시 확인하거나 기존 파일을 삭제하지 않고 새 대화를 시작할 수 있습니다.",
+  "Start a new conversation without checking older files? No existing files or RP messages will be deleted.": "이전 파일을 확인하지 않고 새 대화를 시작할까요? 기존 파일과 RP 메시지는 삭제하지 않습니다."
+});
 // Localized Copilot notification and dialog text (not model output).
 Object.assign(ko, {
   "is ambiguous (matches several places)": "여러 위치와 일치함",

@@ -1,4 +1,5 @@
-import { copilotNotice } from "./utils/sloth-i18n.js";
+import { copilotNotice, copilotNoticeFormat } from "./utils/sloth-i18n.js";
+import { isComposingKey } from './utils/sloth-runtime.js';
 import { icon } from './ui/ui-icons.js';
 import { setupSlothDataControls } from './utils/sloth-data-ui.js';
 import { setupSlothLayout } from './ui/sloth-layout.js';
@@ -271,7 +272,7 @@ function attachWindowListeners() {
             if (!ok) return;
         }
 
-        const defaultName = `Session ${bucket.sessions.length + 1}`;
+        const defaultName = copilotNoticeFormat('Conversation {0}', bucket.sessions.length + 1);
         const result = await showSessionDialog({ defaultName });
         if (result === null) return;
 
@@ -391,8 +392,12 @@ function attachWindowListeners() {
             state.searchDebounceId = setTimeout(performSearch, 220);
         });
         searchInputEl.addEventListener('keydown', e => {
-            if (e.key === 'Enter') { e.preventDefault(); navigateSearch(e.shiftKey ? -1 : 1); }
-            if (e.key === 'Escape') { e.stopPropagation(); closeSearch(); }
+            if (e.key !== 'Enter' && e.key !== 'Escape') return;
+            e.stopPropagation();
+            if (isComposingKey(e)) return;
+            e.preventDefault();
+            if (e.key === 'Enter') navigateSearch(e.shiftKey ? -1 : 1);
+            else closeSearch();
         });
     }
 
@@ -409,12 +414,13 @@ function attachWindowListeners() {
             updateMsgCount(getCurrentSession());
         });
         inputEl.addEventListener('keydown', e => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                const isMobile = window.innerWidth <= 900 || ('ontouchstart' in window);
-                if (!isMobile) {
-                    e.preventDefault();
-                    document.getElementById('scp-send-btn')?.click();
-                }
+            if (e.key !== 'Enter') return;
+            e.stopPropagation();
+            if (isComposingKey(e) || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+            const isMobile = window.innerWidth <= 900 || ('ontouchstart' in window);
+            if (!isMobile) {
+                e.preventDefault();
+                if (!e.repeat) document.getElementById('scp-send-btn')?.click();
             }
         });
     }
@@ -427,7 +433,15 @@ function attachWindowListeners() {
         },
     });
     document.getElementById('scp-send-btn')?.addEventListener('click', async () => {
-        try { const requested = JSON.parse(getChatStorageIdentity()).slice(0, 3); await ensureCopilotChat(); if (JSON.stringify(requested) === JSON.stringify(JSON.parse(getChatStorageIdentity()).slice(0, 3))) await sendDraft(); } catch (error) { console.error(error); }
+        const requested = JSON.stringify(JSON.parse(getChatStorageIdentity()).slice(0, 3));
+        const stillCurrent = () => requested === JSON.stringify(JSON.parse(getChatStorageIdentity()).slice(0, 3));
+        try {
+            await ensureCopilotChat();
+            if (stillCurrent()) await sendDraft();
+        } catch (error) {
+            console.error(error);
+            if (stillCurrent()) copilotNotice.error(t('Could not send the message. Check the connection and conversation status.'), EXT_DISPLAY);
+        }
     });
 
     // Modals

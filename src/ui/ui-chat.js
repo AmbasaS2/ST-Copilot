@@ -1667,7 +1667,11 @@ export function renderSession(session) {
         heading.textContent=t(recovery?'Conversation could not be loaded':'Loading Copilot conversation');
         box.append(heading);
         if (recovery) {
-            const note=document.createElement('p');note.textContent=t(sessionLoadMessage(recovery.status));box.append(note);
+            const note=document.createElement('p');
+            const recoveryMessage = status => status?.canStartNew
+                ? t('No Copilot conversation is linked to this chat. The server could not check older files. Retry or start a new conversation without deleting old files.')
+                : t(sessionLoadMessage(status?.status || recovery.status));
+            note.textContent=recoveryMessage(recovery);box.append(note);
             const actions=document.createElement('div');actions.className='scp-session-load-actions';
             const manage=document.createElement('button');manage.type='button';manage.className='scp-action-btn';
             manage.textContent=t('Manage conversation files');
@@ -1685,7 +1689,7 @@ export function renderSession(session) {
                         if (result.bodyInstalled && isActiveSessionReady()) {
                             await import('../index.js').then(m=>m.ensureCopilotChat({refresh:true}));
                         } else if (box.isConnected) {
-                            note.textContent=t(sessionLoadMessage(getSessionRecoveryStatus()?.status||recovery.status));
+                            note.textContent=recoveryMessage(getSessionRecoveryStatus() || recovery);
                         }
                     } catch (_) {
                         if (box.isConnected) note.textContent=t('Retry did not complete. The original link is kept.');
@@ -1693,16 +1697,18 @@ export function renderSession(session) {
                 });
                 actions.append(retry);
             }
-            if (recovery.status === 'load-missing') {
+            if (recovery.status === 'load-missing' || recovery.canStartNew) {
                 const start=document.createElement('button');start.type='button';start.className='scp-action-btn';
                 start.textContent=t('Start a new Copilot conversation');
                 start.addEventListener('click',async()=>{
                     if(start.disabled)return;
                     const identity=getChatStorageIdentity(),fileId=getCurrentSessionFileId();
-                    const ok=await showCustomDialog({type:'confirm',title:t('Start a new Copilot conversation'),message:t('Start without the old Copilot link? This does not delete files or change RP messages.')});
-                    if(!ok||getChatStorageIdentity()!==identity||getCurrentSessionFileId()!==fileId)return;
                     start.disabled=true;
                     try {
+                        const ok=await showCustomDialog({type:'confirm',title:t('Start a new Copilot conversation'),message:t(recovery.canStartNew ? 'Start a new conversation without checking older files? No existing files or RP messages will be deleted.' : 'Start without the old Copilot link? This does not delete files or change RP messages.')});
+                        if(!ok||getChatStorageIdentity()!==identity||getCurrentSessionFileId()!==fileId)return;
+                        const currentRecovery=getSessionRecoveryStatus();
+                        if(currentRecovery?.status!=='load-missing'&&!currentRecovery?.canStartNew)return;
                         const result=await forgetMissingSessionLink(fileId,{forceDetach:true});
                         if (['cleared','cleared-unconfirmed'].includes(result.status) && isActiveSessionReady()) {
                             await import('../index.js').then(m=>m.ensureCopilotChat({refresh:true}));

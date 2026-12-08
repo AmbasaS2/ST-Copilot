@@ -1,6 +1,7 @@
 import { copilotNotice, copilotNoticeFormat, copilotNoticeDetail } from "./utils/sloth-i18n.js";
 import { createDataStore, readServerData, writeServerData, withDataLock } from './utils/sloth-data-store.js';
 import { t } from './utils/sloth-i18n.js';
+import { isComposingKey } from './utils/sloth-runtime.js';
 import { createLocalJournalStore } from './features/feature-local-journal.js';
 import { activeEditablePromptNames } from './features/feature-native-prompts.js';
 import { DEFAULT_PROMPT_EDITING_INSTRUCTIONS, migratePromptEditingInstructions } from './features/feature-prompt-defaults.js';
@@ -748,7 +749,12 @@ export function getSessionRecoveryStatus(fileId = _currentSessionFileId) {
     if (pendingLink?.fileAck && !pendingLink.readbackFailed && pendingLink.fileId === fileId &&
         (!failure || failure.pendingLinkAck === true) && getChatStorageIdentity() === (failure?.identity || getChatStorageIdentity())) return { status: 'link-unconfirmed', proposalId: null };
     if (failure?.kind !== 'copy' && !(pendingLink && failure?.kind === 'ownerless') && failure &&
-        getChatStorageIdentity() === failure.identity) return { status: 'load-' + failure.kind, proposalId: null, deletedConfirmed: !!failure.deletedConfirmed };
+        getChatStorageIdentity() === failure.identity) return {
+            status: 'load-' + failure.kind, proposalId: null, deletedConfirmed: !!failure.deletedConfirmed,
+            // Only an unlinked, guessed legacy filename is eligible for this shortcut.
+            canStartNew: failure.kind === 'unavailable' && failure.reason === 'legacy-unavailable' &&
+                !pointer?.file_id && !pendingLink && !failure.draft && !failure.destination,
+        };
     if (pendingLink && (!failure || failure.kind === 'copy' || failure.kind === 'ownerless')) return { status: 'link-unconfirmed', proposalId: null };
     if (failure && getChatStorageIdentity() === failure.identity) return { status: 'load-' + failure.kind, proposalId: null, deletedConfirmed: !!failure.deletedConfirmed };
     return null;
@@ -2203,7 +2209,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
         }
         const previous = _loadFailures.get(_failureKey(fileId));
         _loadFailures.set(_failureKey(fileId, identity), previous?.identity === identity && (previous.kind === kind || previous.destination) ? previous : { kind, identity, chatId, owner: _owner(ctx), draft: draft || (!capacityDenied && previous?.identity === identity ? previous.draft || null : null),
-            sourceKind: source?.kind || null, sourceKey: source?.key || null, sourceSlot: source?.slot || null,
+            reason: reason || kind, sourceKind: source?.kind || null, sourceKey: source?.key || null, sourceSlot: source?.slot || null,
             deletedConfirmed: previous?.identity === identity && previous.deletedConfirmed === true });
         _blockedLoad = { fileId, identity };
         _currentSessionFileId = fileId; _bucketChatId = chatId; _loadedChatIdentity = identity;
@@ -3610,7 +3616,7 @@ export function createSession(name, isTemporary = false, recordStats = true) {
     }
     const bucket = getChatBucket();
     const id = genId('sess');
-    const sess = { id, name: name || `Session ${bucket.sessions.length + 1}`, created: Date.now(), messages: [], isTemporary, ...(recordStats ? { explicitlyCreated: true } : {}) };
+    const sess = { id, name: name || copilotNoticeFormat('Conversation {0}', bucket.sessions.length + 1), created: Date.now(), messages: [], isTemporary, ...(recordStats ? { explicitlyCreated: true } : {}) };
 
     if (recordStats) {
         const prev = bucket.sessions.find(s => s.id === bucket.activeSessionId);
@@ -3978,16 +3984,16 @@ export function showSessionDialog({ defaultName = '' } = {}) {
         overlay.className = 'scp-dialog-overlay';
         overlay.innerHTML = `
             <div class="scp-dialog-box">
-                <div class="scp-dialog-title">New Session</div>
-                <div class="scp-dialog-msg">Session name:</div>
+                <div class="scp-dialog-title">${t('New Session')}</div>
+                <div class="scp-dialog-msg">${t('Session name:')}</div>
                 <input type="text" class="scp-dialog-input" value="${escHtml(defaultName)}" placeholder="${escHtml(defaultName)}">
                 <label class="scp-sess-tmp-label">
-                    <div class="scp-lb-toggle" id="scp-sess-tmp-toggle"><div class="scp-lb-toggle-knob"></div></div>
-                    <span>Temporary — auto-delete when switching</span>
+                    <button type="button" class="scp-lb-toggle" id="scp-sess-tmp-toggle" role="switch" aria-checked="false" aria-label="${t('Temporary')}"><span class="scp-lb-toggle-knob"></span></button>
+                    <span>${t('Temporary (deleted when switching conversations)')}</span>
                 </label>
                 <div class="scp-dialog-btns">
-                    <button class="scp-dialog-btn scp-dialog-cancel">Cancel</button>
-                    <button class="scp-dialog-btn scp-dialog-ok">Create</button>
+                    <button type="button" class="scp-dialog-btn scp-dialog-cancel">${t('Cancel')}</button>
+                    <button type="button" class="scp-dialog-btn scp-dialog-ok">${t('Create')}</button>
                 </div>
             </div>`;
         document.body.appendChild(overlay);
@@ -3996,20 +4002,29 @@ export function showSessionDialog({ defaultName = '' } = {}) {
         toggle.addEventListener('click', () => {
             isTemporary = !isTemporary;
             toggle.classList.toggle('active', isTemporary);
+            toggle.setAttribute('aria-checked', String(isTemporary));
         });
         const input = overlay.querySelector('.scp-dialog-input');
         const okBtn = overlay.querySelector('.scp-dialog-ok');
         const cancelBtn = overlay.querySelector('.scp-dialog-cancel');
-        const close = val => { overlay.classList.remove('visible'); setTimeout(() => overlay.remove(), 150); resolve(val); };
+        let closed = false;
+        const close = val => {
+            if (closed) return;
+            closed = true;
+            overlay.classList.remove('visible'); setTimeout(() => overlay.remove(), 150); resolve(val);
+        };
         input.focus(); input.select();
         okBtn.addEventListener('click', () => close({ name: input.value, isTemporary }));
         cancelBtn.addEventListener('click', () => close(null));
         let _mdTarget = null;
         overlay.addEventListener('mousedown', e => { _mdTarget = e.target; });
         overlay.addEventListener('click', e => { if (e.target === overlay && _mdTarget === overlay) close(null); });
-        input.addEventListener('keydown', e => {
-            if (e.key === 'Enter') { e.preventDefault(); close({ name: input.value, isTemporary }); }
-            if (e.key === 'Escape') close(null);
+        overlay.addEventListener('keydown', e => {
+            if (e.key !== 'Enter' && e.key !== 'Escape') return;
+            e.stopPropagation();
+            if (isComposingKey(e)) return;
+            if (e.key === 'Enter' && e.target === input) { e.preventDefault(); close({ name: input.value, isTemporary }); }
+            else if (e.key === 'Escape') { e.preventDefault(); close(null); }
         });
         requestAnimationFrame(() => overlay.classList.add('visible'));
     });

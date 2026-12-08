@@ -1,6 +1,7 @@
 import { copilotNotice } from "../utils/sloth-i18n.js";
 import { localizedModal } from './ui-expansion.js';
 import { t as uiText } from '../utils/sloth-i18n.js';
+import { isComposingKey } from '../utils/sloth-runtime.js';
 import {
     getSettings,
     saveSettings,
@@ -656,6 +657,10 @@ export async function openCommandPalette(initial = '') {
         timer = setTimeout(() => update().catch((error) => (view.status.textContent = error.message)), 120);
     });
     box.addEventListener('keydown', (event) => {
+        if (isComposingKey(event)) {
+            if (['Enter', 'ArrowDown', 'ArrowUp', 'Escape'].includes(event.key)) event.stopPropagation();
+            return;
+        }
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
             event.stopPropagation();
