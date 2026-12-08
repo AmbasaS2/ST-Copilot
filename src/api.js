@@ -1,5 +1,5 @@
 import { lookupCacheKey } from './utils/sloth-runtime.js';
-import { buildPersonaContext, presetsOf } from './utils/sloth-persona.js';
+import { buildPersonaContext } from './utils/sloth-persona.js';
 import { shouldFinalizeToolRound, normalizeToolRoundLimit } from './utils/sloth-runtime.js';
 import { t } from './utils/sloth-i18n.js';
 import { captureNativePromptRequest, bindNativePromptReply, readNativePromptBlocks, filterNativePromptHistory } from './features/feature-prompt-cards.js';
@@ -123,7 +123,7 @@ export async function buildSystemContent(settings, {
         ? expandReadOnlyPromptMacros(rawSystemPrompt, { settings, previewState })
         : rawSystemPrompt;
     add(managed(COPILOT_PROMPT_DEFINITIONS[0]), _ensureWrapped(resolvedSystemPrompt, 'system_prompt'));
-    add(dynamicBlock('context.copilot-persona', 'Copilot identity', 'Independent assistant personality and actual Human profile, not the roleplay persona.'), buildPersonaContext(settings.slothPersona, presetsOf(settings)));
+    add(dynamicBlock('context.copilot-persona', 'Copilot identity', 'Independent assistant personality and actual Human profile, not the roleplay persona.'), buildPersonaContext(settings.slothPersona, settings.slothPersonaPresets));
 
     const hostRows = getImportedPromptRows(settings);
     const selected = hostRows.filter(row => row.selected);
@@ -1564,7 +1564,6 @@ export async function runToolRounds({ session, settings, result, msgEl, contentE
                 continue;
             }
             if (readmeLimitReached) reportedReadmeLimit = true;
-            if (isReadme) readmeLookups++;
             roundEntries.push(entry);
             const lookupKey = lookupCacheKey(tc.name, tc.input);
             if (lookupKey && attemptedLookups.has(lookupKey)) {
@@ -1574,6 +1573,7 @@ export async function runToolRounds({ session, settings, result, msgEl, contentE
             }
 
             if (lookupKey) attemptedLookups.add(lookupKey);
+            if (isReadme && !readmeLimitReached) readmeLookups++;
             if (!readmeLimitReached && settings.toolsEnabled && definition && settings[definition.settingKey] !== false) novelCalls++;
             if (tc.name === 'ask_user') _updateLiveUI();
             else scheduleStreamRender(() => _updateLiveUI(), operationController);

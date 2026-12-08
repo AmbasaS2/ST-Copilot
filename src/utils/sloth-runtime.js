@@ -21,7 +21,7 @@ export function normalizeLanguage(preference, hostLanguage) {
     return String(preference === 'auto' || !preference ? hostLanguage || 'en' : preference).toLowerCase().startsWith('ko') ? 'ko' : 'en';
 }
 
-const READ_ONLY_LOOKUPS = new Set(['search_chat','search_lorebook_entry','get_lorebooks','get_char_info','get_chat_stats','get_recent_messages']);
+const READ_ONLY_LOOKUPS = new Set(['search_chat','search_lorebook_entry','get_lorebooks','get_char_info','get_chat_stats','get_recent_messages','get_extension_settings','get_extension_readme']);
 function ordered(value) {
     if (Array.isArray(value)) return value.map(ordered);
     if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(key => [key,ordered(value[key])]));

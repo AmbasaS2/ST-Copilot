@@ -26,7 +26,8 @@ test('deduplicate only safe, identical local lookups in one response', () => {
     assert.equal(lookupCacheKey('search_chat',{b:2,a:1}),lookupCacheKey('search_chat',{a:1,b:2}));
     assert.notEqual(lookupCacheKey('search_chat',{a:1}),lookupCacheKey('search_chat',{a:2}));
     assert.equal(lookupCacheKey('ask_user',{}),null);
-    assert.equal(lookupCacheKey('get_extension_readme',{}),null);
+    assert.notEqual(lookupCacheKey('get_extension_readme',{}),null);
+    assert.notEqual(lookupCacheKey('get_extension_readme',{page:1}),lookupCacheKey('get_extension_readme',{page:2}));
 });
 
 

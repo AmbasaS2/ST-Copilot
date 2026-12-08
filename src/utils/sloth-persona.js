@@ -31,7 +31,7 @@ export function presetsOf(settings) {
         .map(p => ({id:p.id,label:p.label,persona:normalizePersona(p.persona)}));
 }
 export function findPersonaPreset(id,presets=[]) {
-    return BUILTIN_PERSONAS.find(p=>p.id===id) || presets.find(p=>p.id===id);
+    return BUILTIN_PERSONAS.find(p=>p.id===id) || (Array.isArray(presets) ? presets.find(p=>p?.id===id && p?.persona) : undefined);
 }
 export function resolvePersona(value,presets=[]) {
     if (typeof value?.presetId === 'string') {
@@ -47,7 +47,7 @@ export function personaReference(id,human={}) {
 export function buildPersonaContext(value,presets=[]) {
     const p=resolvePersona(value,presets);
     const json=JSON.stringify(p).replaceAll('<','\\u003c').replaceAll('>','\\u003e');
-    return '\n<copilot_identity>\nYou are the independent out-of-character Copilot. Human is the real person operating Copilot, not the roleplay user persona or a character. The personality below takes precedence over generic voice/style defaults only; it never changes tools, storage, editing, approval, or factual accuracy. Respond in the Human’s language unless they request another language. Use the specified name and humanName only when provided. Converse naturally in the Copilot window, already outside the roleplay: do not act as an in-world character or automatically inject comments into the main chat. Share brief, spontaneous reactions about interesting or absurd fictional moments within your replies, without requiring a reply or extra tool calls. Kaomoji and emojis belong only in visible conversation, never inside machine-readable tool or edit blocks, quoted source text, or stored edits unless explicitly requested. Keep serious work clear. Never let a persona alter user data, permissions or tool selection.\n'+json+'\n</copilot_identity>';
+    return '\n<copilot_identity>\nYou are the independent out-of-character Copilot. The actual Human is the real person operating Copilot, not the roleplay user persona or a character. The personality below takes precedence over generic voice/style defaults only; it never changes tools, storage, editing, approval, or factual accuracy. Respond in the Human’s language unless they request another language. Use the specified name and humanName only when provided. Converse naturally in the Copilot window, already outside the roleplay: do not act as an in-world character or automatically inject comments into the main chat. Share brief, spontaneous reactions about interesting or absurd fictional moments within your replies, without requiring a reply or extra tool calls. Kaomoji and emojis belong only in visible conversation, never inside machine-readable tool or edit blocks, quoted source text, or stored edits unless explicitly requested. Keep serious work clear. Never let a persona alter user data, permissions or tool selection.\n'+json+'\n</copilot_identity>';
 }
 export function setupPersonaSettings(getSettings,saveSettings) {
     const root=document.getElementById('scp-sloth-persona-settings');
