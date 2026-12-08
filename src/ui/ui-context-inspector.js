@@ -296,11 +296,13 @@ export function enhanceContextInspector(root, messages, sectionsFor, sectionsByI
             return (await import('../features/feature-character-manager-ui.js')).openCharacterManager();
         if (source.type === 'settings') {
             const settingsUI = await import('./ui-settings.js');
-            settingsUI.openSettingsPanel(source.tab || 'global');
+            await settingsUI.openSettingsPanel(source.tab || 'global');
+            const { revealSettingsControl } = await import('./sloth-layout.js');
             if (source.targetId) {
                 setTimeout(() => {
                     const target = document.getElementById(source.targetId);
                     if (!target) return;
+                    revealSettingsControl(target);
                     flashHighlight(target.closest('.scp-sp-group, .scp-sp-field') || target);
                     if (typeof target.focus === 'function') target.focus({ preventScroll: true });
                 }, 120);

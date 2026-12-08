@@ -1661,7 +1661,7 @@ export function renderSession(session) {
                 <div class="scp-empty-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" /><ellipse cx="12" cy="12" rx="11" ry="3" transform="rotate(-25 12 12)" /><circle cx="21.5" cy="7.5" r="1.5" fill="currentColor" stroke="none" /></svg>
                 </div>
-                <div class="scp-empty-title">${t('New Session')}</div>
+                <div class="scp-empty-title">${t('Start a conversation')}</div>
                 <div class="scp-empty-sub">${t('Ask anything about your roleplay — continuity checks, character analysis, writing feedback, worldbuilding, and more.')}</div>
             </div>`;
         updateMsgCount(session);
@@ -2091,7 +2091,7 @@ export function updateMsgCount(session) {
     clearTimeout(_tokenCalcTid);
     if (document.getElementById('scp-window')?.style.display !== 'flex') return;
     const el = document.getElementById('scp-msg-count');
-    if (el) el.textContent = session ? `${session.messages.length} msgs` : '';
+    if (el) el.textContent = session ? t('{count} messages').replace('{count}',String(session.messages.length)) : '';
     if (!session) { const token = document.getElementById('scp-token-count'); if (token) token.textContent = ''; }
 
     const tel = document.getElementById('scp-token-count');
@@ -2126,7 +2126,7 @@ export function updateMsgCount(session) {
                         const fullText = builtMsgs.map(m => m.content).join('\n');
                         const tokens = await apiMod.estimateTokens(fullText, { localOnly: true });
                         const node = document.getElementById('scp-token-count');
-                        if (node && revision === _tokenCalcRevision && document.getElementById('scp-window')?.style.display === 'flex' && getActiveSession(false) === originalSession) node.textContent = `~${tokens} tkns`;
+                        if (node && revision === _tokenCalcRevision && document.getElementById('scp-window')?.style.display === 'flex' && getActiveSession(false) === originalSession) node.textContent = t('~{count} tokens').replace('{count}',String(tokens));
                         return;
                     } catch (e) {
                         console.warn('ST-Copilot: Exact token calculation failed, falling back', e);
@@ -2166,7 +2166,7 @@ export function updateMsgCount(session) {
                 totalChars += currentInput.length;
                 const count = Math.ceil(totalChars / 3.5);
                 const node = document.getElementById('scp-token-count');
-                if (node && revision === _tokenCalcRevision && document.getElementById('scp-window')?.style.display === 'flex' && getActiveSession(false) === originalSession) node.textContent = `~${count} tkns`;
+                if (node && revision === _tokenCalcRevision && document.getElementById('scp-window')?.style.display === 'flex' && getActiveSession(false) === originalSession) node.textContent = t('~{count} tokens').replace('{count}',String(count));
             } finally {
                 _isTokenCalculating = false;
                 if (_pendingTokenCalc) { _pendingTokenCalc = false; updateMsgCount(getActiveSession(false)); }

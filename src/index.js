@@ -1,5 +1,6 @@
 import { icon } from './ui/ui-icons.js';
 import { setupSlothDataControls } from './utils/sloth-data-ui.js';
+import { setupSlothLayout } from './ui/sloth-layout.js';
 import { setupPersonaSettings } from './utils/sloth-persona.js';
 import { configureLocale, localizeTemplate, setupSlothSettings, t } from './utils/sloth-i18n.js';
 import { setupOnboarding } from './features/feature-onboarding.js';
@@ -563,6 +564,9 @@ async function init() {
         } catch (e) {}
     }
 
+    const aboutVersion = document.getElementById('scp-about-version');
+    if (aboutVersion) aboutVersion.dataset.slothVersion = extVersion;
+    setupSlothLayout();
     restoreWindowState(document.getElementById(WIN_ID), document.getElementById(ICON_ID));
     attachWindowListeners();
     setupSettingsHandlers();

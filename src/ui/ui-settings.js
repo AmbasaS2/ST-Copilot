@@ -899,7 +899,7 @@ export function updateSessionOverrideIndicator() {
     document.getElementById('scp-ext-settings-btn')?.classList.toggle('scp-has-overrides', has);
     updateSPOverrideIndicators();
     const info = document.getElementById('scp-sp-footer-info');
-    if (info) { const count = Object.keys(getSessionOverrides()).length; info.textContent = count ? `${count} session override${count !== 1 ? 's' : ''} active` : ''; }
+    if (info) { const count = Object.keys(getSessionOverrides()).length; info.textContent = count ? t('Session overrides: {count}').replace('{count}',String(count)) : ''; }
     const ov = getSessionOverrides(); const hasDepthOv = 'contextDepth' in ov;
     document.getElementById('scp-depth-slider')?.classList.toggle('scp-slider-overridden', hasDepthOv);
     document.getElementById('scp-depth-val')?.classList.toggle('scp-depth-val-overridden', hasDepthOv);
@@ -939,7 +939,7 @@ let _activeSettingsTab = 'global';
 let _searchLazyInitPromise = null;
 
 const _TAB_LABELS = {
-    global: 'Global',
+    global: 'Common settings',
     prompts: 'Quick Prompts',
     session: 'Session',
     memory: 'Memory',
@@ -963,7 +963,7 @@ function _hydrateAboutTab() {
     const pane = document.getElementById('scp-sp-pane-about');
     if (!pane) return;
     mountSupporters(document.getElementById('scp-about-supporters'));
-    const extVersion = CHANGELOG[0]?.version;
+    const extVersion = document.getElementById('scp-about-version')?.dataset.slothVersion || CHANGELOG[0]?.version;
     const verEl = document.getElementById('scp-about-version');
     if (verEl && extVersion && extVersion !== '?') {
         verEl.textContent = extVersion.startsWith('v') ? extVersion : `v${extVersion}`;
@@ -1087,6 +1087,10 @@ function _applySettingsSearch(query) {
     overlay.querySelectorAll('.scp-sp-search-hidden').forEach(el => el.classList.remove('scp-sp-search-hidden'));
     if (body) _clearSearchHighlights(body);
     overlay.classList.toggle('scp-sp-searching', tokens.length > 0);
+    for (const detail of overlay.querySelectorAll('.scp-sloth-detail')) {
+        if (tokens.length && detail.dataset.searchOpen === undefined) { detail.dataset.searchOpen = String(detail.open); detail.open = true; }
+        else if (!tokens.length && detail.dataset.searchOpen !== undefined) { detail.open = detail.dataset.searchOpen === 'true'; delete detail.dataset.searchOpen; }
+    }
 
     const panes = [...overlay.querySelectorAll('.scp-sp-tab-pane')];
     if (!tokens.length) {
@@ -1112,8 +1116,8 @@ function _applySettingsSearch(query) {
 
     for (const pane of panes) {
         const tabKey = pane.id.replace('scp-sp-pane-', '');
-        const tabLabel = _TAB_LABELS[tabKey] || tabKey;
-        const tabLabelLower = tabLabel.toLocaleLowerCase();
+        const tabLabel = t(_TAB_LABELS[tabKey] || tabKey);
+        const tabLabelLower = (tabLabel + ' ' + (_TAB_LABELS[tabKey] || '')).toLocaleLowerCase();
         const groups = [...pane.querySelectorAll(':scope > .scp-sp-group')];
         if (!groups.length) {
             const hit = matchesAll((pane.textContent || '').toLocaleLowerCase() + ' ' + tabLabelLower);
@@ -1184,11 +1188,11 @@ function _applySettingsSearch(query) {
         if (matchedTabs > 0) {
             const banner = document.createElement('div');
             banner.className = 'scp-sp-search-banner';
-            banner.innerHTML = `<span>Found <strong>${matchedItems}</strong> matching setting${matchedItems === 1 ? '' : 's'} across <strong>${matchedTabs}</strong> tab${matchedTabs === 1 ? '' : 's'}</span>`;
+            banner.textContent = t('Matching settings: {count}').replace('{count}',String(matchedItems));
             const resetBtn = document.createElement('button');
             resetBtn.type = 'button';
             resetBtn.className = 'scp-sp-search-banner-clear';
-            resetBtn.textContent = 'Clear';
+            resetBtn.textContent = t('Clear search');
             resetBtn.addEventListener('click', () => {
                 const inp = document.getElementById('scp-sp-search');
                 if (inp) { inp.value = ''; inp.focus(); }
@@ -1200,7 +1204,7 @@ function _applySettingsSearch(query) {
         } else {
             const empty = document.createElement('div');
             empty.className = 'scp-sp-search-empty';
-            empty.textContent = `No settings matching "${rawQ}". Try keywords like opacity, macro, lorebook, hotkey, memory, streaming, or theme.`;
+            empty.textContent = t('No matching settings. Try a shorter search.');
             body.prepend(empty);
         }
     }
