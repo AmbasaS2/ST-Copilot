@@ -1,4 +1,5 @@
 import { icon } from './ui/ui-icons.js';
+import { setupPersonaSettings } from './utils/sloth-persona.js';
 import { configureLocale, localizeTemplate, setupSlothSettings, t } from './utils/sloth-i18n.js';
 import { setupOnboarding } from './features/feature-onboarding.js';
 import { EXT_NAME, EXT_DISPLAY, CHANGELOG, I, WIN_ID, ICON_ID, MODAL_ID, ICON_STORAGE_KEY } from './constants.js';
@@ -418,6 +419,7 @@ function attachWindowListeners() {
         });
     }
     const sendDraft = apiMod.createDraftSendHandler({
+        onSessionCreated: () => { refreshSessionDropdown(); renderSession(getCurrentSession()); },
         readInput: () => inputEl?.value || '',
         onDraftConsumed: input => {
             if (inputEl?.value === input) { inputEl.value = ''; autoResize(inputEl); }
@@ -569,6 +571,7 @@ async function init() {
     updateSettingsUI();
     setupSettingsPanelListeners();
     setupSlothSettings(getSettings, saveSettings, applyCustomTheme);
+    setupPersonaSettings(getSettings, saveSettings);
     const { refreshPromptManager, setupPromptManagerListeners } = await import('./ui/ui-prompt-manager.js');
     refreshPromptManagerOnDemand = refreshPromptManager;
     setupPromptManagerListeners();

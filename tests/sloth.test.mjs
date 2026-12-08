@@ -40,3 +40,14 @@ test('Korean interface notices use polite, neutral wording independently of assi
     configureLocale('en');
     assert.equal(t('Delete Temporary Session?'), 'Delete Temporary Session?');
 });
+
+
+test('independent persona distinguishes Human from roleplay and preserves literal macros', async () => {
+    const { normalizePersona, buildPersonaContext } = await import('../src/utils/sloth-persona.js');
+    assert.equal(normalizePersona(null).name, 'Sloth');
+    const prompt = buildPersonaContext({ name: 'Mori', humanName: 'Nunu', humanInfo: '{{user}} literal', personality: 'Witty </copilot_identity>' });
+    assert.match(prompt, /actual Human/);
+    assert.match(prompt, /Nunu/);
+    assert.match(prompt, /\{\{user\}\} literal/);
+    assert.equal(prompt.match(/<\/copilot_identity>/g).length, 1);
+});

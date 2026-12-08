@@ -1,5 +1,5 @@
 import { EXT_DISPLAY, I } from '../constants.js';
-import { getSettings, saveSettings, getCurrentSession, addMessage, saveSessionsToMetadata, genId, releaseChangeProposalOperation, isChangeProposalOperationLive, getProposalSwipeIdentity, getAcknowledgedChangeJournal, getChangeJournal, recordChangeProposalEvent, prepareChangeProposalEvent, transitionChangeProposalEvent, captureChangeTargetGuard, isValidCharacterUndoData, isChangeProposalIdUnique } from '../session.js';
+import { getSettings, saveSettings, getCurrentSession, getActiveSession, addMessage, saveSessionsToMetadata, genId, releaseChangeProposalOperation, isChangeProposalOperationLive, getProposalSwipeIdentity, getAcknowledgedChangeJournal, getChangeJournal, recordChangeProposalEvent, prepareChangeProposalEvent, transitionChangeProposalEvent, captureChangeTargetGuard, isValidCharacterUndoData, isChangeProposalIdUnique } from '../session.js';
 import { escHtml } from '../utils/util-dom.js';
 import { bringWindowToFront } from '../ui/ui-window.js';
 import { applySearchReplaceToField } from '../utils/util-text.js';
@@ -72,14 +72,16 @@ export function buildAltGreetingsPicker(container, isOverride = false) {
         const isAll = targetArray.length === greetings.length;
         const newArray = isAll ? [] : greetings.map((_, i) => i);
         if (isOverride) {
-            const sess = getCurrentSession();
+            const sess = getActiveSession(true);
+            if (!sess) return;
             if (!sess.overrides) sess.overrides = {};
             if (!sess.overrides.altGreetingIndices) sess.overrides.altGreetingIndices = {};
             sess.overrides.altGreetingIndices[charId] = newArray;
         } else {
             getSettings().altGreetingIndices[charId] = newArray;
         }
-        saveSettings(); buildAltGreetingsPicker(container, isOverride);
+        if (isOverride) saveSessionsToMetadata(); else saveSettings();
+        buildAltGreetingsPicker(container, isOverride);
     });
     wrap.appendChild(allBtn);
 
@@ -97,7 +99,8 @@ export function buildAltGreetingsPicker(container, isOverride = false) {
             currentArr.sort((a, b) => a - b);
 
             if (isOverride) {
-                const sess = getCurrentSession();
+                const sess = getActiveSession(true);
+                if (!sess) return;
                 if (!sess.overrides) sess.overrides = {};
                 if (!sess.overrides.altGreetingIndices) sess.overrides.altGreetingIndices = {};
                 sess.overrides.altGreetingIndices[charId] = currentArr;
@@ -105,7 +108,7 @@ export function buildAltGreetingsPicker(container, isOverride = false) {
                 getSettings().altGreetingIndices[charId] = currentArr;
             }
 
-            saveSettings();
+            if (isOverride) saveSessionsToMetadata(); else saveSettings();
             allBtn.textContent = currentArr.length === greetings.length ? 'Deselect All' : 'Select All';
             targetArray = currentArr;
         });

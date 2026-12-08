@@ -42,6 +42,8 @@ export function getSettings() {
         slothThemeSync: true,
         slothRoleplayPins: false,
         slothExactTokenCount: false,
+        slothPersona: null,
+        slothPersonaPresets: [],
         windowVisible: false,
         minimized: false,
         windowX: null, windowY: null,
@@ -322,7 +324,7 @@ export function updateStPromptControl(id, patch, scope = 'global') {
 
 export function setSessionOverride(key, value) {
     try {
-        const sess = getCurrentSession();
+        const sess = getActiveSession(value !== undefined && value !== null);
         if (!sess) return;
         if (!sess.overrides) sess.overrides = {};
         if (value === undefined || value === null) delete sess.overrides[key];
@@ -893,7 +895,7 @@ export function _bucketHasContent(bucket) {
     const sessions = bucket?.sessions;
     if (!Array.isArray(sessions)) return false;
     if (sessions.length > 1) return true;
-    return sessions.some(s => (Array.isArray(s?.messages) && s.messages.length > 0)
+    return sessions.some(s => s?.explicitlyCreated === true || (Array.isArray(s?.pickedChatIndices) && s.pickedChatIndices.length > 0) || (Array.isArray(s?.messages) && s.messages.length > 0)
         || (Array.isArray(s?.promptProposalEvents) && s.promptProposalEvents.length > 0)
         || (Array.isArray(s?.changeJournal) && s.changeJournal.length > 0)
         || (s?.overrides && Object.keys(s.overrides).length > 0));
@@ -3550,7 +3552,7 @@ export function createSession(name, isTemporary = false, recordStats = true) {
     }
     const bucket = getChatBucket();
     const id = genId('sess');
-    const sess = { id, name: name || `Session ${bucket.sessions.length + 1}`, created: Date.now(), messages: [], isTemporary };
+    const sess = { id, name: name || `Session ${bucket.sessions.length + 1}`, created: Date.now(), messages: [], isTemporary, ...(recordStats ? { explicitlyCreated: true } : {}) };
 
     if (recordStats) {
         const prev = bucket.sessions.find(s => s.id === bucket.activeSessionId);
@@ -3592,8 +3594,9 @@ export function branchSessionAtMessage(source, messageId) {
     return branch;
 }
 
-export function getActiveSession(autoCreate = true) {
+export function getActiveSession(autoCreate = false) {
     if (!isActiveSessionReady()) {
+        if (!autoCreate) return null;
         const ctx = SillyTavern.getContext();
         const id = _currentChatId(ctx);
         if (id && id !== 'default') return null;
@@ -3624,14 +3627,14 @@ export function setActiveSession(sessionId) {
 
 export function deleteCurrentSession() {
     const bucket = getChatBucket();
-    if (!bucket.sessions.length) return createSession();
+    if (!bucket.sessions.length) return null;
     const deletedId = bucket.activeSessionId;
     bucket.sessions = bucket.sessions.filter(s => s.id !== bucket.activeSessionId);
     bucket.activeSessionId = bucket.sessions.length ? bucket.sessions[bucket.sessions.length - 1].id : null;
     _activationGeneration++;
     saveSessionsToMetadata();
     _dbgAdd('SESSION_DELETED', { id: deletedId });
-    return getActiveSession(true);
+    return getActiveSession(false);
 }
 
 export async function confirmDeleteCurrentSession(confirm) {
@@ -3643,8 +3646,9 @@ export async function confirmDeleteCurrentSession(confirm) {
     return { status: 'deleted', session: deleteCurrentSession() };
 }
 
+// Read-only access. Only explicit user operations may create a session.
 export function getCurrentSession() {
-    return getActiveSession(true);
+    return getActiveSession(false);
 }
 
 export function addMessage(session, role, content, extra = {}) {

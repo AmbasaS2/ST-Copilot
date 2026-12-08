@@ -1,4 +1,5 @@
 import { lookupCacheKey } from './utils/sloth-runtime.js';
+import { buildPersonaContext } from './utils/sloth-persona.js';
 import { captureNativePromptRequest, bindNativePromptReply, readNativePromptBlocks, filterNativePromptHistory } from './features/feature-prompt-cards.js';
 import { buildContextPinsBlock, syncMessageContextPins } from './features/feature-context-pins.js';
 import { resolvePromptEditingInstructions } from './features/feature-prompt-defaults.js';
@@ -120,6 +121,7 @@ export async function buildSystemContent(settings, {
         ? expandReadOnlyPromptMacros(rawSystemPrompt, { settings, previewState })
         : rawSystemPrompt;
     add(managed(COPILOT_PROMPT_DEFINITIONS[0]), _ensureWrapped(resolvedSystemPrompt, 'system_prompt'));
+    add(dynamicBlock('context.copilot-persona', 'Copilot identity', 'Independent assistant personality and actual Human profile, not the roleplay persona.'), buildPersonaContext(getSettings().slothPersona));
 
     const hostRows = getImportedPromptRows(settings);
     const selected = hostRows.filter(row => row.selected);
@@ -199,7 +201,7 @@ export async function buildSystemContent(settings, {
             if (personaContent) userInfo += '\n' + personaContent;
         }
     }
-    add(dynamicBlock('context.persona', 'User information', 'Includes your name and, when selected, your persona.', settingsLink('scp-sp-include-persona')),
+    add(dynamicBlock('context.persona', 'Roleplay persona', 'The in-world player avatar, not the actual Human operating Copilot.', settingsLink('scp-sp-include-persona')),
         `\n\n<user_persona>\n${userInfo}\n</user_persona>`);
 
     const modules = [
@@ -616,6 +618,7 @@ export async function prepareDraft(settings, input, attachments = [], { preview 
 }
 
 export function sessionWithDraft(session, draft) {
+    session ||= { messages: [], pickedChatIndices: [] };
     if (!draft.text && !draft.attachments.length) return session;
     const user = { role: 'user', content: draft.text, attachments: draft.attachments, _isDraft: true };
     return { ...session, messages: [...session.messages, user] };
@@ -677,22 +680,26 @@ export function captureAssemblyCheck(isCurrent) {
     };
 }
 
-export function createDraftSendHandler({ readInput, onDraftConsumed }) {
+export function createDraftSendHandler({ readInput, onDraftConsumed, onSessionCreated }) {
     let preparing = false;
     return async () => {
         const input = readInput();
         const attachments = [...state.pendingAttachments];
         if ((!input.trim() && !attachments.length) || state.generating || preparing) return;
         if (!isActiveSessionReady()) return;
-        const session = getCurrentSession();
-        if (!session) return;
+        const previous = getActiveSession(false);
         const identity = getSessionActivationToken();
-        const isCurrent = () => isActiveSessionReady() && matchesDraftChat(identity, session);
-        const settings = getEffectiveSettings(session);
+        const settings = getEffectiveSettings(previous);
         preparing = true;
         try {
             const draft = await prepareDraft(settings, input, attachments);
-            if (!isCurrent() || state.generating) return;
+            if (!isActiveSessionReady() || !matchesDraftChat(identity, previous) || state.generating) return;
+            if (!draft.text.trim() && !draft.attachments.length) return;
+            const session = previous || getActiveSession(true);
+            if (!session) return;
+            const activation = getSessionActivationToken();
+            const isCurrent = () => isActiveSessionReady() && matchesDraftChat(activation, session);
+            if (!previous) onSessionCreated?.();
             state.pendingAttachments = state.pendingAttachments.filter(item => !attachments.includes(item));
             onDraftConsumed(input);
             if (!isCurrent()) return;
@@ -1721,8 +1728,7 @@ export async function runToolRounds({ session, settings, result, msgEl, contentE
 export async function runGenerate(session, userText, addUserMsg = true, processedAtts = null, settings, isCurrent) {
     if (!session || (isStoredSession(session) && (!isActiveSessionReady() || getActiveSession(false) !== session))) return;
     const managed = isStoredSession(session);
-    // Assembly may initialize the first memory-only session; do it before capturing the activation.
-    if (!managed) getActiveSession();
+    // Unmanaged previews and auxiliary requests must not create a conversation.
     const activation = getSessionActivationToken();
     const sourceChatIdentity = getChatStorageIdentity();
     const callerCurrent = isCurrent;

@@ -400,6 +400,34 @@ Object.assign(ko, {
   "Get statistics about the current chat: message count, approximate tokens, character/user distribution.": "현재 채팅의 메시지 수, 예상 토큰 수 및 캐릭터와 페르소나의 메시지 비율을 조회합니다.",
   "Retrieve recent messages with their indices. Useful when you need precise message numbers for edits.": "최근 메시지와 번호를 조회합니다. 정확한 수정 위치를 찾을 때 사용할 수 있습니다."
 });
+Object.assign(ko, {
+  "Copilot personality": "코파일럿 인격",
+  "Copilot talks to the real person using SillyTavern, not the roleplay persona. These preferences change its voice, not the editing or tool protocols.": "코파일럿은 롤플레잉 속 페르소나가 아닌 실제 사용자와 대화합니다. 인격 설정은 말투와 성격에 적용되며 수정 및 도구 호출 규칙은 유지됩니다.",
+  "Copilot name": "코파일럿 이름",
+  "Name to call you": "사용자를 부르는 이름",
+  "Optional": "선택 사항",
+  "Personality and speaking style": "성격 및 말투",
+  "About the real user (optional)": "실제 사용자 정보 (선택 사항)",
+  "Preferences, creative interests, and conversation style. Not your RP persona.": "취향, 창작 관심사, 선호하는 대화 방식 등을 입력하세요. RP 페르소나 정보가 아닙니다.",
+  "Apply personality": "인격 적용",
+  "Restore default personality": "기본 인격 복원",
+  "Personality presets": "인격 프리셋",
+  "Save personality preset": "프리셋 저장",
+  "Apply preset": "프리셋 적용",
+  "Delete preset": "프리셋 삭제",
+  "Select a preset": "프리셋 선택",
+  "Personality applied.": "인격 설정이 적용되었습니다.",
+  "Personality preset saved.": "인격 프리셋이 저장되었습니다.",
+  "Personality preset deleted.": "인격 프리셋이 삭제되었습니다.",
+  "Restore the default personality? Saved presets will be kept.": "기본 인격을 복원하시겠습니까? 저장된 프리셋은 유지됩니다.",
+  "Personality preset name": "인격 프리셋 이름",
+  "Enter a name for this preset.": "프리셋 이름을 입력하세요.",
+  "Replace the existing preset?": "기존 프리셋을 덮어쓰시겠습니까?",
+  "Delete the selected preset?": "선택한 프리셋을 삭제하시겠습니까?",
+  "Choose a personality preset first.": "먼저 인격 프리셋을 선택하세요.",
+  "Up to 20 personality presets can be saved.": "인격 프리셋은 최대 20개까지 저장할 수 있습니다.",
+  "The personality form has unsaved changes.": "저장하지 않은 인격 설정이 있습니다."
+});
 const en = { "ST-Copilot": "Copilot (Sloth)", "Enable ST-Copilot": "Enable Copilot (Sloth)", "Find and delete leftover empty Copilot session files in user/files": "Scan for potentially unreferenced session files; never deletes automatically." };
 let locale = 'en';
 export function configureLocale(preference) {

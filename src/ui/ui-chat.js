@@ -1653,8 +1653,8 @@ export function renderSession(session) {
     const c = document.getElementById('scp-messages');
     if (!c) return;
     c.innerHTML = '';
-    if (!session) { updateMsgCount(null); return; }
-    if (!session.messages.length) {
+    if (!session && !isActiveSessionReady()) { updateMsgCount(null); return; }
+    if (!session || !session.messages.length) {
         c.innerHTML = `
             <div class="scp-empty-state">
                 <div class="scp-empty-icon">
@@ -2094,7 +2094,9 @@ export function updateMsgCount(session) {
     if (!session) { const token = document.getElementById('scp-token-count'); if (token) token.textContent = ''; }
 
     const tel = document.getElementById('scp-token-count');
-    if (!tel || !session) return;
+    if (!tel || !isActiveSessionReady()) return;
+    const originalSession = session;
+    session ||= { messages: [] };
 
     clearTimeout(_tokenCalcTid);
     _tokenCalcTid = setTimeout(() => {
@@ -2123,7 +2125,7 @@ export function updateMsgCount(session) {
                         const fullText = builtMsgs.map(m => m.content).join('\n');
                         const tokens = await apiMod.estimateTokens(fullText, { localOnly: true });
                         const node = document.getElementById('scp-token-count');
-                        if (node && revision === _tokenCalcRevision && document.getElementById('scp-window')?.style.display === 'flex' && getActiveSession(false)?.id === session.id) node.textContent = `~${tokens} tkns`;
+                        if (node && revision === _tokenCalcRevision && document.getElementById('scp-window')?.style.display === 'flex' && getActiveSession(false) === originalSession) node.textContent = `~${tokens} tkns`;
                         return;
                     } catch (e) {
                         console.warn('ST-Copilot: Exact token calculation failed, falling back', e);
@@ -2163,7 +2165,7 @@ export function updateMsgCount(session) {
                 totalChars += currentInput.length;
                 const count = Math.ceil(totalChars / 3.5);
                 const node = document.getElementById('scp-token-count');
-                if (node && revision === _tokenCalcRevision && document.getElementById('scp-window')?.style.display === 'flex' && getActiveSession(false)?.id === session.id) node.textContent = `~${count} tkns`;
+                if (node && revision === _tokenCalcRevision && document.getElementById('scp-window')?.style.display === 'flex' && getActiveSession(false) === originalSession) node.textContent = `~${count} tkns`;
             } finally {
                 _isTokenCalculating = false;
                 if (_pendingTokenCalc) { _pendingTokenCalc = false; updateMsgCount(getActiveSession(false)); }
@@ -2386,14 +2388,16 @@ export function navigateSearch(dir) {
 // ─── Chat Picker ───────────────────────────────────────────────
 
 export function getPickedChatIndices() {
-    try { return getCurrentSession().pickedChatIndices || []; } catch(_) { return []; }
+    return getCurrentSession()?.pickedChatIndices || [];
 }
 
 export function setPickedChatIndices(indices) {
     try {
-        const sess = getCurrentSession();
+        const sess = getActiveSession(indices.length > 0);
+        if (!sess) return;
         sess.pickedChatIndices = [...indices].sort((a, b) => a - b);
         saveSessionsToMetadata();
+        import('../index.js').then(m => m.refreshSessionDropdown());
         updatePickBtnState();
         updateMsgCount(sess);
     } catch(_) {}
