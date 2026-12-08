@@ -697,6 +697,7 @@ export function restoreFromMinimize() {
     updateIconVisibility(iconEl);
     restoreScrollPosition();
     bringWindowToFront(windowEl);
+    document.dispatchEvent(new Event('scp-window-opened'));
 }
 
 export function hideWindow() {
@@ -726,6 +727,7 @@ export function showWindow() {
     updateIconVisibility(iconEl);
     restoreScrollPosition();
     bringWindowToFront(windowEl);
+    document.dispatchEvent(new Event('scp-window-opened'));
 }
 
 export function toggleVisibility() {

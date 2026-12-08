@@ -439,7 +439,8 @@ export function configurePaletteHotkey() {
     return openSettings('global');
 }
 let paletteRevision = 0;
-export function openCommandPalette(initial = '') {
+export async function openCommandPalette(initial = '') {
+    await import('../index.js').then(m => m.ensureCopilotChat());
     const revision = ++paletteRevision,
         view = modal('scp-command-palette', 'Search & Command Palette', { animate: true }),
         identity = getChatStorageIdentity(),

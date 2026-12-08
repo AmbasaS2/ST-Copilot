@@ -920,7 +920,8 @@ export function updateSessionOverrideIndicator() {
 
 // ─── Panel Open/Close ─────────────────────────────────────────────────────────
 
-export function openSettingsPanel(tab = 'global') {
+export async function openSettingsPanel(tab = 'global') {
+    await import('../index.js').then(m => m.ensureCopilotChat());
     const overlay = document.getElementById('scp-settings-overlay'); if (!overlay) return;
     import('./ui-window.js').then(m => m.applyCustomTheme(getSettings().customTheme || THEME_PRESETS.default));
     syncSPFromSettings(); buildThemeEditor(document.getElementById('scp-sp-theme-section')); _updateDirtyDots();

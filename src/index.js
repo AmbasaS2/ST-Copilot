@@ -4,7 +4,7 @@ import { EXT_NAME, EXT_DISPLAY, CHANGELOG, I, WIN_ID, ICON_ID, MODAL_ID, ICON_ST
 import { state } from './state.js';
 import { setupExpansion } from './features/feature-expansion.js';
 import { sortSessions, sessionTagBadges, openSessionOrganizer } from './features/feature-session-organizer.js';
-import { getSettings, saveSettings, isActiveSessionReady, getChatBucket, setActiveSession, confirmDeleteCurrentSession, getCurrentSession, exportCurrentSession, importSession, showSessionDialog } from './session.js';
+import { getSettings, saveSettings, isActiveSessionReady, isBucketForCurrentChat, getChatStorageIdentity, getChatBucket, setActiveSession, confirmDeleteCurrentSession, getCurrentSession, exportCurrentSession, importSession, showSessionDialog } from './session.js';
 import { _dbgSetupGlobalErrorHandlers, _dbgAdd, dbgDownload, _dbgSnapshotSettings } from './utils/util-debug.js';
 import { showCustomDialog, escHtml, autoResize, copyText } from './utils/util-dom.js';
 import { setupExternalWIChangeListener } from './features/feature-lorebook-engine.js';
@@ -422,7 +422,9 @@ function attachWindowListeners() {
             _renderAttachmentPreviews();
         },
     });
-    document.getElementById('scp-send-btn')?.addEventListener('click', () => sendDraft().catch(console.error));
+    document.getElementById('scp-send-btn')?.addEventListener('click', async () => {
+        try { await ensureCopilotChat(); await sendDraft(); } catch (error) { console.error(error); }
+    });
 
     // Modals
     document.getElementById('scp-modal-close')?.addEventListener('click', closeInspector);
@@ -491,7 +493,49 @@ function attachWindowListeners() {
     setupDepthClickEdit();
 }
 
+let bootStarted = false;
+let pendingChatLoad = null;
+let pendingChatIdentity = null;
+let renderedChatIdentity = null;
+let refreshPromptManagerOnDemand = () => {};
+
+function windowIsVisible() {
+    return document.getElementById(WIN_ID)?.style.display === 'flex';
+}
+function sessionUIIsVisible() {
+    return windowIsVisible() || ['scp-settings-overlay','scp-pm-modal','scp-storage-modal','scp-lb-overlay','scp-char-overlay','scp-journal-modal','scp-command-palette'].some(id => {
+        const el = document.getElementById(id);
+        return !!el && el.style.display === 'flex' && !el.hidden;
+    });
+}
+
+// The host may emit two events for one chat selection. Do work only on demand.
+export async function ensureCopilotChat({ refresh = false } = {}) {
+    const identity = getChatStorageIdentity();
+    if (pendingChatLoad && pendingChatIdentity === identity) return pendingChatLoad;
+    const ready = isBucketForCurrentChat() && isActiveSessionReady();
+    if (ready && !refresh && (!windowIsVisible() || renderedChatIdentity === identity)) return;
+    const job = (async () => {
+        if (!ready || refresh) await onChatChanged();
+        if (!isBucketForCurrentChat()) return;
+        const current = getChatStorageIdentity();
+        if (windowIsVisible()) {
+            const session = getCurrentSession();
+            if (refresh || renderedChatIdentity !== current) {
+                renderSession(session);
+                refreshSessionDropdown();
+                renderedChatIdentity = current;
+            }
+        }
+        refreshPromptManagerOnDemand();
+    })();
+    pendingChatLoad = job; pendingChatIdentity = identity;
+    try { await job; } finally { if (pendingChatLoad === job) { pendingChatLoad = null; pendingChatIdentity = null; } }
+}
+
 async function init() {
+    if (bootStarted || document.getElementById(WIN_ID)) return;
+    bootStarted = true;
     _dbgSetupGlobalErrorHandlers();
 
     try { ST_WorldInfo = await import('/scripts/world-info.js'); } catch(e) { console.warn('ST-Copilot: Could not import world-info.js'); }
@@ -518,6 +562,7 @@ async function init() {
     updateSettingsUI();
     setupSettingsPanelListeners();
     const { refreshPromptManager, setupPromptManagerListeners } = await import('./ui/ui-prompt-manager.js');
+    refreshPromptManagerOnDemand = refreshPromptManager;
     setupPromptManagerListeners();
     setupLorebookManagerListeners();
     setupCharacterManagerListeners();
@@ -544,15 +589,17 @@ async function init() {
     updateIconVisibility(document.getElementById(ICON_ID));
     bringWindowToFront();
 
-    async function loadActiveChat() {
-        if (!isActiveSessionReady()) refreshPromptManager();
-        await onChatChanged();
-        // Resolve from the current binding, even if a newer selection won.
-        const session = getCurrentSession();
-        renderSession(session);
-        refreshSessionDropdown();
-        refreshPromptManager();
-    }
+    const loadActiveChat = () => {
+        if (!getSettings().enabled || (!sessionUIIsVisible() && !state.generating)) {
+            renderedChatIdentity = null;
+            return;
+        }
+        if (isBucketForCurrentChat() && isActiveSessionReady() && renderedChatIdentity === getChatStorageIdentity()) return;
+        return ensureCopilotChat().catch(error => console.error('[Copilot (Sloth)] chat refresh failed', error));
+    };
+    document.addEventListener('scp-window-opened', () => {
+        ensureCopilotChat({ refresh: true }).catch(error => console.error('[Copilot (Sloth)] chat open failed', error));
+    });
     const es = ctx.eventSource || window.eventSource;
     const et = ctx.event_types || window.event_types || {};
 
@@ -587,15 +634,16 @@ async function init() {
 
         dynEvents.forEach(e => {
             if (e) es.on(e, () => {
-                updateDepthSlidersMax();
+                if (!getSettings().enabled || !sessionUIIsVisible()) return;
+                if (windowIsVisible()) updateDepthSlidersMax();
                 refreshPromptManager();
             });
         });
         new Set([et.PRESET_CHANGED, et.MAIN_API_CHANGED, et.OAI_PRESET_CHANGED].filter(Boolean))
-            .forEach(event => es.on(event, () => refreshPromptManager()));
+            .forEach(event => es.on(event, () => { if (sessionUIIsVisible()) refreshPromptManager(); }));
     }
 
-    await loadActiveChat();
+    if (windowIsVisible()) await ensureCopilotChat({ refresh: true });
     addWandButton();
     if (!setupOnboarding()) checkChangelogAutoShow();
     _takeProfileSnapshot();
