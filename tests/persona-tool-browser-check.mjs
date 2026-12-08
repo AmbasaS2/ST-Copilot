@@ -214,9 +214,11 @@ const fixture = "(" + (async function fixtureMain(){
  const tempSwitch=newDialog.querySelector('#scp-sess-tmp-toggle');
  check(tempSwitch.getAttribute('aria-checked')==='false','temporary switch state missing');
  tempSwitch.click();check(tempSwitch.getAttribute('aria-checked')==='true','temporary switch state not updated');tempSwitch.click();
+ await until(()=>newDialog.classList.contains('visible'),'new session dialog visible');
  const nameInput=newDialog.querySelector('.scp-dialog-input');
- nameInput.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',isComposing:true,bubbles:true,cancelable:true}));
- check(newDialog.isConnected&&newDialog.classList.contains('visible'),'IME confirmed session dialog');
+ const composingName=new KeyboardEvent('keydown',{key:'Enter',isComposing:true,bubbles:true,cancelable:true});
+ nameInput.dispatchEvent(composingName);await pause(180);
+ check(!composingName.defaultPrevented&&newDialog.isConnected&&newDialog.classList.contains('visible'),'IME confirmed session dialog');
  document.querySelector('.scp-dialog-overlay .scp-dialog-input').value='Intentional session';
  document.querySelector('.scp-dialog-overlay .scp-dialog-ok').click();
  await until(()=>ctx.chatMetadata.st_copilot?.file_id,'explicit session linked');
