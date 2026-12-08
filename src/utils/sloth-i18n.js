@@ -1269,6 +1269,28 @@ Object.assign(ko, {
   "Inspect": "전송 내용",
   "Regen": "다시 답변"
 });
+Object.assign(ko, {
+  "The linked Copilot conversation file is missing. The RP chat has not been changed.": "연결된 Copilot 대화 파일이 없습니다. RP 채팅은 변경되지 않았습니다.",
+  "The server could not return the Copilot conversation file. Retry without changing its link.": "서버에서 Copilot 대화 파일을 받지 못했습니다. 기존 연결을 유지한 채 다시 시도하세요.",
+  "The Copilot conversation file could not be read safely. It has not been overwritten.": "Copilot 대화 파일의 형식을 확인하지 못했습니다. 원본은 덮어쓰지 않았습니다.",
+  "This conversation points to a different or older session file. Review it in Conversation files.": "다른 채팅 또는 이전 형식의 대화 파일이 연결되어 있습니다. 대화 파일 관리에서 확인하세요.",
+  "The old conversation file needs its ownership checked. Review it in Conversation files.": "이전 대화 파일의 연결 대상을 확인해야 합니다. 대화 파일 관리에서 확인하세요.",
+  "Recovery storage is full. Review existing drafts in Conversation files.": "복구 공간이 가득 찼습니다. 대화 파일 관리에서 보관 중인 임시 데이터를 확인하세요.",
+  "The saved conversation and its link do not match. Review recovery options before continuing.": "저장된 대화와 연결 정보가 일치하지 않습니다. 복구 옵션을 확인하세요.",
+  "Copilot conversation storage is unavailable. The existing link is preserved.": "Copilot 대화 저장소를 사용할 수 없습니다. 기존 연결은 유지됩니다.",
+  "Conversation could not be loaded": "대화 기록을 불러오지 못했습니다",
+  "Loading Copilot conversation": "대화 기록 불러오는 중",
+  "Manage conversation files": "대화 파일 관리",
+  "Checking conversation file": "대화 파일 확인 중",
+  "Retry did not complete. The original link is kept.": "다시 불러오지 못했습니다. 기존 연결은 유지됩니다.",
+  "Conversation unavailable": "불러오기 실패",
+  "Resolve the existing conversation link before creating a new one.": "새 대화를 시작하기 전에 기존 대화 파일 연결을 확인하세요.",
+  "Attention needed": "확인 필요",
+  "Synced & healthy": "정상 연결",
+  "Waiting for first message": "첫 메시지 대기",
+  "Not created yet (saves automatically on first message)": "첫 메시지 전송 시 저장",
+  "Active session": "현재 대화방"
+});
 const en = { "ST-Copilot": "Copilot", "Copilot (Sloth)": "Copilot", "Enable ST-Copilot": "Enable Copilot", "Find and delete leftover empty Copilot session files in user/files": "Scan for potentially unreferenced session files; never deletes automatically." };
 let locale = 'en';
 export function configureLocale(preference) {

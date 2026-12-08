@@ -503,3 +503,14 @@ body:is(.scp-sloth-theme,.scp-custom-theme) :is(#scp-graph-modal .scp-graph-stag
 #scp-sp-tools-list .scp-tool-card-switch > span { background:var(--scp-ui-border); }
 #scp-sp-tools-list .scp-tool-card-switch input:disabled + span { opacity:.5; }
 #scp-sp-tools-list .scp-tools-catalog-count { white-space:normal; word-break:keep-all; }
+
+/* A missing session is not an empty conversation. Preserve the link and give
+   direct recovery access instead of a large transient toast over a blank UI. */
+#scp-window .scp-session-load-state {
+    margin: auto 12px; padding:14px; border:var(--scp-border); border-radius:8px;
+    background:var(--scp-ui-card); color:var(--scp-text); display:flex; flex-direction:column; gap:8px; min-width:0;
+}
+#scp-window .scp-session-load-state > strong { font-size:14px; line-height:1.4; }
+#scp-window .scp-session-load-state > p { margin:0; font-size:12px; line-height:1.65; color:var(--scp-ui-muted); overflow-wrap:anywhere; }
+#scp-window .scp-session-load-actions { display:flex; flex-flow:row wrap; gap:6px; }
+#scp-window .scp-session-load-actions > button { flex:0 0 auto; width:auto; min-width:0; min-height:30px; padding:6px 8px; white-space:nowrap; }

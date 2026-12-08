@@ -79,7 +79,7 @@ export function refreshSessionDropdown() {
     const listEl = document.getElementById('scp-sess-list');
     if (!nameEl || !listEl) return;
     const activeSess = bucket.sessions.find(s => s.id === bucket.activeSessionId);
-    nameEl.textContent = activeSess?.name || t('No Sessions');
+    nameEl.textContent = !isActiveSessionReady() ? t('Conversation unavailable') : activeSess?.name || t('No Sessions');
     listEl.innerHTML = '';
 
     if (!bucket.sessions.length) {
@@ -254,7 +254,7 @@ function attachWindowListeners() {
             const ctx = SillyTavern.getContext();
             const activeChatId = (typeof ctx.getCurrentChatId === 'function' ? ctx.getCurrentChatId() : null) || ctx.chatId;
             if (activeChatId && activeChatId !== 'default') {
-                toastr.warning('Session storage needs attention before creating a new session. Opening Session files…', EXT_DISPLAY);
+                toastr.warning(t('Resolve the existing conversation link before creating a new one.'), EXT_DISPLAY);
                 import('./ui/ui-prompt-manager.js').then(m => m.openSessionStorageModal?.());
                 return;
             }

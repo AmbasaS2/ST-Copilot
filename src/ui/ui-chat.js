@@ -6,7 +6,7 @@ import { displayContextDepth } from '../utils/sloth-runtime.js';
 import { branchFromMessage } from '../features/feature-session-organizer.js';
 import { copilotContextPin, pinCopilotMessage, toggleRoleplayPin, roleplayContextPin, syncPinButton, removeCopilotMessagePin } from '../features/feature-context-pins.js';
 import { journalText, journalObjectId } from '../features/feature-local-journal.js';
-import { recordChangeProposalEvent, persistLocalJournalNow, genId } from '../session.js';
+import { recordChangeProposalEvent, persistLocalJournalNow, genId, getSessionRecoveryStatus, getCurrentSessionFileId, getChatStorageIdentity, sessionLoadMessage, retryUncertainSessionSave } from '../session.js';
 import { readNativePromptProfile } from '../features/feature-native-prompts.js';
 import { captureNativePromptRequest, bindNativePromptReply, stripNativePromptBlocks, renderNativePromptCards, undoNativePrompt } from '../features/feature-prompt-cards.js';
 import { I, EXT_DISPLAY, THEME_PRESETS, WIN_ID, DEFAULT_SYSTEM_PROMPT } from '../constants.js';
@@ -1655,7 +1655,49 @@ export function renderSession(session) {
     const c = document.getElementById('scp-messages');
     if (!c) return;
     c.innerHTML = '';
-    if (!session && !isActiveSessionReady()) { updateMsgCount(null); return; }
+    const ready = isActiveSessionReady();
+    for (const id of ['scp-send-btn','scp-regen-btn']) {
+        const button = document.getElementById(id);
+        if (button) button.disabled = !ready || state.generating;
+    }
+    if (!ready) {
+        const recovery=getSessionRecoveryStatus();
+        const box=document.createElement('div');box.className='scp-session-load-state';
+        box.setAttribute('role','status');
+        const heading=document.createElement('strong');
+        heading.textContent=t(recovery?'Conversation could not be loaded':'Loading Copilot conversation');
+        box.append(heading);
+        if (recovery) {
+            const note=document.createElement('p');note.textContent=t(sessionLoadMessage(recovery.status));box.append(note);
+            const actions=document.createElement('div');actions.className='scp-session-load-actions';
+            const manage=document.createElement('button');manage.type='button';manage.className='scp-action-btn';
+            manage.textContent=t('Manage conversation files');
+            manage.addEventListener('click',()=>import('./ui-prompt-manager.js').then(m=>m.openSessionStorageModal()));
+            if (['load-missing','load-unavailable','load-corrupt'].includes(recovery.status)) {
+                const retry=document.createElement('button');retry.type='button';retry.className='scp-action-btn';
+                retry.textContent=t('Retry session load');
+                retry.addEventListener('click',async()=>{
+                    if(retry.disabled)return;
+                    retry.disabled=true; retry.textContent=t('Checking conversation file');
+                    const identity=getChatStorageIdentity(),fileId=getCurrentSessionFileId();
+                    try {
+                        const result=await retryUncertainSessionSave(fileId);
+                        if (JSON.stringify(JSON.parse(identity).slice(0,3))!==JSON.stringify(JSON.parse(getChatStorageIdentity()).slice(0,3))) return;
+                        if (result.bodyInstalled && isActiveSessionReady()) {
+                            await import('../index.js').then(m=>m.ensureCopilotChat({refresh:true}));
+                        } else if (box.isConnected) {
+                            note.textContent=t(sessionLoadMessage(getSessionRecoveryStatus()?.status||recovery.status));
+                        }
+                    } catch (_) {
+                        if (box.isConnected) note.textContent=t('Retry did not complete. The original link is kept.');
+                    } finally { if(retry.isConnected){retry.disabled=false;retry.textContent=t('Retry session load');} }
+                });
+                actions.append(retry);
+            }
+            actions.append(manage);box.append(actions);
+        }
+        c.append(box);updateMsgCount(null);return;
+    }
     if (!session || !session.messages.length) {
         c.innerHTML = `
             <div class="scp-empty-state">
@@ -2610,9 +2652,9 @@ export function setGeneratingState(on) {
             if (t) t.textContent = uiText('Thinking…');
         }
     }
-    if (sendBtn) sendBtn.disabled = on;
+    if (sendBtn) sendBtn.disabled = on || !isActiveSessionReady();
     if (input) input.disabled = on;
-    if (regenBtn) regenBtn.disabled = on;
+    if (regenBtn) regenBtn.disabled = on || !isActiveSessionReady();
     if (!on) {
         _refreshContinueBtns();
         _refreshSwipeBars(getCurrentSession());

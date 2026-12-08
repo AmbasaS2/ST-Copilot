@@ -12,7 +12,7 @@ import {
     getSessionRecoveryStatus, retryUncertainSessionSave, getUncertainSessionDraft, readPendingLinkSource,
     openUncertainServerSession, copyRecoverySession, forgetMissingSessionLink, retryPendingChatLink,
     attachExistingSessionFile, getChatStorageIdentity, getSessionActivationToken, getSessionRecoveryArchives,
-    getSessionRecoveryArchiveDraft, abandonSessionRecoveryArchive,
+    getSessionRecoveryArchiveDraft, abandonSessionRecoveryArchive, sessionLoadMessage,
 } from '../session.js';
 import { showCustomDialog, copyText } from '../utils/util-dom.js';
 import { closeSettingsPanel } from './ui-settings.js';
@@ -89,6 +89,7 @@ export function buildStorageRecoveryRow() {
     }));
     if (recovery.status === 'load-ownerless') note.textContent = uiText('Session storage from an older or different Copilot build was found; ownership cannot be verified. Use Copy into this chat to open it here, or export it. The original is kept.');
     if (recovery.status === 'load-copy') note.textContent = uiText('This branch still points to its parent session. The parent is read-only here. Search for an existing branch file below, or explicitly create a new branch copy.');
+    if (['load-missing','load-unavailable','load-corrupt','load-conflict'].includes(recovery.status)) note.textContent = uiText(sessionLoadMessage(recovery.status));
     row.append(note);
     if (recovery.status === 'load-ownerless') row.append(localizedButton('Copy into this chat', async () => {
         if (!current()) return;
@@ -211,7 +212,7 @@ function buildStorageOverviewSection(fileId, recovery, archiveCount) {
     const activeSess = sessions.find(s => s.id === bucket?.activeSessionId);
     const hasIssue = Boolean(recovery || archiveCount > 0);
     const stateTone = hasIssue ? 'warn' : fileId ? 'ok' : 'idle';
-    const stateLabel = hasIssue ? 'Attention needed' : fileId ? 'Synced & healthy' : 'Waiting for first message';
+    const stateLabel = uiText(hasIssue ? 'Attention needed' : fileId ? 'Synced & healthy' : 'Waiting for first message');
 
     const wrap = element('div', undefined, 'scp-storage-overview');
 
@@ -233,7 +234,7 @@ function buildStorageOverviewSection(fileId, recovery, archiveCount) {
 
     const fileRow = element('div', undefined, 'scp-storage-file-row');
     const fileLabel = element('span', uiText('Linked file'), 'scp-storage-meta-label');
-    const fileCode = element('code', fileId || 'Not created yet (saves automatically on first message)', 'scp-storage-file-id');
+    const fileCode = element('code', fileId || uiText('Not created yet (saves automatically on first message)'), 'scp-storage-file-id');
     fileRow.append(fileLabel, fileCode);
     if (fileId) {
         const copyBtn = element('button', uiText('Copy ID'), 'scp-action-btn scp-storage-copy-btn');
@@ -254,9 +255,9 @@ function buildStorageOverviewSection(fileId, recovery, archiveCount) {
         return box;
     };
     stats.append(
-        statItem('Sessions', sessions.length),
-        statItem('Messages', totalMessages),
-        statItem('Active session', activeSess?.name || 'None')
+        statItem(uiText('Sessions'), recovery?.status.startsWith('load-') ? '—' : sessions.length),
+        statItem(uiText('Messages'), recovery?.status.startsWith('load-') ? '—' : totalMessages),
+        statItem(uiText('Active session'), recovery?.status.startsWith('load-') ? '—' : activeSess?.name || uiText('None'))
     );
 
     statusCard.append(statusHead, fileRow, stats);
@@ -298,7 +299,6 @@ function refreshSessionStorage() {
     }
     if (search) {
         const advanced = element('details', undefined, 'scp-storage-details');
-        if (recovery) advanced.open = true;
         const summary = element('summary', uiText('Reconnect or find an existing session file'), 'scp-storage-details-summary');
         advanced.append(summary, search);
         nodes.push(advanced);

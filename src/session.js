@@ -720,6 +720,19 @@ async function _payloadFingerprint(payload) {
 }
 async function _trustedFile(payload) { return { kind: 'file', fingerprint: await _payloadFingerprint(payload) }; }
 
+export function sessionLoadMessage(status) {
+    switch (status) {
+        case 'load-missing': return 'The linked Copilot conversation file is missing. The RP chat has not been changed.';
+        case 'load-unavailable': return 'The server could not return the Copilot conversation file. Retry without changing its link.';
+        case 'load-corrupt': return 'The Copilot conversation file could not be read safely. It has not been overwritten.';
+        case 'load-copy': return 'This conversation points to a different or older session file. Review it in Conversation files.';
+        case 'load-ownerless': return 'The old conversation file needs its ownership checked. Review it in Conversation files.';
+        case 'load-capacity': return 'Recovery storage is full. Review existing drafts in Conversation files.';
+        case 'load-conflict': return 'The saved conversation and its link do not match. Review recovery options before continuing.';
+        default: return 'Copilot conversation storage is unavailable. The existing link is preserved.';
+    }
+}
+
 export function getSessionRecoveryStatus(fileId = _currentSessionFileId) {
     const candidate = _uncertainWrites.get(fileId);
     const record = _recordMatches(candidate, fileId) ? candidate : null;
@@ -1457,10 +1470,10 @@ function _retryUncertainSessionSave(fileId) {
         if (failure.deletedConfirmed) return Promise.resolve({ status: 'conflict', fileId });
         const exactFailure = failure;
         const sourceChat = JSON.stringify(JSON.parse(failure.identity).slice(0, 3));
-        const retry = initChatBucket({ allowPublishedPointerRetry: true });
-        const retryGeneration = _initGeneration;
+        let retryGeneration = null;
+        const retry = initChatBucket({ allowPublishedPointerRetry: true, onStarted: generation => { retryGeneration = generation; } });
         return retry.then(() => {
-            if (_initGeneration !== retryGeneration) return { status: 'stale' };
+            if (retryGeneration === null || _initGeneration !== retryGeneration) return { status: 'stale' };
             if (JSON.stringify(JSON.parse(getChatStorageIdentity()).slice(0, 3)) !== sourceChat) return { status: 'stale' };
             const currentFailure = _loadFailures.get(_failureKey(fileId, exactFailure.identity));
             if (isActiveSessionReady() && (currentFailure !== exactFailure || _currentSessionFileId !== fileId)) {
@@ -2139,12 +2152,13 @@ async function hasDirectLegacyLink(ctx, owner, chatId, fileId) {
     } catch { return false; }
 }
 
-export async function initChatBucket({ forceReset = false, expectedStorage = null, allowPublishedPointerRetry = false } = {}) {
+export async function initChatBucket({ forceReset = false, expectedStorage = null, allowPublishedPointerRetry = false, onStarted = null } = {}) {
     const requestedIdentity = getChatStorageIdentity();
     await ensureCopilotData();
     if (getChatStorageIdentity() !== requestedIdentity) return { status: 'stale' };
     if (expectedStorage && !isChatStorageBindingCurrent(expectedStorage)) return { status: 'stale' };
     const gen = ++_initGeneration;
+    onStarted?.(gen);
     const ctx = SillyTavern.getContext();
     const chatId = _currentChatId(ctx);
     const { charId } = getBindingKey();
@@ -2179,11 +2193,11 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
             metaFormat: meta?.format || null, metaFileId: meta?.file_id || null, metaChatId: meta?.chat_id || null,
             owner: _owner(ctx),
         });
-        if (notify || capacityDenied) toastr.warning(kind === 'ownerless'
-            ? 'Session storage from an older or different Copilot build was found; ownership cannot be verified. Open Sessions → Session files and use Copy into this chat to open it here. The original is kept.'
-            : kind === 'copy'
-                ? t('Session data from another chat or an older format was found. Open Session files to copy or detach it explicitly.')
-                : 'Session storage could not be loaded. The original file remains linked. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
+        // One short warning per blocked chat/file/reason. The window itself
+        // retains the specific explanation and recovery controls.
+        if ((notify || capacityDenied) && previous?.kind !== kind) {
+            toastr.warning(t(sessionLoadMessage('load-' + kind)), EXT_DISPLAY, { timeOut: 4500 });
+        }
     };
     // Merely visiting a branch or old chat must never create a new session file.
     // Existing recovery controls can explicitly adopt a copy or detach a missing link.

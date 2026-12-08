@@ -158,7 +158,7 @@ const fixture = "(" + (async function fixtureMain(){
  check(overlay.querySelector('.scp-usage-intro').textContent.includes('Copilot'),'usage scope missing');
  overlay.querySelector('[data-sptab="about"]').click();
  check(overlay.querySelector('.scp-about-simple')&&!overlay.querySelector('.scp-about-stage,.scp-supporters'),'old about artwork or leaderboard remains');
- check(overlay.querySelector('#scp-about-version').textContent.includes('ambasa.12'),'about version incorrect');
+ check(overlay.querySelector('#scp-about-version').textContent.includes('ambasa.13'),'about version incorrect');
  overlay.querySelector('[data-sptab="global"]').click();
  report.themeContrast={light,dark};
  const panel=overlay.querySelector('.scp-settings-panel'),rect=panel.getBoundingClientRect();
@@ -173,6 +173,24 @@ const fixture = "(" + (async function fixtureMain(){
  check(ctx.chatMetadata.st_copilot.chat_id==='parent','parent link overwritten');check(report.stages.at(-1).storage.upload===0,'branch copied automatically');
  await switchChat('missing',{st_copilot:{format:'v4',file_id:'copilot_sess_1000000000001_missing.json',chat_id:'missing'}});await app.ensureCopilotChat();await pause(300);await stage('missing linked file');
  check(ctx.chatMetadata.st_copilot.file_id.endsWith('missing.json'),'missing link detached');check(report.settingsWrites===0&&report.metadataWrites===0,'passive navigation wrote host data');check(report.stages.at(-1).storage.upload===0&&report.stages.at(-1).storage.delete===0,'passive navigation modified files');
+ const failureCard=document.querySelector('#scp-messages .scp-session-load-state');
+ check(failureCard&&failureCard.textContent.includes('연결된 Copilot 대화 파일이 없습니다.'),'missing file has no specific Korean status');
+ check(document.getElementById('scp-send-btn').disabled&&document.getElementById('scp-regen-btn').disabled,'missing session accepts writes');
+ check(failureCard.querySelectorAll('button').length===2,'missing session recovery controls absent');
+ await snap('missing-conversation');
+ const beforeRecovery=await (await fetch('/counts')).json();
+ failureCard.querySelector('button').click();
+ await until(()=>!failureCard.querySelector('button').disabled,'missing file retry complete');
+ check(ctx.chatMetadata.st_copilot.file_id.endsWith('missing.json'),'failed retry detached link');
+ check((await (await fetch('/counts')).json()).upload===beforeRecovery.upload,'failed retry wrote file');
+ await fetch('/restore-test-session',{method:'POST'});
+ failureCard.querySelector('button').click();
+ await until(()=>document.getElementById('scp-messages').textContent.includes('Recovered original conversation'),'restored session retry');
+ check(!document.getElementById('scp-send-btn').disabled,'send disabled after recovery');
+ check(ctx.chatMetadata.st_copilot.file_id.endsWith('missing.json'),'successful retry changed link');
+ const afterRecovery=await (await fetch('/counts')).json();
+ check(afterRecovery.upload===beforeRecovery.upload&&afterRecovery.delete===beforeRecovery.delete&&report.metadataWrites===0&&report.settingsWrites===0,'recovery modified files or metadata');
+ report.recovery={missingDetected:true,retryRestored:true,linkPreserved:true,writes:0};
  await switchChat('intentional'); await app.ensureCopilotChat();
  document.getElementById('scp-new-sess-btn').click();
  await until(()=>document.querySelector('.scp-dialog-overlay .scp-dialog-ok'),'new session dialog');
@@ -435,6 +453,11 @@ const server=http.createServer(async(req,res)=>{
   return send({ok:true});
  }
 
+ if(p==='/restore-test-session'&&req.method==='POST'){
+   const id='copilot_sess_1000000000001_missing.json';
+   files.set(id,{_version:4,file_id:id,owner:{type:'character',id:'fixture.png'},chat_id_reference:'missing',bucket:{activeSessionId:'recovered',sessions:[{id:'recovered',name:'Recovered',created:1,messages:[{id:'recover1',role:'user',content:'Recovered original conversation',timestamp:1}]}]}});
+   return send({ok:true});
+ }
  if(p==='/counts')return send(counts);
  if(p==='/report'){const r=await body();send({ok:true});resolveReport(r);return}
  if(p==='/scripts/world-info.js')return send('export const selected_world_info=[]; export function getWorldInfoSettings(){return {}}',200,'text/javascript');
