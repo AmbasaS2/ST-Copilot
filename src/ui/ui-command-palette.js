@@ -39,8 +39,7 @@ export function fuzzyScore(query, text) {
 }
 async function openSettings(tab) {
     const ui = await import('./ui-settings.js');
-    ui.openSettingsPanel();
-    if (tab) document.querySelector(`[data-sptab="${tab}"]`)?.click();
+    await ui.openSettingsPanel(tab || 'global');
 }
 async function openPrompt(id) {
     const ui = await import('./ui-prompt-manager.js');

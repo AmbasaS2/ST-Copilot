@@ -505,7 +505,7 @@ function windowIsVisible() {
     return document.getElementById(WIN_ID)?.style.display === 'flex';
 }
 function sessionUIIsVisible() {
-    return windowIsVisible() || ['scp-settings-overlay','scp-pm-modal','scp-storage-modal','scp-lb-overlay','scp-char-overlay','scp-journal-modal','scp-command-palette'].some(id => {
+    return windowIsVisible() || !!document.querySelector('.scp-x-overlay:not([hidden])') || ['scp-settings-overlay','scp-pm-modal','scp-storage-modal','scp-lb-overlay','scp-char-overlay','scp-journal-modal','scp-command-palette'].some(id => {
         const el = document.getElementById(id);
         return !!el && el.style.display === 'flex' && !el.hidden;
     });
@@ -515,18 +515,18 @@ function sessionUIIsVisible() {
 export async function ensureCopilotChat({ refresh = false } = {}) {
     const identity = getChatStorageIdentity();
     if (pendingChatLoad && pendingChatIdentity === identity) return pendingChatLoad;
-    const ready = isBucketForCurrentChat() && isActiveSessionReady();
+    const ready = isActiveSessionReady();
     if (ready && !refresh && (!windowIsVisible() || renderedChatIdentity === identity)) return;
     const job = (async () => {
-        if (!ready || refresh) await onChatChanged();
-        if (!isBucketForCurrentChat()) return;
+        if (!ready) await onChatChanged();
+        else if (refresh && windowIsVisible()) updateDepthSlidersMax();
         const current = getChatStorageIdentity();
         if (windowIsVisible()) {
-            const session = getCurrentSession();
-            if (refresh || renderedChatIdentity !== current) {
+            const session = isActiveSessionReady() ? getCurrentSession() : null;
+            if (refresh || renderedChatIdentity !== current || !session) {
                 renderSession(session);
                 refreshSessionDropdown();
-                renderedChatIdentity = current;
+                renderedChatIdentity = isActiveSessionReady() ? current : null;
             }
         }
         refreshPromptManagerOnDemand();
@@ -653,7 +653,8 @@ async function init() {
 
     if (windowIsVisible()) await ensureCopilotChat({ refresh: true });
     addWandButton();
-    if (!setupOnboarding()) checkChangelogAutoShow();
+    setupOnboarding();
+    if (getSettings().changelogAutoShow) checkChangelogAutoShow();
     _takeProfileSnapshot();
     updateMemoryDot();
 

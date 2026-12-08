@@ -1,3 +1,4 @@
+import { lookupCacheKey } from './utils/sloth-runtime.js';
 import { captureNativePromptRequest, bindNativePromptReply, readNativePromptBlocks, filterNativePromptHistory } from './features/feature-prompt-cards.js';
 import { buildContextPinsBlock, syncMessageContextPins } from './features/feature-context-pins.js';
 import { resolvePromptEditingInstructions } from './features/feature-prompt-defaults.js';
@@ -1475,6 +1476,7 @@ export async function runToolRounds({ session, settings, result, msgEl, contentE
     let roundText = result.text || '';
     let roundReasoning = result.reasoning;
     const extraHistory = [];
+    const completedLookups = new Set();
 
     let accumulatedText = roundText;
     let accumulatedReasoning = roundReasoning || null;
@@ -1554,8 +1556,15 @@ export async function runToolRounds({ session, settings, result, msgEl, contentE
             if (readmeLimitReached) reportedReadmeLimit = true;
             if (isReadme) readmeLookups++;
             roundEntries.push(entry);
+            const lookupKey = lookupCacheKey(tc.name, tc.input);
+            if (lookupKey && completedLookups.has(lookupKey)) {
+                entry.result = { warning: 'Identical lookup already completed in this response. Use its earlier result.' };
+                entry.status = 'warning';
+                continue;
+            }
 
-            _updateLiveUI();
+            if (tc.name === 'ask_user') _updateLiveUI();
+            else scheduleStreamRender(() => _updateLiveUI(), operationController);
 
             let lookupAbort;
             try {
@@ -1595,10 +1604,12 @@ export async function runToolRounds({ session, settings, result, msgEl, contentE
                         if (isCurrent && !isCurrent()) return null;
                         entry.result = answer;
                         entry.status = 'done';
+                        completedLookups.clear();
                     }
                 } else {
                     entry.result = res;
                     entry.status = 'done';
+                    if (lookupKey && res != null && !res.error && !res.warning) completedLookups.add(lookupKey);
                 }
             } catch (e) {
                 if (isCurrent && !isCurrent()) return null;
@@ -1620,9 +1631,12 @@ export async function runToolRounds({ session, settings, result, msgEl, contentE
             }
 
             if (isCurrent && !isCurrent()) return null;
-            _updateLiveUI();
+            scheduleStreamRender(() => _updateLiveUI(), operationController);
         }
 
+        // A single immediate refresh at the batch boundary, not twice per tool.
+        cancelStreamRender(operationController);
+        _updateLiveUI();
         if (!roundEntries.length) break;
         extraHistory.push({ role: 'assistant', content: stripMemoryBlock(roundText), readmeContext: combined.readmeContext });
         const toolResultsText = roundEntries.map(e => {

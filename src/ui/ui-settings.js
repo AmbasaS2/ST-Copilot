@@ -1262,6 +1262,7 @@ export function _syncBgToOverlay() {
 // ─── Main Setup Functions ─────────────────────────────────────────────────────
 
 export async function clearCurrentChatSessions(source, confirm = showCustomDialog) {
+    await import('../index.js').then(m => m.ensureCopilotChat());
     const binding = captureChatStorageBinding();
     const ok = await confirm({ type: 'confirm', title: 'Clear All Sessions', message: 'Delete all Copilot sessions in this chat? This cannot be undone.', delayConfirm: 3 });
     if (!ok) return { status: 'cancelled' };
@@ -1407,8 +1408,8 @@ export function setupSettingsHandlers() {
     document.getElementById('scp-cleanup-files')?.addEventListener('click', () => import('../features/feature-storage-cleanup.js').then(m => m.runOrphanCleanup()));
     document.getElementById('scp-open-window')?.addEventListener('click', () => import('./ui-window.js').then(m => m.showWindow()));
     document.getElementById('scp-download-debug')?.addEventListener('click', () => import('../utils/util-debug.js').then(m => m.dbgDownload()));
-    document.getElementById('scp-open-memory-settings')?.addEventListener('click', () => { openSettingsPanel(); setTimeout(() => document.querySelector('[data-sptab="memory"]')?.click(), 80); });
-    document.getElementById('scp-open-tools-settings')?.addEventListener('click', () => { openSettingsPanel(); setTimeout(() => document.querySelector('[data-sptab="tools"]')?.click(), 80); });
+    document.getElementById('scp-open-memory-settings')?.addEventListener('click', () => openSettingsPanel('memory'));
+    document.getElementById('scp-open-tools-settings')?.addEventListener('click', () => openSettingsPanel('tools'));
     document.getElementById('scp-clear-sessions')?.addEventListener('click', () => clearCurrentChatSessions('st-drawer'));
 
     buildBackgroundSettingsUI(document.getElementById('scp-bg-settings'));

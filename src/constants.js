@@ -311,7 +311,7 @@ Batch independent calls into one tool_call block containing a JSON array. Use a 
 <output_format>
 {{tool_call_format}}.
 </output_format>`;
-export const TOOL_CALL_FORMAT_BLOCK = `\`\`\`tool_call\n{"name": "tool_name","input": {"parameter_name": "value"}}\n\`\`\``;
+export const TOOL_CALL_FORMAT_BLOCK = `\`\`\`tool_call\n[{"name": "tool_name","input": {"parameter_name": "value"}},{"name": "another_tool","input": {}}]\n\`\`\``;
 
 // Hashes (promptHash from utils/util-text.js) of EVERY built-in default prompt text ever shipped.
 // Saved copies of these texts are reset to '' ("use the built-in default") on load.

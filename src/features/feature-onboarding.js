@@ -173,23 +173,7 @@ export async function startTutorial() {
 }
 
 export function setupOnboarding() {
+    // A tutorial is available when requested; never open a modal or write state on idle boot.
     document.querySelectorAll('.scp-start-tutorial').forEach(button => button.addEventListener('click', startTutorial));
-    const settings = getSettings(), offer = shouldOfferTutorial(settings);
-    if (!settings.tutorialStatus && settings.enabled !== false) {
-        settings.tutorialStatus = offer ? 'offered' : 'existing-user'; saveSettings();
-    }
-    if (!offer) return false;
-    setTimeout(async () => {
-        const src = await companionImage('wave');
-        const view = modal('scp-tutorial-welcome', 'Welcome to ST-Copilot', { animate: true, onClose: () => {
-            if (settings.tutorialStatus === 'offered') { settings.tutorialStatus = 'skipped'; saveSettings(); }
-        } });
-        view.dialog.classList.add('scp-tutorial-welcome');
-        const img = el('img'); img.src = src; img.alt = ''; img.draggable = false;
-        view.body.append(img, el('h2', 'Want a quick tour?'), el('p', 'Meet your creative companion, choose a connection profile, and find your way around. Six short steps, at your pace. You can replay it from Settings.'));
-        const actions = el('div', null, 'scp-tutorial-welcome-actions');
-        actions.append(action('Maybe later', view.close), action('Start tutorial', () => { view.close(); startTutorial(); }, 'scp-action-btn scp-tutorial-next'));
-        view.body.append(actions);
-    }, 650);
-    return true;
+    return false;
 }

@@ -20,3 +20,13 @@ export function parseCompleteToolCalls(text) {
 export function normalizeLanguage(preference, hostLanguage) {
     return String(preference === 'auto' || !preference ? hostLanguage || 'en' : preference).toLowerCase().startsWith('ko') ? 'ko' : 'en';
 }
+
+const READ_ONLY_LOOKUPS = new Set(['search_chat','search_lorebook_entry','get_lorebooks','get_char_info','get_chat_stats','get_recent_messages']);
+function ordered(value) {
+    if (Array.isArray(value)) return value.map(ordered);
+    if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(key => [key,ordered(value[key])]));
+    return value;
+}
+export function lookupCacheKey(name, input) {
+    return READ_ONLY_LOOKUPS.has(name) ? JSON.stringify([name,ordered(input || {})]) : null;
+}
