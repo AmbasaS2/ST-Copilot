@@ -1,6 +1,7 @@
 import { icon } from './ui-icons.js';
 import { openTextDiffModal } from '../utils/util-diff.js';
 import { t } from '../utils/sloth-i18n.js';
+import { displayContextDepth } from '../utils/sloth-runtime.js';
 import { branchFromMessage } from '../features/feature-session-organizer.js';
 import { copilotContextPin, pinCopilotMessage, toggleRoleplayPin, roleplayContextPin, syncPinButton, removeCopilotMessagePin } from '../features/feature-context-pins.js';
 import { journalText, journalObjectId } from '../features/feature-local-journal.js';
@@ -2121,7 +2122,7 @@ export function updateMsgCount(session) {
                                 attachments: state.pendingAttachments || []
                             });
                         }
-                        const builtMsgs = await apiMod.assembleMessages(tempSess, settings, null);
+                        const builtMsgs = await apiMod.assembleMessages(tempSess, settings, null, null, { previewState: {} });
                         const fullText = builtMsgs.map(m => m.content).join('\n');
                         const tokens = await apiMod.estimateTokens(fullText, { localOnly: true });
                         const node = document.getElementById('scp-token-count');
@@ -2180,32 +2181,8 @@ export function updateDepthSlidersMax() {
     const chat = ctx.chat || window.chat ||[];
     const maxVal = Math.max(1, chat.length);
 
-    if (state.lastChatLen === -1) {
-        state.lastChatLen = maxVal;
-    }
-
+    // Clamp display to available messages. Never change the user's chosen range on an RP event.
     const s = getSettings();
-    const sess = getActiveSession(false);
-    let settingsChanged = false;
-
-    const globalDepth = parseInt(s.contextDepth) || 0;
-    if (globalDepth >= state.lastChatLen && maxVal > state.lastChatLen) {
-        s.contextDepth = maxVal;
-        settingsChanged = true;
-    }
-
-    if (sess && sess.overrides && sess.overrides.contextDepth !== undefined) {
-        const ovDepth = parseInt(sess.overrides.contextDepth) || 0;
-        if (ovDepth >= state.lastChatLen && maxVal > state.lastChatLen) {
-            sess.overrides.contextDepth = maxVal;
-            settingsChanged = true;
-        }
-    }
-
-    if (settingsChanged) {
-        saveSettings();
-    }
-
     state.lastChatLen = maxVal;
     const eff = getEffectiveSettings();
 
@@ -2219,7 +2196,7 @@ export function updateDepthSlidersMax() {
         const el = document.getElementById(item.id);
         if (el) {
             if (parseInt(el.max) !== maxVal) el.max = maxVal;
-            const renderVal = Math.min(maxVal, parseInt(item.setting ?? 15));
+            const renderVal = displayContextDepth(item.setting, maxVal);
             el.value = renderVal;
             const valEl = document.getElementById(item.valId);
             if (valEl) valEl.textContent = renderVal;

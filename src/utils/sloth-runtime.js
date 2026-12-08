@@ -30,3 +30,30 @@ function ordered(value) {
 export function lookupCacheKey(name, input) {
     return READ_ONLY_LOOKUPS.has(name) ? JSON.stringify([name,ordered(input || {})]) : null;
 }
+
+// Device-specific window mode is not a SillyTavern setting. Reading never writes.
+export function createWindowModeStore(storage = () => globalThis.localStorage) {
+    const key = 'scp-window-mode-v1';
+    const valid = value => ['closed','open','minimized'].includes(value);
+    let mode;
+    function get() {
+        if (mode === undefined) {
+            try { mode = storage()?.getItem(key); } catch {}
+            if (!valid(mode)) mode = 'closed';
+        }
+        return mode;
+    }
+    function set(next) {
+        if (!valid(next)) throw new Error('Invalid Copilot window mode');
+        if (get() === next) return false;
+        mode = next;
+        try { storage()?.setItem(key,next); } catch {}
+        return true;
+    }
+    return {get,set};
+}
+export function displayContextDepth(depth, messageCount) {
+    const max = Math.max(1, Number(messageCount) || 0);
+    const requested = Number.parseInt(depth ?? 15,10);
+    return Math.min(max,Math.max(0,Number.isFinite(requested) ? requested : 15));
+}

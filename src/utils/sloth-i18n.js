@@ -441,6 +441,7 @@ Object.assign(ko, {
   "Copilot data is not loaded.": "코파일럿 데이터를 불러오지 않았습니다.",
   "Current configuration": "현재 설정"
 });
+Object.assign(ko, {"Session data from another chat or an older format was found. Open Session files to copy or detach it explicitly.":"다른 채팅 또는 이전 형식의 세션 데이터가 발견되었습니다. 세션 파일에서 복사하거나 연결을 해제하세요."});
 const en = { "ST-Copilot": "Copilot (Sloth)", "Enable ST-Copilot": "Enable Copilot (Sloth)", "Find and delete leftover empty Copilot session files in user/files": "Scan for potentially unreferenced session files; never deletes automatically." };
 let locale = 'en';
 export function configureLocale(preference) {

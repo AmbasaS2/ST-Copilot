@@ -14,6 +14,11 @@ import { _dbgAdd, _dbgDiffSettings } from './utils/util-debug.js';
 import { _repairJSON, promptHash } from './utils/util-text.js';
 
 const restoredUiSettings = new WeakSet();
+const initializedSettings = new WeakSet();
+const graphPreferenceSnapshots = new WeakMap();
+function graphPreferenceBody(settings) {
+    return { options: settings.lorebookGraph?.options, analysis: settings.graphAnalysis, pathLimit: settings.activationPathLimit };
+}
 const uiPreferencesKey = EXT_NAME + ':graph-inspector-preferences';
 function restoreUiPreferences(settings) {
     if (restoredUiSettings.has(settings)) return;
@@ -62,6 +67,7 @@ export function getSettings() {
     const { extensionSettings } = ctx;
     if (!extensionSettings[EXT_NAME]) extensionSettings[EXT_NAME] = {};
     const s = extensionSettings[EXT_NAME];
+    if (initializedSettings.has(s)) return s;
     restoreUiPreferences(s);
     const defaults = {
         enabled: true,
@@ -72,8 +78,6 @@ export function getSettings() {
         slothExactTokenCount: false,
         slothPersona: null,
         slothPersonaPresets: [],
-        windowVisible: false,
-        minimized: false,
         windowX: null, windowY: null,
         iconX: null, iconY: null,
         windowW: 440, windowH: 600,
@@ -210,7 +214,9 @@ export function getSettings() {
         for (const bucket of Object.values(s.sessions || {})) for (const session of bucket.sessions || []) migrate(session.overrides);
         s.promptEditingXmlV3 = true;
     }
-    if (!_promptMigrationDone) { _promptMigrationDone = true; _migrateDefaultPrompts(s); }
+    graphPreferenceSnapshots.set(s, JSON.stringify(graphPreferenceBody(s)));
+    initializedSettings.add(s);
+    _migrateDefaultPrompts(s);
     if (migrateQuickPromptIcons(s) || promptGuidanceChanged) {
         try { ctx.saveSettingsDebounced?.(); } catch (_) {}
     }
@@ -237,7 +243,6 @@ function migrateQuickPromptIcons(settings) {
 // An empty string means "use the built-in default". Older versions stored a full copy of the
 // default text, which froze users on outdated defaults. Known default texts are reset to ''.
 // Customised prompts are never touched.
-let _promptMigrationDone = false;
 const _PROMPT_KEYS = ['systemPrompt', 'lorebookManagePrompt', 'memoryManagePrompt', 'toolsSystemPrompt', 'charEditPrompt', 'chatEditPrompt'];
 
 export function _migrateDefaultPrompts(settings) {
@@ -262,9 +267,14 @@ export function _migrateDefaultPrompts(settings) {
 export function saveSettings({ quiet = false } = {}) {
     const settings = getSettings();
     try {
-        settings.graphUiSavedAt = Math.max(Date.now(), (settings.graphUiSavedAt || 0) + 1);
-        globalThis.localStorage?.setItem(uiPreferencesKey, JSON.stringify({ savedAt: settings.graphUiSavedAt,
-            options: settings.lorebookGraph?.options, analysis: settings.graphAnalysis, pathLimit: settings.activationPathLimit }));
+        const graph = graphPreferenceBody(settings);
+        const fingerprint = JSON.stringify(graph);
+        if (graphPreferenceSnapshots.get(settings) !== fingerprint) {
+            const savedAt = Math.max(Date.now(), (settings.graphUiSavedAt || 0) + 1);
+            globalThis.localStorage?.setItem(uiPreferencesKey, JSON.stringify({ savedAt, ...graph }));
+            settings.graphUiSavedAt = savedAt;
+            graphPreferenceSnapshots.set(settings, fingerprint);
+        }
     } catch {   }
     SillyTavern.getContext().saveSettingsDebounced();
     if (!quiet) {
@@ -2172,39 +2182,18 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
         if (notify || capacityDenied) toastr.warning(kind === 'ownerless'
             ? 'Session storage from an older or different Copilot build was found; ownership cannot be verified. Open Sessions → Session files and use Copy into this chat to open it here. The original is kept.'
             : kind === 'copy'
-                ? 'This branch still points to its parent session file. Open Sessions → Session files to retry copying it into this branch.'
+                ? t('Session data from another chat or an older format was found. Open Session files to copy or detach it explicitly.')
                 : 'Session storage could not be loaded. The original file remains linked. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
     };
-    const autoForkPayload = async (sourceFileId, sourcePayload, source = null, reason = 'auto-fork') => {
-        blockLoad(sourceFileId, 'copy', sourcePayload, source, false, reason);
-        if (getSessionRecoveryStatus()?.status === 'load-copy') {
-            const result = await copyRecoverySession(sourceFileId);
-            if (!result?.bodyInstalled && !superseded()) {
-                toastr.warning('Could not automatically copy sessions into this chat. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
-            }
-            return result;
-        }
-        return null;
+    // Merely visiting a branch or old chat must never create a new session file.
+    // Existing recovery controls can explicitly adopt a copy or detach a missing link.
+    const offerSessionCopy = (sourceFileId, sourcePayload, source = null, reason = 'copy-required') => {
+        blockLoad(sourceFileId, 'copy', sourcePayload, source, true, reason);
+        return { status: 'copy-required', fileId: sourceFileId };
     };
-    const startFreshOnMissing = (missingFileId, reason) => {
-        const freshId = _newFileId();
-        if (!_hasRecoveryCapacity(_owner(ctx), chatId, freshId)) {
-            blockLoad(missingFileId, 'capacity', null, null, true, reason);
-            return { status: 'capacity' };
-        }
-        const current = currentContext();
-        if (!current?.chatMetadata) return;
-        current.chatMetadata.st_copilot = { format: 'cleared' };
-        const nextIdentity = getChatStorageIdentity(current);
-        _activationGeneration++;
-        _activationKey = nextIdentity;
-        _fileOwners.set(freshId, _owner(current));
-        _trustedBases.set(freshId, { kind: 'missing' });
-        _reservations.set(freshId, { identity: nextIdentity, chatId, onDisk: false, bucket: _emptyBucket() });
-        _applyLoadedState({ fileId: freshId, bucket: _emptyBucket(), onDisk: false, chatId, identity: nextIdentity });
-        _requestMetadataSave(current);
-        _dbgAdd('STORAGE_MISSING_AUTO_FRESH', { missingFileId, freshId, chatId, reason });
-        return { status: 'cleared', fileId: freshId };
+    const reportMissingLink = (missingFileId, reason) => {
+        blockLoad(missingFileId, 'missing', null, null, true, reason);
+        return { status: 'missing', fileId: missingFileId };
     };
 
     // Reinitialization cannot turn a published-pointer 404 into a writable
@@ -2745,11 +2734,11 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
             const loaded = await readSessionFile(targetFileId, { expectedOwner: _owner(ctx), expectedChatId: chatId });
             if (superseded()) return;
             if (loaded.kind === 'missing') {
-                startFreshOnMissing(targetFileId, 'v4-missing');
+                reportMissingLink(targetFileId, 'v4-missing');
                 return;
             }
             if (loaded.kind === 'conflict' && loaded.payload) {
-                await autoForkPayload(targetFileId, loaded.payload, null, 'v4-identity-mismatch');
+                offerSessionCopy(targetFileId, loaded.payload, null, 'v4-identity-mismatch');
                 return;
             }
             if (loaded.kind !== 'file') {
@@ -2758,7 +2747,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
             }
             payload = loaded.payload;
             if (payload.chat_id_reference !== chatId || _contradictsIdentity(payload, _owner(ctx), chatId, targetFileId) || !payload.owner || !payload.file_id || !_matchesOwner(payload, _owner(ctx), chatId, targetFileId)) {
-                await autoForkPayload(targetFileId, payload, null, !payload.owner || !payload.file_id ? 'v4-ownerless-upgrade' : 'v4-identity-mismatch');
+                offerSessionCopy(targetFileId, payload, null, !payload.owner || !payload.file_id ? 'v4-ownerless-upgrade' : 'v4-identity-mismatch');
                 return;
             }
             if (payload) {
@@ -2777,15 +2766,15 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
             }
             onDisk = !!payload;
         } else {
-            // An inherited parent pointer automatically forks an independent copy for this branch.
+            // An inherited parent pointer is read-only until an explicit copy or detach.
             const parent = await readSessionFile(meta.file_id, { expectedOwner: _owner(ctx), expectedChatId: meta.chat_id });
             if (superseded()) return;
             if (parent.kind === 'missing') {
-                startFreshOnMissing(meta.file_id, 'branch-parent-missing');
+                reportMissingLink(meta.file_id, 'branch-parent-missing');
                 return;
             }
             if ((parent.kind === 'file' || parent.kind === 'conflict') && parent.payload) {
-                await autoForkPayload(meta.file_id, parent.payload, null, 'branch-auto-fork');
+                offerSessionCopy(meta.file_id, parent.payload, null, 'branch-auto-fork');
                 return;
             }
             blockLoad(meta.file_id, parent.kind, null, null, true, 'branch-' + parent.kind);
@@ -2811,7 +2800,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
             if (superseded()) return;
             if (explicit.kind === 'missing') {
                 _trustedBases.delete(targetFileId);
-                startFreshOnMissing(meta.file_id, 'legacy-v3-missing');
+                reportMissingLink(meta.file_id, 'legacy-v3-missing');
                 return;
             }
             if (explicit.kind !== 'file') {
@@ -2820,7 +2809,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
                 return;
             }
             _trustedBases.delete(targetFileId);
-            await autoForkPayload(meta.file_id, explicit.payload, null, 'legacy-v3-auto-fork');
+            offerSessionCopy(meta.file_id, explicit.payload, null, 'legacy-v3-auto-fork');
             return;
         } else {
             payload = meta?.format === 'cleared' ? null : await loadSessionFile(legacyId);
@@ -2845,7 +2834,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
         migrated = !!(payload && payload !== false);
         if (migrated && (!settingsSource || settingsSource.slot !== 'unified')) {
             _trustedBases.delete(targetFileId);
-            await autoForkPayload(legacySourceId, payload, settingsSource, 'legacy-auto-fork');
+            offerSessionCopy(legacySourceId, payload, settingsSource, 'legacy-auto-fork');
             return;
         }
         if (migrated && _contradictsIdentity(payload, _owner(ctx), chatId, legacySourceId)) {

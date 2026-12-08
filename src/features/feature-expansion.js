@@ -14,7 +14,7 @@ import { openMemoryManager, expireTemporaryMemories } from './feature-memory.js'
 import { openJournalHistory } from './feature-journal-history.js';
 import { openSessionOrganizer } from './feature-session-organizer.js';
 import { openCommandPalette, setupCommandPalette } from '../ui/ui-command-palette.js';
-import { action, el, toggle } from '../ui/ui-expansion.js';
+import { action, el, toggle, setCopilotMenuOpen } from '../ui/ui-expansion.js';
 
 export function setupExpansion() {
     const refreshContextCount = () => {
@@ -47,8 +47,7 @@ export function setupExpansion() {
         const button = action(
             '',
             async () => {
-                menu?.classList.remove('open');
-                document.getElementById('scp-menu-trigger')?.classList.remove('active');
+                setCopilotMenuOpen(false);
                 await run();
             },
             'scp-menu-item',
@@ -73,10 +72,6 @@ export function setupExpansion() {
     menu?.setAttribute('role', 'menu');
     menuTrigger?.setAttribute('aria-haspopup', 'menu');
     menuTrigger?.setAttribute('aria-expanded', 'false');
-    if (menu)
-        new MutationObserver(() =>
-            menuTrigger?.setAttribute('aria-expanded', String(menu.classList.contains('open'))),
-        ).observe(menu, { attributes: true, attributeFilter: ['class'] });
     for (const button of menu?.querySelectorAll('button') || []) button.setAttribute('role', 'menuitem');
     menuTrigger?.addEventListener('click', (event) => {
         const bounds = menuTrigger.getBoundingClientRect(),
@@ -109,9 +104,7 @@ export function setupExpansion() {
         if (event.key === 'Escape') {
             event.preventDefault();
             event.stopPropagation();
-            menu.classList.remove('open');
-            menuTrigger?.classList.remove('active');
-            menuTrigger?.setAttribute('aria-expanded', 'false');
+            setCopilotMenuOpen(false);
             menuTrigger?.focus();
         }
     });
@@ -220,7 +213,7 @@ export function setupExpansion() {
         if (types[name])
             ctx.eventSource?.on(types[name], (index) => {
                 try {
-                    if (!getSettings().enabled) return;
+                    if (!isCopilotDataReady() || !getSettings().enabled) return;
                     if (getCopilotData().contextPins?.length) syncMessageContextPins(name === 'MESSAGE_SWIPED' ? { roleplaySwipedIndex: Number(index) } : {});
                     expireTemporaryMemories();
                     schedulePins();

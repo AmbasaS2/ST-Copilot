@@ -678,16 +678,13 @@ export function closeChangelog() {
 
 export function checkChangelogAutoShow() {
     const s = getSettings();
-    const current = CHANGELOG[0];
-    const currentVersion = current?.version || '';
-    if (s.changelogAutoShow && current?.announce !== false && s.lastSeenVersion !== currentVersion) {
-        s.lastSeenVersion = currentVersion;
-        saveSettings();
-        setTimeout(openChangelog, 800);
-    } else if (s.lastSeenVersion !== currentVersion) {
-        s.lastSeenVersion = currentVersion;
-        saveSettings();
-    }
+    const current = CHANGELOG[0], currentVersion = current?.version || '';
+    if (!s.changelogAutoShow || current?.announce === false || !currentVersion) return;
+    let seen = s.lastSeenVersion || '';
+    try { seen = localStorage.getItem('scp-changelog-seen-v1') || seen; } catch {}
+    if (seen === currentVersion) return;
+    try { localStorage.setItem('scp-changelog-seen-v1', currentVersion); } catch {}
+    setTimeout(openChangelog, 800);
 }
 
 export function setupChangelogListeners() {
@@ -1212,8 +1209,7 @@ export function buildSoundSettingsUI(container) {
         typeSel.value = s.completionSound || 'none';
         if (!typeSel.value) {
             typeSel.value = 'none';
-            s.completionSound = 'none';
-            saveSettings();
+            // An unavailable sound displays None without changing the saved preference.
         }
     };
     renderDropdown();

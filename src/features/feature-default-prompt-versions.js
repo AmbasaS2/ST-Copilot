@@ -282,23 +282,44 @@ Understood. I have reviewed the current roleplay context. How can I help?
 `.slice(1, -1),
 };
 
-export function defaultPromptRevision(settings, id, text) {
-    settings.defaultPromptVersions ||= {};
-    let revision = settings.defaultPromptVersions[id];
-    let changed = false;
-    if (!revision || typeof revision.current !== 'string') {
-        const previous = previousDefaults[id] ?? text;
-        revision = { current: text, previous, seen: !settings.lastSeenVersion || previous === text };
-        changed = true;
-    } else if (revision.current !== text) {
-        revision = { current: text, previous: revision.current, seen: false };
-        changed = true;
-    }
-    settings.defaultPromptVersions[id] = revision;
-    return { revision, changed };
+// Built-in prompt texts already ship in the bundle. Never copy them into settings.json.
+const revisionCache = new WeakMap();
+const seenKey = 'scp-default-prompt-seen-v1';
+let seenVersions;
+function signature(text) {
+    let hash = 2166136261;
+    for (let index = 0; index < text.length; index++) hash = Math.imul(hash ^ text.charCodeAt(index), 16777619);
+    return text.length + ':' + (hash >>> 0).toString(16);
 }
-
+function readSeen() {
+    if (seenVersions) return seenVersions;
+    seenVersions = {};
+    try {
+        const saved = JSON.parse(globalThis.localStorage?.getItem(seenKey) || '{}');
+        for (const id of Object.keys(previousDefaults)) if (typeof saved?.[id] === 'string') seenVersions[id] = saved[id];
+    } catch {}
+    return seenVersions;
+}
+export function defaultPromptRevision(settings, id, text) {
+    let cache = revisionCache.get(settings);
+    if (!cache) { cache = new Map(); revisionCache.set(settings,cache); }
+    const prior = cache.get(id) || settings.defaultPromptVersions?.[id];
+    const previous = typeof prior?.current === 'string'
+        ? prior.current === text ? prior.previous ?? text : prior.current
+        : previousDefaults[id] ?? text;
+    const seen = readSeen()[id] === signature(text) ||
+        (prior?.current === text && prior.seen === true) ||
+        (!prior && (!settings.lastSeenVersion || previous === text));
+    const revision = { current: text, previous, seen };
+    cache.set(id, revision);
+    return { revision, changed: false };
+}
 export function markDefaultPromptSeen(settings, id) {
-    const revision = settings.defaultPromptVersions?.[id];
-    if (revision) revision.seen = true;
+    const revision = revisionCache.get(settings)?.get(id);
+    if (!revision || !Object.hasOwn(previousDefaults,id)) return;
+    revision.seen = true;
+    const seen = readSeen(), value = signature(revision.current);
+    if (seen[id] === value) return;
+    seen[id] = value;
+    try { globalThis.localStorage?.setItem(seenKey, JSON.stringify(seen)); } catch {}
 }
