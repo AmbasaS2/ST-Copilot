@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCompleteToolCalls, normalizeLanguage, lookupCacheKey } from '../src/utils/sloth-runtime.js';
+import { isComposingKey } from '../src/utils/sloth-runtime.js';
 const block = raw => '\x60\x60\x60tool_call\n' + raw + '\n\x60\x60\x60';
 test('one batch preserves order and input', () => {
     const calls = [{name:'search_chat',input:{query:'테스트'}},{name:'get_lorebooks',input:{}}];
@@ -164,4 +165,12 @@ test('Copilot notifications and dynamic dialog text follow UI language without r
         configureLocale('en');
         if(old===undefined)delete globalThis.toastr;else globalThis.toastr=old;
     }
+});
+
+test('IME confirmation supports native and legacy composing events without blocking ordinary Enter', () => {
+    assert.equal(isComposingKey({key:'Enter',isComposing:true}),true);
+    assert.equal(isComposingKey({key:'Enter',keyCode:229}),true);
+    assert.equal(isComposingKey({key:'Enter',which:229}),true);
+    assert.equal(isComposingKey({key:'Enter',keyCode:13}),false);
+    assert.equal(isComposingKey({key:'Escape'}),false);
 });

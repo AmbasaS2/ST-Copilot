@@ -158,7 +158,7 @@ const fixture = "(" + (async function fixtureMain(){
  check(overlay.querySelector('.scp-usage-intro').textContent.includes('Copilot'),'usage scope missing');
  overlay.querySelector('[data-sptab="about"]').click();
  check(overlay.querySelector('.scp-about-simple')&&!overlay.querySelector('.scp-about-stage,.scp-supporters'),'old about artwork or leaderboard remains');
- check(overlay.querySelector('#scp-about-version').textContent.includes('ambasa.14'),'about version incorrect');
+ check(overlay.querySelector('#scp-about-version').textContent.includes('ambasa.15'),'about version incorrect');
  overlay.querySelector('[data-sptab="global"]').click();
  report.themeContrast={light,dark};
  const panel=overlay.querySelector('.scp-settings-panel'),rect=panel.getBoundingClientRect();
@@ -204,10 +204,21 @@ const fixture = "(" + (async function fixtureMain(){
  await switchChat('proxy-linked',{st_copilot:{format:'v4',file_id:'copilot_sess_proxy_linked.json',chat_id:'proxy-linked'}});
  await app.ensureCopilotChat();await pause(100);
  check(document.getElementById('scp-send-btn').disabled&&ctx.chatMetadata.st_copilot.file_id==='copilot_sess_proxy_linked.json','existing linked unreadable history not protected');
+ check(![...document.querySelectorAll('#scp-messages .scp-session-load-state button')].some(b=>b.textContent==='새 Copilot 대화 시작'),'existing linked unreadable file offered unsafe shortcut');
  report.firstUse={importedAbsentParent:true,unavailableLegacyProbe:true,existingUnreadableProtected:true,passiveWrites:0};
  await switchChat('intentional'); await app.ensureCopilotChat();
  document.getElementById('scp-new-sess-btn').click();
  await until(()=>document.querySelector('.scp-dialog-overlay .scp-dialog-ok'),'new session dialog');
+ const newDialog=document.querySelector('.scp-dialog-overlay');
+ check(newDialog.querySelector('.scp-dialog-title').textContent==='새 대화방'&&newDialog.querySelector('.scp-dialog-ok').textContent==='만들기'&&newDialog.querySelector('.scp-dialog-cancel').textContent==='취소','new session dialog contains English UI');
+ const tempSwitch=newDialog.querySelector('#scp-sess-tmp-toggle');
+ check(tempSwitch.getAttribute('aria-checked')==='false','temporary switch state missing');
+ tempSwitch.click();check(tempSwitch.getAttribute('aria-checked')==='true','temporary switch state not updated');tempSwitch.click();
+ await until(()=>newDialog.classList.contains('visible'),'new session dialog visible');
+ const nameInput=newDialog.querySelector('.scp-dialog-input');
+ const composingName=new KeyboardEvent('keydown',{key:'Enter',isComposing:true,bubbles:true,cancelable:true});
+ nameInput.dispatchEvent(composingName);await pause(180);
+ check(!composingName.defaultPrevented&&newDialog.isConnected&&newDialog.classList.contains('visible'),'IME confirmed session dialog');
  document.querySelector('.scp-dialog-overlay .scp-dialog-input').value='Intentional session';
  document.querySelector('.scp-dialog-overlay .scp-dialog-ok').click();
  await until(()=>ctx.chatMetadata.st_copilot?.file_id,'explicit session linked');
@@ -444,6 +455,12 @@ const fixture = "(" + (async function fixtureMain(){
  await app.ensureCopilotChat();await pause(160);
  check(ctx.chatMetadata.st_copilot.file_id===missingParent&&!document.getElementById('scp-send-btn').disabled,'first use reentry lost readiness');
  const firstInput=document.getElementById('scp-input');firstInput.value='First Copilot conversation';
+ const imeBefore=(await (await fetch('/counts')).json()).models;
+ let bubbledEnter=0;const hostEnter=e=>{if(e.key==='Enter')bubbledEnter++};document.addEventListener('keydown',hostEnter);
+ firstInput.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',isComposing:true,bubbles:true,cancelable:true}));
+ firstInput.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',keyCode:229,bubbles:true,cancelable:true}));
+ await pause(200);document.removeEventListener('keydown',hostEnter);
+ check((await (await fetch('/counts')).json()).models===imeBefore&&bubbledEnter===0&&firstInput.value==='First Copilot conversation','IME sent a message or leaked Enter to host');
  firstInput.dispatchEvent(new Event('input',{bubbles:true}));
  document.getElementById('scp-send-btn').click();
  await until(()=>document.getElementById('scp-messages').textContent.includes('Mock conversational answer.'),'first-use model reply');
@@ -456,6 +473,28 @@ const fixture = "(" + (async function fixtureMain(){
  const afterFirstSend=await (await fetch('/counts')).json();
  check(afterFirstSend.delete===beforeFirstSend.delete,'first use deleted a file');
  report.firstUse.firstMessageSaved=true;
+ // An uncertain legacy probe must not block an unlinked first-time user forever.
+ await switchChat('proxy-unknown-first-use');await app.ensureCopilotChat();await pause(160);
+ const unknown=document.querySelector('#scp-messages .scp-session-load-state');
+ check(unknown&&unknown.textContent.includes('연결된 Copilot 대화가 없습니다'),'unlinked legacy probe has no clear explanation');
+ const startNew=[...unknown.querySelectorAll('button')].find(b=>b.textContent==='새 Copilot 대화 시작');
+ check(startNew,'unlinked unknown file has no safe start shortcut');
+ const beforeUnknown=await (await fetch('/counts')).json(),metadataBeforeUnknown=report.metadataWrites;
+ startNew.click();startNew.click();
+ await until(()=>document.querySelector('.scp-dialog-overlay .scp-dialog-cancel'),'legacy start confirmation');await pause(100);
+ const confirmNew=document.querySelector('.scp-dialog-overlay');
+ const cancelNew=confirmNew.querySelector('.scp-dialog-cancel');
+ check(document.querySelectorAll('.scp-dialog-overlay').length===1&&document.activeElement===cancelNew,'duplicate dialog or unsafe default focus');
+ const cancelEnter=new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true});
+ cancelNew.dispatchEvent(cancelEnter);check(!cancelEnter.defaultPrevented,'Cancel Enter hijacked by confirmation');cancelNew.click();await pause(180);
+ check(report.metadataWrites===metadataBeforeUnknown&&!ctx.chatMetadata.st_copilot,'cancel changed the chat link');
+ startNew.click();await until(()=>document.querySelector('.scp-dialog-overlay .scp-dialog-ok'),'legacy start retry');
+ document.querySelector('.scp-dialog-overlay .scp-dialog-ok').click();
+ await until(()=>!document.getElementById('scp-send-btn').disabled,'fresh conversation ready');
+ const afterUnknown=await (await fetch('/counts')).json();
+ check(afterUnknown.delete===beforeUnknown.delete&&afterUnknown.upload===beforeUnknown.upload,'starting new conversation deleted or uploaded files');
+ check(ctx.chatMetadata.st_copilot?.format==='cleared','explicit start did not mark new conversation');
+ report.firstUse.unknownLegacyExplicitStart=true;
   check(report.errors.length===0,'browser errors: '+report.errors.join(' | '));report.pass=true;
  }catch(e){report.pass=false;report.failure=e.stack||String(e)}
  await fetch('/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(report)});
@@ -504,10 +543,10 @@ const server=http.createServer(async(req,res)=>{
    const output=counts.models===1?block([stats,stats,recent]):counts.models===2?block([stats]):counts.models===3?'Mock final answer. '+block([stats]):'Mock conversational answer.';
    return send({choices:[{message:{content:output},finish_reason:'stop'}]});
  }
- if(p==='/api/files/verify'){counts.verify++;const b=await body();return send(Object.fromEntries(b.urls.map(u=>[u,files.has(u.split('/').at(-1))])))}
+ if(p==='/api/files/verify'){counts.verify++;const b=await body();return send(Object.fromEntries(b.urls.filter(u=>!u.endsWith('/copilot_sess_proxy-unknown-first-use.json')).map(u=>[u,files.has(u.split('/').at(-1))])))}
  if(p==='/api/files/upload'){counts.upload++;const b=await body();files.set(b.name,JSON.parse(Buffer.from(b.data,'base64').toString()));return send({path:'/user/files/'+b.name})}
  if(p==='/api/files/delete'){counts.delete++;const b=await body();files.delete(b.path.split('/').at(-1));return send({ok:true})}
- if(p.startsWith('/user/files/')){counts.read++;const name=decodeURIComponent(p.split('/').at(-1));if(name==='copilot_sess_proxy-first-use.json'||name==='copilot_sess_proxy_linked.json')return send('<html>Not found</html>',403,'text/html');const value=files.get(name);return send(value||{},value?200:404)}
+ if(p.startsWith('/user/files/')){counts.read++;const name=decodeURIComponent(p.split('/').at(-1));if(name==='copilot_sess_proxy-first-use.json'||name==='copilot_sess_proxy_linked.json'||name==='copilot_sess_proxy-unknown-first-use.json')return send('<html>Not found</html>',403,'text/html');const value=files.get(name);return send(value||{},value?200:404)}
  if(p.startsWith(prefix)){
  const file=path.resolve(root,decodeURIComponent(p.slice(prefix.length)));
  if(file.startsWith(root+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile()){

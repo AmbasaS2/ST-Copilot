@@ -1,6 +1,7 @@
 import { copilotNotice } from "./sloth-i18n.js";
 import { EXT_DISPLAY } from '../constants.js';
 import { t } from './sloth-i18n.js';
+import { isComposingKey } from './sloth-runtime.js';
 
 export function escHtml(str) {
     return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -69,7 +70,10 @@ export function showCustomDialog({ type = 'alert', title = '', message = '', htm
         let currentDelay = delayConfirm;
         const origOkText = okBtn.textContent;
 
+        let closed = false;
         const close = val => {
+            if (closed) return;
+            closed = true;
             if (timerIntv) clearInterval(timerIntv);
             overlay.classList.remove('visible');
             setTimeout(() => overlay.remove(), 150);
@@ -90,7 +94,6 @@ export function showCustomDialog({ type = 'alert', title = '', message = '', htm
                     okBtn.style.opacity = '1';
                     okBtn.style.cursor = '';
                     okBtn.textContent = origOkText;
-                    if (!input) okBtn.focus();
                 } else {
                     okBtn.textContent = `${origOkText} (${currentDelay})`;
                 }
@@ -99,18 +102,27 @@ export function showCustomDialog({ type = 'alert', title = '', message = '', htm
 
         if (typeof onRender === 'function') onRender(overlay, close);
 
-        if (input) { input.focus(); input.select(); } else if (currentDelay <= 0) { setTimeout(() => okBtn.focus(), 50); }
+        if (input) { input.focus(); input.select(); }
+        else setTimeout(() => { if (!closed && overlay.isConnected) (cancelBtn || okBtn).focus(); }, 50);
 
         okBtn.addEventListener('click', () => { if (!okBtn.disabled) close(isPrompt ? input.value : true); });
         cancelBtn?.addEventListener('click', () => close(isPrompt ? null : false));
         let _dlgMouseDownTarget = null;
         overlay.addEventListener('mousedown', e => { _dlgMouseDownTarget = e.target; });
         overlay.addEventListener('click', e => { if (e.target === overlay && _dlgMouseDownTarget === overlay) close(isPrompt ? null : false); });
-        const keyHandler = e => {
-            if (e.key === 'Enter') { e.preventDefault(); if (!okBtn.disabled) close(isPrompt ? input.value : true); }
-            if (e.key === 'Escape') close(isPrompt ? null : false);
-        };
-        (input || overlay).addEventListener('keydown', keyHandler);
+        overlay.addEventListener('keydown', e => {
+            if (e.key !== 'Enter' && e.key !== 'Escape') return;
+            e.stopPropagation();
+            if (isComposingKey(e)) return;
+            // Buttons keep native keyboard activation; Enter on Cancel must never confirm.
+            if (e.key === 'Enter' && e.target === input) {
+                e.preventDefault();
+                if (!okBtn.disabled) close(input.value);
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                close(isPrompt ? null : false);
+            }
+        });
         requestAnimationFrame(() => overlay.classList.add('visible'));
     });
 }
