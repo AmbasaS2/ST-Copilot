@@ -22,15 +22,7 @@ function companionImage(pose) {
     return companionArtwork[pose] || companionArtwork.wave;
 }
 
-function copyTheme(node) {
-    const source = document.getElementById('scp-window');
-    if (!source) return;
-    const style = getComputedStyle(source);
-    for (let i = 0; i < style.length; i++) {
-        const key = style[i];
-        if (key.startsWith('--scp-')) node.style.setProperty(key, style.getPropertyValue(key));
-    }
-}
+
 
 export async function startTutorial() {
     if (getSettings().enabled === false) {
@@ -48,7 +40,6 @@ export async function startTutorial() {
     const previousFocus = document.activeElement;
     const root = el('div', null, 'scp-tutorial scp-x-overlay');
     root.id = 'scp-tutorial';
-    copyTheme(root);
     const masks = Array.from({ length: 4 }, () => el('div', null, 'scp-tutorial-mask'));
     const spotlight = el('div', null, 'scp-tutorial-spotlight');
     spotlight.setAttribute('aria-hidden', 'true');

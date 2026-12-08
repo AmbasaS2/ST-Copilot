@@ -87,14 +87,6 @@ export function modal(id, title, { wide = false, onClose, isCurrent, animate = f
     overlay.id = id;
     overlay._scpContextCheck = isCurrent;
     overlay.style.zIndex = 'var(--scp-z-modal,100040)';
-    const source = document.querySelector('.scp-window');
-    if (source && typeof getComputedStyle === 'function') {
-        const theme = getComputedStyle(source);
-        for (let i = 0; i < theme.length; i++) {
-            const key = theme[i];
-            if (key.startsWith('--scp-')) overlay.style.setProperty(key, theme.getPropertyValue(key));
-        }
-    }
     const dialog = el('section', null, 'scp-modal scp-x-dialog' + (wide ? ' scp-x-wide' : ''));
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'true');

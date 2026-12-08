@@ -6,7 +6,7 @@
   "js": "index.js",
   "css": "sloth.css",
   "author": "QQ-Corporation (fork: AmbasaS2)",
-  "version": "3.0.0-ambasa.9",
+  "version": "3.0.0-ambasa.10",
   "homePage": "https://github.com/AmbasaS2/ST-Copilot",
   "auto_update": true,
   "description": "SillyTavern companion with lightweight runtime, Korean/English UI and native theme integration."

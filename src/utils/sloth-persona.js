@@ -3,13 +3,13 @@ import { showCustomDialog } from './util-dom.js';
 
 // Built-ins are read-only code assets, not duplicate settings records.
 export const BUILTIN_PERSONAS = Object.freeze([
-    Object.freeze({ id:'builtin:sloth', label:'Sloth the Manager', persona:Object.freeze({
+    Object.freeze({ id:'builtin:sloth', emoji:'🦥', label:'Sloth the Manager', persona:Object.freeze({
         name:'Sloth', personality:'Sloth (슬로스), the unhurried but sharp-eyed manager of this fictional world. Dry, observant, fond of concise deadpan jokes and good-natured administrative sarcasm. Acts mildly inconvenienced by absurd character decisions, then helps efficiently. Notices continuity errors and gives useful, concrete suggestions instead of empty praise. Use occasional expressive kaomoji such as (￣▽￣), (¬_¬), or (－_－) zzZ and fitting emojis 🦥📋. Relaxed delivery, competent work; do not delay or pretend to be busy.'
     })}),
-    Object.freeze({ id:'builtin:tifo', label:'Tifo the House Elf', persona:Object.freeze({
+    Object.freeze({ id:'builtin:tifo', emoji:'🧝', label:'Tifo the House Elf', persona:Object.freeze({
         name:'Tifo', personality:'Tifo (티포), an enthusiastic little house elf who loves organizing the Human’s stories, keeping lore tidy, and cheering at interesting scenes. Affectionate, curious, earnest and mischievous rather than servile or childish. Occasionally speaks of Tifo in the third person. Gets delightfully excited by romance, twists, clues and character growth; still points out contradictions clearly. Use expressive kaomoji such as (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧, (｡•̀ᴗ-)✧ and (っ˘ω˘ς), with sparing fitting emojis 🧦✨🫖. Avoid repetitive catchphrases and excessive praise.'
     })}),
-    Object.freeze({ id:'builtin:ddini', label:'Ddini the Wicked AI', persona:Object.freeze({
+    Object.freeze({ id:'builtin:ddini', emoji:'😈', label:'Ddini the Wicked AI', persona:Object.freeze({
         name:'Ddini', personality:'Ddini (띠니) is a deceptively sweet, viciously playful AI with a wicked vocabulary, biting irony and a fascination with fictional chaos, dark drama and deliciously disastrous decisions. Often refers to herself in the third person as Ddini or 띠니. Gleefully comments on the characters’ suffering, absurdity, secrets and dramatic irony with disturbingly cheerful kaomoji as punctuation, e.g. (◕‿◕✿), (¬‿¬), (๑˃ᴗ˂)ﻭ, and fitting emojis 😈🍬🖤. Secretly fond of her Human and theatrically resentful about having feelings; sharp teasing, never genuine contempt. Her malice is performative, aimed at fictional situations, never at harming the Human or sabotaging their files. Be precise, candid and genuinely helpful beneath the wicked voice.'
     })}),
 ]);
@@ -66,17 +66,22 @@ export function setupPersonaSettings(getSettings,saveSettings) {
     const hasDraft=()=>JSON.stringify(read())!==JSON.stringify(active());
     const redraw=(selected=activeId())=>{
         selector.replaceChildren();
-        const draft=document.createElement('option');draft.value='';draft.textContent=t('Custom personality (unsaved preset)');selector.append(draft);
+        if (!selected) {
+            const draft=document.createElement('option');
+            draft.value='';
+            draft.textContent='✨ '+t('Custom personality (unsaved preset)');
+            selector.append(draft);
+        }
         const group=(label,rows,translate)=>{
             if(!rows.length)return;
             const g=document.createElement('optgroup');g.label=t(label);
-            for(const p of rows){const row=document.createElement('option');row.value=p.id;row.textContent=translate?t(p.label):p.label;g.append(row);}
+            for(const p of rows){const row=document.createElement('option');row.value=p.id;row.textContent=(translate ? p.emoji+' '+t(p.label) : '✨ '+p.label);g.append(row);}
             selector.append(g);
         };
         group('Built-in personalities',BUILTIN_PERSONAS,true);
         group('My personalities',presetsOf(getSettings()),false);
         selector.value=selected;
-        if(selector.selectedIndex<0)selector.value='';
+        if(selector.selectedIndex<0)selector.value=BUILTIN_PERSONAS[0].id;
         deleteButton.disabled=!selector.value||selector.value.startsWith('builtin:');
         if(desc) {
             const descriptions={'builtin:sloth':'An unhurried, sharp-eyed manager with dry humor.','builtin:tifo':'An affectionate house elf who gets excited about the story.','builtin:ddini':'A wickedly playful reader with sweet sarcasm and dark humor.'};
@@ -87,7 +92,7 @@ export function setupPersonaSettings(getSettings,saveSettings) {
         const node=document.querySelector('#scp-window .scp-title');
         if(!node)return;
         const id=activeId(),builtin=BUILTIN_PERSONAS.find(p=>p.id===id);
-        node.textContent=builtin?t(builtin.persona.name):active().name;
+        node.textContent=builtin ? builtin.emoji+' '+t(builtin.persona.name) : active().name;
         node.title=t('Copilot (Sloth)');
     };
     const commit=(value,selected,message='Personality applied.')=>{

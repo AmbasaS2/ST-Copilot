@@ -870,6 +870,47 @@ Object.assign(ko, {
   "Delete ALL collected statistics permanently? This cannot be undone.": "수집된 사용량 기록 전체를 삭제할까요? 대화와 설정은 유지됩니다.",
   "Statistics cleared.": "사용량 기록을 초기화했습니다."
 });
+Object.assign(ko, {
+  "Custom personality (unsaved preset)": "직접 수정한 인격",
+  "Current custom theme": "현재 테마 (미저장)",
+  "More color settings": "세부 색상",
+  "Font and window style": "글꼴 및 창 모양",
+  "Modified": "수정됨",
+  "Background": "창 배경",
+  "Text": "본문 글자",
+  "Muted Text": "보조 글자",
+  "Accent": "강조색",
+  "Accent Dim": "강조 테두리",
+  "Accent BG": "선택 배경",
+  "Header BG": "제목 영역 배경",
+  "Toolbar BG": "도구 영역 배경",
+  "User Msg BG": "내 메시지 배경",
+  "AI Msg BG": "AI 메시지 배경",
+  "Input BG": "입력창 배경",
+  "Code BG": "코드 배경",
+  "Danger Color": "경고색",
+  "Success Color": "완료색",
+  "Blur": "흐림 효과",
+  "Border": "테두리",
+  "Corner Radius": "모서리 둥글기",
+  "Shadow": "그림자",
+  "Font Family": "글꼴",
+  "Font Size": "글자 크기",
+  "Dark Sky": "다크 스카이",
+  "Blue Ocean": "블루 오션",
+  "Onyx & Ivory": "오닉스 & 아이보리",
+  "Violet & Sun": "바이올렛 & 선",
+  "Forest & Gold": "포레스트 & 골드",
+  "Crimson & Cream": "크림슨 & 크림",
+  "Teal & Midnight": "틸 & 미드나이트",
+  "Ember & Sand": "엠버 & 샌드",
+  "Sage & Mist": "세이지 & 미스트",
+  "Glass": "글래스",
+  "Hacker": "해커",
+  "Native ST": "실리태번 색상 기반",
+  "Select a custom theme to rename.": "이름을 바꿀 사용자 테마를 선택해 주세요.",
+  "Select a custom theme to delete.": "삭제할 사용자 테마를 선택해 주세요."
+});
 const en = { "ST-Copilot": "Copilot", "Copilot (Sloth)": "Copilot", "Enable ST-Copilot": "Enable Copilot", "Find and delete leftover empty Copilot session files in user/files": "Scan for potentially unreferenced session files; never deletes automatically." };
 let locale = 'en';
 export function configureLocale(preference) {

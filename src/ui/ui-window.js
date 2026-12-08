@@ -404,66 +404,27 @@ export function saveWindowState(windowEl) {
 }
 
 export function applyCustomTheme(theme) {
-    if (!theme) return;
-    document.body?.classList?.toggle('scp-perf-mode', !!getSettings().performanceMode);
-    document.body?.classList?.toggle('scp-sloth-theme', getSettings().slothThemeSync !== false);
-
-    // Lazy get elements just to be safe
-    const windowEl = document.getElementById(WIN_ID);
-    const iconEl = document.getElementById('scp-dock-icon');
-    const targets = [
-        windowEl,
-        iconEl,
-        document.getElementById('scp-lb-overlay'),
-        document.getElementById('scp-char-overlay'),
-        document.getElementById('scp-diff-modal'),
-        ...['scp-pm-modal', 'scp-journal-modal', 'scp-storage-modal', 'scp-ctx-modal', 'scp-changelog-modal'].map(id => document.getElementById(id)),
-        document.getElementById('scp-settings-overlay'),
-        document.getElementById('scp-picker-overlay'),
-        ...document.querySelectorAll('.scp-x-overlay'),
-    ].filter(Boolean);
-    const s = getSettings();
-    if (s.slothThemeSync !== false) {
-        for (const target of targets) {
-            for (const cssVar of Object.values(THEME_CSS_MAP)) target.style.removeProperty(cssVar);
-            target.style.fontSize = '';
-        }
-        return;
-    }
-
+    const body = document.body;
+    if (!body) return;
+    const settings = getSettings();
+    const native = settings.slothThemeSync !== false;
+    body.classList.toggle('scp-perf-mode', !!settings.performanceMode);
+    body.classList.toggle('scp-sloth-theme', native);
+    body.classList.toggle('scp-custom-theme', !native);
+    const effective = { ...THEME_PRESETS.default, ...(theme || {}) };
     for (const [key, cssVar] of Object.entries(THEME_CSS_MAP)) {
-        if (key === 'font' || key === 'fontSize') continue;
-        if (theme[key] !== undefined && theme[key] !== '') {
-            let val = theme[key];
-
-            if (s.performanceMode) {
-                if (key === 'blur') val = 'none';
-                if (key === 'shadow') val = '0 8px 24px rgba(0,0,0,0.85)';
-                if (key === 'bg' && val.includes('rgba')) {
-                    val = val.replace(/,\s*0\.[0-8]\d*\)/, ', 0.96)');
-                }
-            }
-
-            targets.forEach(t => t.style.setProperty(cssVar, val));
+        const paletteVar = cssVar.replace('--scp-', '--scp-custom-');
+        let value = effective[key];
+        if (typeof value !== 'string' || !value.trim()) value = THEME_PRESETS.default[key] || '';
+        if (key === 'fontSize' && /^\d+$/.test(value)) value += 'px';
+        if (settings.performanceMode && key === 'blur') value = 'none';
+        if (settings.performanceMode && key === 'shadow') value = '0 5px 18px rgba(0,0,0,.18)';
+        if (native || !value) {
+            if (body.style.getPropertyValue(paletteVar)) body.style.removeProperty(paletteVar);
+        } else if (body.style.getPropertyValue(paletteVar) !== value) {
+            body.style.setProperty(paletteVar, value);
         }
     }
-    const fontVal = (theme.font || '').trim();
-    targets.forEach(t => fontVal
-        ? t.style.setProperty('--scp-font', fontVal)
-        : t.style.removeProperty('--scp-font'));
-
-    let fontSizeVal = (theme.fontSize || '').trim();
-    if (/^\d+$/.test(fontSizeVal)) fontSizeVal += 'px';
-
-    targets.forEach(t => {
-        if (fontSizeVal) {
-            t.style.setProperty('--scp-font-size', fontSizeVal);
-            t.style.fontSize = fontSizeVal;
-        } else {
-            t.style.removeProperty('--scp-font-size');
-            t.style.fontSize = '';
-        }
-    });
 }
 
 export function applyWindowBackground() {

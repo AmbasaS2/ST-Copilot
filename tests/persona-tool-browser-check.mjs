@@ -9,10 +9,14 @@ const counts={verify:0,read:0,upload:0,delete:0,unexpected:[],models:0,finalTool
 const files=new Map();
 const parentId='copilot_sess_1000000000000_parent.json';
 files.set(parentId,{_version:4,file_id:parentId,owner:{type:'character',id:'fixture.png'},chat_id_reference:'parent',bucket:{activeSessionId:'s1',sessions:[{id:'s1',name:'Saved conversation',created:1,messages:[{id:'m1',role:'user',content:'test',timestamp:1}]}]}});
-const html='<!doctype html><meta charset="utf-8"><style>:root{--SmartThemeBlurTintColor:rgba(245,245,239,.91);--SmartThemeBodyColor:#3f433c;--SmartThemeEmColor:#d8a8b3;--SmartThemeQuoteColor:#dcafb9;--SmartThemeBorderColor:#c4c5b9;--SmartThemeUserMesBlurTintColor:#e4e6dc;--SmartThemeBotMesBlurTintColor:#f6f2f2;--SmartThemeShadowColor:rgba(0,0,0,.25);--primaryFontFamily:Arial,sans-serif} body{font-family:Arial,sans-serif;font-size:14px;color:var(--SmartThemeBodyColor);background:var(--SmartThemeBlurTintColor)} #extensions_settings{width:280px;max-width:95vw} .menu_button{display:flex;align-items:center;justify-content:center;width:fit-content;padding:3px;box-sizing:border-box} .inline-drawer-header{display:flex;justify-content:space-between;align-items:center} .checkbox_label{display:flex;align-items:center;gap:6px} .text_pole{max-width:100%;box-sizing:border-box}</style><div id="extensionsMenu"></div><div id="extensions_settings"></div><div id="chat"></div><link rel="stylesheet" href="'+prefix+'sloth.css"><script type="module" src="/fixture.js"></script>';
+const hostPublic=process.env.SCP_ST_PUBLIC;
+const captureDir=process.env.SCP_CAPTURE_DIR;
+const hostLinks=hostPublic?'<link rel="stylesheet" href="/fixture-host.css"><link rel="stylesheet" href="/fixture-mobile.css"><link rel="stylesheet" href="/css/fontawesome.min.css"><link rel="stylesheet" href="/css/solid.min.css"><link rel="stylesheet" href="/css/brands.min.css">':'';
+const html='<!doctype html><meta charset="utf-8">'+hostLinks+'<style>:root{--SmartThemeBlurTintColor:rgba(245,245,239,.91);--SmartThemeBodyColor:#3f433c;--SmartThemeEmColor:#d8a8b3;--SmartThemeQuoteColor:#dcafb9;--SmartThemeBorderColor:#c4c5b9;--SmartThemeUserMesBlurTintColor:#e4e6dc;--SmartThemeBotMesBlurTintColor:#f6f2f2;--SmartThemeShadowColor:rgba(0,0,0,.25);--primaryFontFamily:Arial,sans-serif} body{font-family:Arial,sans-serif;font-size:14px;color:var(--SmartThemeBodyColor);background:var(--SmartThemeBlurTintColor)} #extensions_settings{width:280px;max-width:95vw} .menu_button{display:flex;align-items:center;justify-content:center;width:fit-content;padding:3px;box-sizing:border-box} .inline-drawer-header{display:flex;justify-content:space-between;align-items:center} .checkbox_label{display:flex;align-items:center;gap:6px} .text_pole{max-width:100%;box-sizing:border-box}</style><div id="extensionsMenu"></div><div id="extensions_settings"></div><div id="chat"></div><link rel="stylesheet" href="'+prefix+'sloth.css"><script type="module" src="/fixture.js"></script>';
 const fixture = "(" + (async function fixtureMain(){
  const report={stages:[],errors:[],warnings:[],settingsWrites:0,metadataWrites:0};
  const pause=ms=>new Promise(r=>setTimeout(r,ms));let initialized=false;
+ const snap=async name=>{const r=await fetch('/snapshot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});if(!r.ok)throw Error('snapshot failed');};
  const log=console.log.bind(console);console.log=(...args)=>{if(args.some(x=>String(x).includes('Initialized.')))initialized=true;log(...args)};
  window.addEventListener('error',e=>report.errors.push(String(e.error?.stack||e.message)));
  window.addEventListener('unhandledrejection',e=>report.errors.push(String(e.reason?.stack||e.reason)));
@@ -88,6 +92,11 @@ const fixture = "(" + (async function fixtureMain(){
  check(pane.children[0]===common&&pane.children[1]===connection&&pane.children[2]===persona,'settings priority order');
  check(common.querySelector('.scp-fold-toggle').getAttribute('aria-expanded')==='true','common settings collapsed');
  check(!persona.querySelector('[data-scp-persona-editor]').open&&!persona.querySelector('[data-scp-persona-profile]').open,'persona editor opened by default');
+ const initialOptions=[...persona.querySelector('[data-scp-persona-presets]').options];
+ check(initialOptions.length===3&&initialOptions.every(o=>o.textContent.startsWith(['🦥','🧝','😈'][initialOptions.indexOf(o)])),'persona emoji labels or spurious empty preset');
+ check(initialOptions.every(o=>o.value.startsWith('builtin:')),'persona identity changed');
+ persona.scrollIntoView({block:'start'});await document.fonts.ready;await pause(100);await snap('native-persona');
+
  const advanced=document.getElementById('scp-sp-lb-manage-prompt').closest('.scp-sp-group');
  const fold=advanced.querySelector('.scp-fold-toggle');
  check(fold.getAttribute('aria-expanded')==='false','advanced prompt group open by default');
@@ -116,6 +125,10 @@ const fixture = "(" + (async function fixtureMain(){
  const panelForContrast=overlay.querySelector('.scp-settings-panel');
  const tab=overlay.querySelector('[data-sptab="global"]');
  const light={tab:contrast(tab,tab),note:contrast(themeRoot.querySelector('p'),themeGroup)};
+ const getBg=el=>getComputedStyle(el).backgroundColor;
+ check(getBg(panelForContrast)!==getBg(themeGroup),'native theme has no surface hierarchy');
+ check(getBg(themeGroup)!==getBg(themeGroup.querySelector('.scp-sp-group-title')),'native callout header indistinguishable');
+
  check(light.tab>=4.5&&light.note>=4.5,'light theme contrast: '+JSON.stringify(light));
  document.documentElement.style.setProperty('--SmartThemeBlurTintColor','#1e2025');
  document.documentElement.style.setProperty('--SmartThemeBodyColor','#e1e3e7');
@@ -132,7 +145,7 @@ const fixture = "(" + (async function fixtureMain(){
  check(overlay.querySelector('.scp-usage-intro').textContent.includes('Copilot'),'usage scope missing');
  overlay.querySelector('[data-sptab="about"]').click();
  check(overlay.querySelector('.scp-about-simple')&&!overlay.querySelector('.scp-about-stage,.scp-supporters'),'old about artwork or leaderboard remains');
- check(overlay.querySelector('#scp-about-version').textContent.includes('ambasa.9'),'about version incorrect');
+ check(overlay.querySelector('#scp-about-version').textContent.includes('ambasa.10'),'about version incorrect');
  overlay.querySelector('[data-sptab="global"]').click();
  report.themeContrast={light,dark};
  const panel=overlay.querySelector('.scp-settings-panel'),rect=panel.getBoundingClientRect();
@@ -222,9 +235,61 @@ const fixture = "(" + (async function fixtureMain(){
  const writesBeforeTheme=report.settingsWrites;
  themeSwitch.checked=false;themeSwitch.dispatchEvent(new Event('change',{bubbles:true}));await pause(120);
  check(!document.body.classList.contains('scp-sloth-theme')&&themeRoot.querySelector('#scp-theme-profile-select'),'custom theme editor unavailable');
+ const liveWin=document.getElementById('scp-window'), settingsPanel=overlay.querySelector('.scp-settings-panel');
+ const expectedDefault=rgb(s.customTheme.bg);
+ const colorClose=(a,b)=>a.every((n,i)=>Math.abs(n-b[i])<3);
+ check(colorClose(rgb(getBg(settingsPanel)),expectedDefault),'custom settings panel is not selected background: '+getBg(settingsPanel));
+ check(colorClose(rgb(getBg(liveWin)),expectedDefault),'custom chat window is not selected background: '+getBg(liveWin));
+ check(contrast(themeRoot.querySelector('[data-key="text"]'),themeRoot.querySelector('[data-key="text"]'))>=4.5,'custom theme editor field contrast');
+ check(themeRoot.querySelectorAll('.scp-theme-var-input').length===20,'theme controls lost');
+ check([...themeRoot.querySelectorAll('.scp-theme-var-label')].every(n=>/[가-힣]/.test(n.textContent)),'untranslated theme labels');
+ const themeSelector=()=>themeRoot.querySelector('#scp-theme-profile-select');
+ check(themeSelector().value==='__preset__default','default preset identity incorrect');
+ const actualThemeGroup=themeRoot.closest('.scp-sp-group');
+ if(actualThemeGroup.classList.contains('scp-folded'))actualThemeGroup.querySelector('.scp-fold-toggle').click();
+ actualThemeGroup.scrollIntoView({block:'start'});await pause(120);
+ check([...themeRoot.querySelectorAll('.scp-profile-icon-btn')].every(b=>b.getBoundingClientRect().width>=24&&b.getBoundingClientRect().height>=24),'theme action hit area too small');
+ await snap('dark-sky-settings');
+ const panelBefore=getBg(settingsPanel),hostBefore=getComputedStyle(native.querySelector('.inline-drawer-header')).color;
+ // Use the actual preset selector, not an artificial assignment to CSS.
+ themeSelector().value='__preset__forest_gold';themeSelector().dispatchEvent(new Event('change',{bubbles:true}));await pause(120);
+ check(s.customTheme.label==='Forest & Gold'&&themeSelector().value==='__preset__forest_gold','preset selection failed');
+ check(getBg(settingsPanel)!==panelBefore&&colorClose(rgb(getBg(settingsPanel)),rgb(s.customTheme.bg)),'preset not applied to settings');
+ check(colorClose(rgb(getBg(liveWin)),rgb(s.customTheme.bg)),'preset not applied to main window');
+ check(getComputedStyle(native.querySelector('.inline-drawer-header')).color===hostBefore,'host menu was recolored');
+ const bgField=themeRoot.querySelector('[data-key="bg"]');
+ bgField.value='#203b2f';bgField.dispatchEvent(new Event('change',{bubbles:true}));await pause(80);
+ check(s.customTheme.bg==='#203b2f'&&colorClose(rgb(getBg(settingsPanel)),[32,59,47])&&colorClose(rgb(getBg(liveWin)),[32,59,47]),'live edit is not shared across windows');
+ check(themeSelector().selectedOptions[0].textContent.includes('수정됨'),'edited preset not identified');
+ const invalidBefore=report.settingsWrites;
+ bgField.value='not-a-color';bgField.dispatchEvent(new Event('change',{bubbles:true}));
+ check(bgField.getAttribute('aria-invalid')==='true'&&s.customTheme.bg==='#203b2f'&&report.settingsWrites===invalidBefore,'invalid color corrupted settings');
+ bgField.value='#203b2f';
+ // Opening an existing color picker and a newly mounted custom dialog must use the same palette.
+ themeRoot.querySelector('[data-key="bg"]').closest('.scp-theme-var-wrap').querySelector('.scp-theme-var-preview').click();await pause(80);
+ const colorPop=document.querySelector('.scp-color-pop');
+ check(colorPop&&colorClose(rgb(getBg(colorPop)),[32,59,47]),'new color picker not using current palette');
+ colorPop.querySelector('.scp-action-btn').click();
+ themeRoot.querySelector('#scp-theme-save').click();
+ await until(()=>document.querySelector('.scp-dialog-overlay .scp-dialog-box'),'save theme dialog');
+ check(colorClose(rgb(getBg(document.querySelector('.scp-dialog-overlay .scp-dialog-box'))),[32,59,47]),'new dialog not using current palette');
+ document.querySelector('.scp-dialog-overlay .scp-dialog-cancel').click();await pause(180);
+ // Rebuild editor and confirm a modified built-in does not claim to be Dark Sky.
+ document.getElementById('scp-sp-close').click();await pause(80);
+ document.getElementById('scp-ext-settings-btn').click();await until(()=>overlay.style.display==='flex','reopen edited theme');
+ await pause(100);
+ check(themeSelector().value==='__current__','modified theme falsely labeled as built-in on reopen');
+ themeRoot.closest('.scp-sp-group').scrollIntoView({block:'start'});await snap('custom-theme-settings');
+ const oldThemeAfterEdit=JSON.stringify(s.customTheme);
+ const writesAfterEdit=report.settingsWrites;
+
  themeSwitch.checked=true;themeSwitch.dispatchEvent(new Event('change',{bubbles:true}));await pause(120);
- check(document.body.classList.contains('scp-sloth-theme')&&!themeRoot.querySelector('select')&&JSON.stringify(s.customTheme)===oldCustom,'theme toggle replaced stored custom theme');
- check(report.settingsWrites-writesBeforeTheme===2,'theme toggle generated extra writes');
+ check(document.body.classList.contains('scp-sloth-theme')&&!themeRoot.querySelector('select')&&JSON.stringify(s.customTheme)===oldThemeAfterEdit,'theme toggle replaced stored custom theme');
+ check(report.settingsWrites-writesAfterEdit===1,'theme toggle generated extra writes');
+ check(colorClose(rgb(getBg(settingsPanel)),[245,245,239]),'native theme did not restore');
+ check(report.settingsWrites-writesBeforeTheme===4,'theme operations generated extra writes');
+ report.sharedPalette={settings:true,main:true,newDialog:true,colorPicker:true,customEdit:true,invalidRejected:true,nativeRestored:true};
+
  report.themeSwitch=true;
  check(report.errors.length===0,'browser errors: '+report.errors.join(' | '));report.pass=true;
  }catch(e){report.pass=false;report.failure=e.stack||String(e)}
@@ -237,6 +302,24 @@ const server=http.createServer(async(req,res)=>{
  const body=async()=>{let s='';for await(const c of req)s+=c;return JSON.parse(s||'{}')};
  if(p==='/')return send(html,200,'text/html');
  if(p==='/fixture.js')return send(fixture,200,'text/javascript');
+ if(hostPublic&&(p==='/fixture-host.css'||p==='/fixture-mobile.css')){
+  const file=path.join(hostPublic,p==='/fixture-host.css'?'style.css':'css/mobile-styles.css');
+  if(fs.existsSync(file))return send(fs.readFileSync(file,'utf8'),200,'text/css');
+  return send('',404,'text/css');
+ }
+ if(hostPublic&&/^\/(?:css|img|webfonts|fonts)\/[a-zA-Z0-9_./-]+$/.test(p)){
+  const file=path.resolve(hostPublic,'.'+p),base=path.resolve(hostPublic)+path.sep;
+  const ext=path.extname(file);
+  const mime={'.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg'}[ext];
+  if(file.startsWith(base)&&mime&&fs.existsSync(file)&&fs.statSync(file).isFile()){res.writeHead(200,{'Content-Type':mime});res.end(fs.readFileSync(file));return;}
+  return send('',404);
+ }
+ if(p==='/snapshot'){
+  const {name}=await body();
+  if(captureDir){try{await screenshot(name);return send({ok:true});}catch(e){return send({error:String(e)},500);}}
+  return send({ok:true});
+ }
+
  if(p==='/counts')return send(counts);
  if(p==='/report'){const r=await body();send({ok:true});resolveReport(r);return}
  if(p==='/scripts/world-info.js')return send('export const selected_world_info=[]; export function getWorldInfoSettings(){return {}}',200,'text/javascript');
@@ -266,6 +349,22 @@ const server=http.createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const port=server.address().port;
 const chrome=process.env.CHROME_PATH||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const child=spawn(chrome,['--headless=new','--window-size='+ (process.env.SCP_TEST_VIEWPORT||'1200,900'),'--disable-gpu','--disable-extensions','--no-first-run','--disable-background-networking','--disable-default-apps','--no-default-browser-check','--user-data-dir='+profile,'http://127.0.0.1:'+port+'/'],{stdio:'ignore'});
-let timeout;const r=await Promise.race([result,new Promise(resolve=>timeout=setTimeout(()=>resolve({pass:false,failure:'browser report timeout',counts}),35000))]);clearTimeout(timeout);
+async function screenshot(name){
+ if(!/^[a-z0-9-]+$/.test(name))throw Error('invalid screenshot name');
+ const devtoolsFile=path.join(profile,'DevToolsActivePort');
+ for(let i=0;i<100&&!fs.existsSync(devtoolsFile);i++)await new Promise(r=>setTimeout(r,50));
+ const debugPort=fs.readFileSync(devtoolsFile,'utf8').split(/\r?\n/)[0];
+ const pages=await (await fetch('http://127.0.0.1:'+debugPort+'/json/list')).json();
+ const page=pages.find(p=>p.type==='page'&&p.url.includes('127.0.0.1:'+port));
+ if(!page)throw Error('fixture tab not found');
+ const ws=new WebSocket(page.webSocketDebuggerUrl);
+ const result=await new Promise((resolve,reject)=>{
+  ws.addEventListener('open',()=>ws.send(JSON.stringify({id:1,method:'Page.captureScreenshot',params:{format:'png',fromSurface:true}})));
+  ws.addEventListener('message',event=>{const msg=JSON.parse(event.data);if(msg.id===1){ws.close();msg.result?resolve(msg.result):reject(Error(JSON.stringify(msg.error)));}});
+  ws.addEventListener('error',()=>reject(Error('CDP connection failed')));
+ });
+ fs.mkdirSync(captureDir,{recursive:true});fs.writeFileSync(path.join(captureDir,name+'.png'),Buffer.from(result.data,'base64'));
+}
+const child=spawn(chrome,['--headless=new','--remote-debugging-port=0','--window-size='+ (process.env.SCP_TEST_VIEWPORT||'1200,900'),'--disable-gpu','--disable-extensions','--no-first-run','--disable-background-networking','--disable-default-apps','--no-default-browser-check','--user-data-dir='+profile,'http://127.0.0.1:'+port+'/'],{stdio:'ignore'});
+let timeout;const r=await Promise.race([result,new Promise(resolve=>timeout=setTimeout(()=>resolve({pass:false,failure:'browser report timeout',counts}),55000))]);clearTimeout(timeout);
 console.log(JSON.stringify(r,null,2));child.kill();server.close();setTimeout(()=>{try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100})}catch{}process.exit(r.pass?0:1)},500);

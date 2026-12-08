@@ -458,6 +458,15 @@ export function buildThemeEditor(containerOverride) {
     localizeTemplate(profileRow);
     container.appendChild(profileRow);
     const sel = profileRow.querySelector('#scp-theme-profile-select');
+    const matchKey = Object.keys(THEME_PRESETS).find(k => THEME_VAR_DEFS.every(d => (s.customTheme?.[d.key] || '') === (THEME_PRESETS[k][d.key] || '')));
+    const savedName = s.activeThemeProfile && s.savedThemes[s.activeThemeProfile] ? s.activeThemeProfile : '';
+    const currentKey = savedName || (matchKey ? '__preset__'+matchKey : '__current__');
+    if (currentKey === '__current__') {
+        const current = document.createElement('option');
+        current.value = '__current__';
+        current.textContent = t('Current custom theme');
+        sel.append(current);
+    }
     const optGrpDefault = document.createElement('optgroup'); optGrpDefault.label = t('Default Presets');
     for (const [key, preset] of Object.entries(THEME_PRESETS)) {
         const opt = document.createElement('option'); opt.value = `__preset__${key}`; opt.textContent = t(preset.label); optGrpDefault.appendChild(opt);
@@ -467,21 +476,18 @@ export function buildThemeEditor(containerOverride) {
     if (userKeys.length) {
         const optGrpCustom = document.createElement('optgroup'); optGrpCustom.label = t('Custom Themes');
         for (const name of userKeys) {
-            const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
+            const opt = document.createElement('option'); opt.value = name; opt.textContent = name === savedName && isThemeDirty() ? name+' ('+t('Modified')+')' : name;
             if (name === s.activeThemeProfile) opt.selected = true;
             optGrpCustom.appendChild(opt);
         }
         sel.appendChild(optGrpCustom);
     }
-    if (!s.activeThemeProfile || !s.savedThemes[s.activeThemeProfile]) {
-        const matchKey = Object.keys(THEME_PRESETS).find(k => THEME_VAR_DEFS.every(d => (s.customTheme?.[d.key] || '') === (THEME_PRESETS[k][d.key] || '')));
-        if (matchKey) sel.value = `__preset__${matchKey}`;
-    }
+    sel.value = currentKey;
     sel.addEventListener('change', async () => {
         const name = sel.value;
         if (isThemeDirty()) {
             const ok = await showCustomDialog({ type: 'confirm', title: 'Unsaved Changes', message: 'You have unsaved changes. Switch anyway?' });
-            if (!ok) { sel.value = s.activeThemeProfile ? s.activeThemeProfile : sel.value; return; }
+            if (!ok) { sel.value = currentKey; return; }
         }
         const s2 = getSettings();
         if (name.startsWith('__preset__')) {
@@ -493,7 +499,7 @@ export function buildThemeEditor(containerOverride) {
     });
     profileRow.querySelector('#scp-theme-save').addEventListener('click', async () => {
         const val = sel.value;
-        if (val.startsWith('__preset__')) {
+        if (val.startsWith('__preset__') || val === '__current__') {
             const name = await showCustomDialog({ type: 'prompt', title: 'Save as Custom Theme', message: 'Name for your custom theme:', placeholder: 'My Theme' });
             if (!name?.trim()) return;
             const s2 = getSettings(); s2.savedThemes[name.trim()] = { ...s2.customTheme }; s2.activeThemeProfile = name.trim(); saveSettings(); buildThemeEditor(containerOverride); toastr.success(`Theme "${name.trim()}" saved`, EXT_DISPLAY); _clearDirty('theme');
@@ -508,21 +514,21 @@ export function buildThemeEditor(containerOverride) {
     });
     profileRow.querySelector('#scp-theme-duplicate').addEventListener('click', async () => {
         const val = sel.value; if (!val) return;
-        const baseTheme = val.startsWith('__preset__') ? THEME_PRESETS[val.replace('__preset__', '')] : s.savedThemes[val]; if (!baseTheme) return;
-        const defaultName = (val.startsWith('__preset__') ? THEME_PRESETS[val.replace('__preset__', '')].label : val) + ' (Copy)';
+        const baseTheme = val === '__current__' ? s.customTheme : val.startsWith('__preset__') ? THEME_PRESETS[val.replace('__preset__', '')] : s.savedThemes[val]; if (!baseTheme) return;
+        const defaultName = (val === '__current__' ? t('Current custom theme') : val.startsWith('__preset__') ? t(THEME_PRESETS[val.replace('__preset__', '')].label) : val) + ' (Copy)';
         const name = await showCustomDialog({ type: 'prompt', title: 'Duplicate Theme', message: 'Name for the duplicated theme:', defaultValue: defaultName });
         if (!name?.trim()) return;
         const s2 = getSettings(); s2.savedThemes[name.trim()] = JSON.parse(JSON.stringify(baseTheme)); s2.activeThemeProfile = name.trim(); s2.customTheme = { ...s2.savedThemes[name.trim()] };
         saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride); toastr.success(`Theme duplicated as "${name.trim()}"`, EXT_DISPLAY);
     });
     profileRow.querySelector('#scp-theme-rename').addEventListener('click', async () => {
-        const val = sel.value; if (!val || val.startsWith('__preset__')) { toastr.info('Select a custom theme to rename.', EXT_DISPLAY); return; }
+        const val = sel.value; if (!val || !getSettings().savedThemes[val]) { toastr.info(t('Select a custom theme to rename.'), EXT_DISPLAY); return; }
         const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Theme', message: 'Enter new name:', defaultValue: val });
         if (!newName?.trim() || newName.trim() === val) return;
         const s2 = getSettings(); s2.savedThemes[newName.trim()] = s2.savedThemes[val]; delete s2.savedThemes[val]; s2.activeThemeProfile = newName.trim(); saveSettings(); buildThemeEditor(containerOverride); toastr.success('Theme renamed.', EXT_DISPLAY);
     });
     profileRow.querySelector('#scp-theme-delete').addEventListener('click', async () => {
-        const val = sel.value; if (!val || val.startsWith('__preset__')) { toastr.info('Select a custom theme to delete.', EXT_DISPLAY); return; }
+        const val = sel.value; if (!val || !getSettings().savedThemes[val]) { toastr.info(t('Select a custom theme to delete.'), EXT_DISPLAY); return; }
         const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Theme', message: `Delete "${val}"?` }); if (!ok) return;
         const s2 = getSettings(); delete s2.savedThemes[val]; s2.activeThemeProfile = Object.keys(s2.savedThemes)[0] || '';
         s2.customTheme = s2.activeThemeProfile ? { ...s2.savedThemes[s2.activeThemeProfile] } : { ...THEME_PRESETS.default };
@@ -549,56 +555,68 @@ export function buildThemeEditor(containerOverride) {
         inp.click();
     });
     const grid = document.createElement('div'); grid.className = 'scp-theme-var-grid';
-    const windowEl = document.getElementById('scp-window');
+    const details = document.createElement('details'); details.className = 'scp-sloth-detail scp-theme-detail';
+    details.append(el('summary', t('More color settings')));
+    const extraGrid = el('div', null, 'scp-theme-var-grid');
+    details.append(extraGrid);
+    const advanced = document.createElement('details'); advanced.className = 'scp-sloth-detail scp-theme-detail';
+    advanced.append(el('summary', t('Font and window style')));
+    const advancedGrid = el('div', null, 'scp-theme-var-grid');
+    advanced.append(advancedGrid);
+    const coreColors = new Set(['bg','text','textMuted','accent','headerBg','msgUserBg','msgAiBg','inputBg']);
     for (const def of THEME_VAR_DEFS) {
         const item = document.createElement('div'); item.className = 'scp-theme-var-item';
         const label = document.createElement('div'); label.className = 'scp-theme-var-label'; label.textContent = t(def.label);
         const wrap = document.createElement('div'); wrap.className = 'scp-theme-var-wrap';
         const isColorKey = _COLOR_KEYS.has(def.key); const isFontKey = def.key === 'font' || def.key === 'fontSize';
-        const preview = document.createElement('div'); preview.className = 'scp-theme-var-preview';
+        const preview = document.createElement('button'); preview.type = 'button'; preview.className = 'scp-theme-var-preview'; preview.setAttribute('aria-label', t(def.label)+' '+t('Choose color'));
         let curVal = s.customTheme?.[def.key] ?? '';
         if (def.key === 'fontSize' && /^\d+$/.test(curVal)) curVal += 'px';
         if (isColorKey) { preview.style.background = curVal; preview.style.display = curVal ? '' : 'none'; preview.classList.add('scp-color-clickable'); }
         else { preview.style.display = 'none'; }
         const input = document.createElement('input'); input.type = 'text'; input.className = 'scp-theme-var-input'; input.value = curVal; input.placeholder = def.hint; input.dataset.key = def.key;
-        const cssVar = THEME_CSS_MAP[def.key];
+        input.setAttribute('aria-label', t(def.label));
         const getDefaultVal = () => {
             const ss = getSettings();
             if (ss.activeThemeProfile && ss.savedThemes?.[ss.activeThemeProfile]) return ss.savedThemes[ss.activeThemeProfile][def.key] ?? '';
             const selEl = container.querySelector('#scp-theme-profile-select'); const selVal = selEl?.value || '';
             if (selVal.startsWith('__preset__')) return (THEME_PRESETS[selVal.replace('__preset__', '')] || THEME_PRESETS.default)[def.key] ?? '';
-            return THEME_PRESETS.default[def.key] ?? '';
+            const original = Object.values(THEME_PRESETS).find(p => p.label === ss.customTheme?.label) || THEME_PRESETS.default;
+            return original[def.key] ?? '';
         };
         const resetBtn = document.createElement('button'); resetBtn.className = 'scp-theme-var-reset'; resetBtn.title = t('Reset to profile default'); resetBtn.textContent = '↺';
         const updateResetState = val => { resetBtn.disabled = !val || val === getDefaultVal(); };
         updateResetState(curVal);
-        let _fontDebounce = null;
-        const applyVal = val => {
-            const s2 = getSettings(); if (!s2.customTheme) s2.customTheme = {};
-            s2.customTheme[def.key] = val; saveSettings(); _markDirty('theme');
-            document.querySelectorAll(`input.scp-theme-var-input[data-key="${def.key}"]`).forEach(inp => { if (inp.value !== val) inp.value = val; });
-            if (isColorKey) {
-                if (cssVar) [windowEl, document.getElementById('scp-lb-overlay'), document.getElementById('scp-diff-modal')].filter(Boolean).forEach(t => t.style.setProperty(cssVar, val));
-                preview.style.background = val; preview.style.display = val ? '' : 'none';
-            } else if (isFontKey) {
-                clearTimeout(_fontDebounce);
-                _fontDebounce = setTimeout(() => {
-                    let fVal = val.trim(); if (def.key === 'fontSize' && /^\d+$/.test(fVal)) fVal += 'px';
-                    const targets = [windowEl, document.getElementById('scp-lb-overlay'), document.getElementById('scp-diff-modal'), document.getElementById('scp-settings-overlay'), document.getElementById('scp-picker-overlay')].filter(Boolean);
-                    targets.forEach(t => { if (fVal) { t.style.setProperty(cssVar, fVal); if (def.key === 'fontSize') t.style.fontSize = fVal; } else { t.style.removeProperty(cssVar); if (def.key === 'fontSize') t.style.fontSize = ''; } });
-                }, 600);
-            } else {
-                if (cssVar) [windowEl, document.getElementById('scp-lb-overlay'), document.getElementById('scp-diff-modal')].filter(Boolean).forEach(t => t.style.setProperty(cssVar, val));
+        const applyVal = (raw) => {
+            const val = raw.trim();
+            const s2 = getSettings();
+            if ((s2.customTheme?.[def.key] || '') === val) { input.removeAttribute('aria-invalid'); return; }
+            const property = { blur:'backdrop-filter', border:'border', radius:'border-radius', shadow:'box-shadow', font:'font-family', fontSize:'font-size' }[def.key] || 'color';
+            const cssValue = def.key === 'fontSize' && /^\d+$/.test(val) ? val+'px' : val;
+            if (val && !CSS.supports(property, cssValue)) {
+                input.setAttribute('aria-invalid','true');
+                return;
             }
+            input.removeAttribute('aria-invalid');
+            s2.customTheme[def.key] = val;
+            input.value = val;
+            applyCustomTheme(s2.customTheme);
+            if (isColorKey) { preview.style.background = val; preview.style.display = val ? '' : 'none'; }
             updateResetState(val);
+            saveSettings();
+            _markDirty('theme');
+            const builtIn = sel.value.startsWith('__preset__') ? sel.selectedOptions[0] : null;
+            if (builtIn) builtIn.textContent = t(THEME_PRESETS[sel.value.slice(10)].label) + (isThemeDirty() ? ' ('+t('Modified')+')' : '');
+            else if (sel.value !== '__current__' && s2.savedThemes[sel.value]) sel.selectedOptions[0].textContent = sel.value + (isThemeDirty() ? ' ('+t('Modified')+')' : '');
         };
-        input.addEventListener('input', () => applyVal(input.value));
+        input.addEventListener('change', () => applyVal(input.value));
         resetBtn.addEventListener('click', () => applyVal(getDefaultVal() || ''));
-        if (isColorKey) preview.addEventListener('click', () => showColorPicker(preview, input.value || '#7c6dfa', val => applyVal(val)));
+        if (isColorKey) preview.addEventListener('click', () => showColorPicker(preview, input.value || '#7c6dfa', applyVal));
         wrap.appendChild(preview); wrap.appendChild(input); wrap.appendChild(resetBtn);
-        item.appendChild(label); item.appendChild(wrap); grid.appendChild(item);
+        item.appendChild(label); item.appendChild(wrap);
+        (coreColors.has(def.key) ? grid : isColorKey ? extraGrid : advancedGrid).appendChild(item);
     }
-    container.appendChild(grid);
+    container.append(grid, details, advanced);
 }
 
 // ─── Settings Engine ──────────────────────────────────────────────────────────

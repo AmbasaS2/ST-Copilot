@@ -301,7 +301,7 @@
 .scp-sess-tmp-label {
     display: flex; align-items: center; gap: 8px;
     cursor: pointer; margin-bottom: 16px; font-size: 12px;
-    color: var(--SmartThemeBodyColorTextMuted, #888);
+    color: var(--scp-ui-muted, #888);
     user-select: none;
 }
 
@@ -784,7 +784,7 @@
 .scp-dialog-overlay.visible { opacity: 1; }
 
 .scp-dialog-box {
-    background: var(--SmartThemeBlurTrans, rgba(16,16,20,0.98));
+    background: var(--scp-ui-bg, var(--scp-bg));
     border: 1px solid rgba(255,255,255,0.12);
     border-radius: 14px;
     padding: 26px 26px 22px;
@@ -793,7 +793,7 @@
     overflow-y: auto;
     box-shadow: 0 40px 80px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.04) inset;
     animation: scp-dialog-in 0.2s cubic-bezier(0.34,1.56,0.64,1);
-    color: var(--SmartThemeBodyColorText, #e2e2e6);
+    color: var(--scp-text);
     font-family: var(--primaryFontFamily, system-ui, sans-serif);
     box-sizing: border-box;
 }
@@ -804,17 +804,17 @@
 
 .scp-dialog-title {
     font-size: 15px; font-weight: 700; margin-bottom: 8px;
-    color: var(--SmartThemeBodyColorText, #e2e2e6);
+    color: var(--scp-text);
 }
 .scp-dialog-msg {
     font-size: 13px; line-height: 1.7; margin-bottom: 18px;
-    color: var(--SmartThemeBodyColorTextMuted, #9090a8);
+    color: var(--scp-ui-muted, var(--scp-text-muted));
 }
 
 .scp-dialog-input {
     width: 100%; box-sizing: border-box;
     background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.13);
-    border-radius: 7px; color: var(--SmartThemeBodyColorText, #e2e2e6);
+    border-radius: 7px; color: var(--scp-text);
     font-family: var(--primaryFontFamily, system-ui); font-size: 13px;
     padding: 9px 12px; margin-bottom: 20px; outline: none;
     transition: border-color 0.15s, box-shadow 0.15s;
@@ -834,9 +834,9 @@
 .scp-dialog-cancel {
     background: rgba(255,255,255,0.05);
     border-color: rgba(255,255,255,0.1);
-    color: var(--SmartThemeBodyColorTextMuted, #888);
+    color: var(--scp-ui-muted, #888);
 }
-.scp-dialog-cancel:hover { background: rgba(255,255,255,0.09); color: var(--SmartThemeBodyColorText, #e2e2e6); }
+.scp-dialog-cancel:hover { background: rgba(255,255,255,0.09); color: var(--scp-text); }
 
 .scp-dialog-ok {
     background: var(--scp-accent-bg);
@@ -870,7 +870,7 @@
 .scp-gen-err-hint {
     font-size: 12px;
     margin-bottom: 8px;
-    color: var(--SmartThemeBodyColorTextMuted, #9a9aa8);
+    color: var(--scp-ui-muted, var(--scp-text-muted));
     line-height: 1.4;
 }
 .scp-gen-err-text {
@@ -878,7 +878,7 @@
     height: 156px;
     box-sizing: border-box;
     background: rgba(0, 0, 0, 0.42);
-    color: var(--SmartThemeBodyColorText, #d6d6e0);
+    color: var(--scp-text);
     border: 1px solid rgba(255, 255, 255, 0.13);
     padding: 9px 10px;
     border-radius: 8px;
@@ -918,7 +918,7 @@
 .scp-gen-err-copy {
     background: rgba(255, 255, 255, 0.07);
     border: 1px solid rgba(255, 255, 255, 0.16);
-    color: var(--SmartThemeBodyColorText, #e4e4ec);
+    color: var(--scp-text);
 }
 .scp-gen-err-copy:hover {
     background: rgba(255, 255, 255, 0.13);
@@ -944,7 +944,7 @@
 /* ── Settings Panel ──────────────────────────────────────────── */
 
 .st-copilot-settings small {
-    color: var(--SmartThemeBodyColorTextMuted, #888);
+    color: var(--SmartThemeBodyColor);
     font-size: 11px; display: block;
 }
 
@@ -967,7 +967,7 @@
 }
 .scp-profile-bar select {
     flex: 1; background: transparent; border: none;
-    color: var(--SmartThemeBodyColorText, #e2e2e6);
+    color: var(--scp-text);
     font-family: var(--primaryFontFamily, system-ui);
     font-size: 12px; outline: none; cursor: pointer;
     padding: 3px 6px;
@@ -976,13 +976,13 @@
 
 .scp-profile-icon-btn {
     background: none; border: none; cursor: pointer;
-    color: var(--SmartThemeBodyColorTextMuted, #72728a);
+    color: var(--scp-ui-muted, var(--scp-text-muted));
     display: flex; align-items: center; justify-content: center;
     width: 28px; height: 28px; border-radius: 5px;
     transition: color 0.15s, background 0.15s;
     font-size: 12px;
 }
-.scp-profile-icon-btn:hover { color: var(--SmartThemeBodyColorText, #e2e2e6); background: rgba(255,255,255,0.08); }
+.scp-profile-icon-btn:hover { color: var(--scp-text); background: rgba(255,255,255,0.08); }
 .scp-profile-icon-btn.danger:hover { color: #ff5c5c; background: rgba(255,92,92,0.1); }
 
 .scp-binding-row {
@@ -992,7 +992,7 @@
     margin-top: 6px; flex-wrap: wrap;
 }
 .scp-binding-label {
-    font-size: 11px; color: var(--SmartThemeBodyColorTextMuted, #888);
+    font-size: 11px; color: var(--scp-ui-muted, #888);
     flex-shrink: 0;
 }
 .scp-bind-btn {
@@ -1001,10 +1001,10 @@
     font-size: 11px; cursor: pointer;
     background: rgba(255,255,255,0.05);
     border: 1px solid rgba(255,255,255,0.1);
-    color: var(--SmartThemeBodyColorTextMuted, #888);
+    color: var(--scp-ui-muted, #888);
     transition: all 0.15s; font-family: var(--primaryFontFamily, system-ui);
 }
-.scp-bind-btn:hover { background: rgba(255,255,255,0.1); color: var(--SmartThemeBodyColorText, #e2e2e6); }
+.scp-bind-btn:hover { background: rgba(255,255,255,0.1); color: var(--scp-text); }
 .scp-bind-btn.active {
     background: rgba(124,109,250,0.15);
     border-color: rgba(124,109,250,0.4);
@@ -1015,14 +1015,14 @@
 
 .scp-theme-preset-row { margin-bottom: 10px; }
 .scp-theme-preset-label {
-    font-size: 10px; color: var(--SmartThemeBodyColorTextMuted, #888);
+    font-size: 10px; color: var(--scp-ui-muted, #888);
     text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;
 }
 .scp-theme-preset-btns { display: flex; flex-wrap: wrap; gap: 5px; }
 .scp-preset-pill {
     padding: 3px 10px; border-radius: 20px; font-size: 11px; cursor: pointer;
     background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
-    color: var(--SmartThemeBodyColorTextMuted, #888);
+    color: var(--scp-ui-muted, #888);
     transition: all 0.15s; font-family: var(--primaryFontFamily, system-ui);
 }
 .scp-preset-pill:hover {
@@ -1038,7 +1038,7 @@
 }
 .scp-profile-bar select option {
     background: #1a1a20;
-    color: var(--SmartThemeBodyColorText, #e2e2e6);
+    color: var(--scp-text);
     padding: 3px 6px;
 }
 
@@ -1046,7 +1046,7 @@
     display: grid; grid-template-columns: 1fr; gap: 5px;
 }
 .scp-theme-var-item { display: flex; flex-direction: column; gap: 3px; }
-.scp-theme-var-label { font-size: 10px; color: var(--SmartThemeBodyColorTextMuted, #888); text-transform: uppercase; letter-spacing: 0.04em; }
+.scp-theme-var-label { font-size: 10px; color: var(--scp-ui-muted, #888); text-transform: uppercase; letter-spacing: 0.04em; }
 .scp-theme-var-wrap { display: flex; align-items: center; gap: 7px; }
 .scp-theme-var-preview {
     width: 20px; height: 20px; border-radius: 4px; flex-shrink: 0;
@@ -1054,19 +1054,19 @@
 }
 .scp-theme-var-input {
     flex: 1; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 5px; color: var(--SmartThemeBodyColorText, #e2e2e6);
+    border-radius: 5px; color: var(--scp-text);
     font-size: 11px; font-family: var(--monospaceFontFamily, monospace);
     padding: 4px 8px; outline: none; transition: border-color 0.15s;
 }
 .scp-theme-var-input:focus { border-color: rgba(124,109,250,0.5); }
 .scp-theme-var-reset {
-    background: none; border: 1px solid transparent; color: var(--SmartThemeBodyColorTextMuted, #72728a);
+    background: none; border: 1px solid transparent; color: var(--scp-ui-muted, var(--scp-text-muted));
     cursor: pointer; border-radius: 4px; width: 20px; height: 20px; padding: 0;
     font-size: 13px; line-height: 1; display: flex; align-items: center; justify-content: center;
     flex-shrink: 0; transition: color 0.15s, background 0.15s, border-color 0.15s;
 }
 .scp-theme-var-reset:hover:not(:disabled) {
-    color: var(--SmartThemeBodyColorText, #e2e2e6);
+    color: var(--scp-text);
     background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.12);
 }
 .scp-theme-var-reset:disabled { opacity: 0.18; cursor: default; }
@@ -1079,7 +1079,7 @@ body > .scp-qp-icon-picker {
 }
 
 .scp-color-pop {
-    background: var(--SmartThemeBlurTrans, rgba(14,14,18,0.98));
+    background: var(--scp-ui-bg, var(--scp-bg));
     border: 1px solid rgba(255,255,255,0.12);
     border-radius: 10px;
     padding: 12px;
@@ -1088,7 +1088,7 @@ body > .scp-qp-icon-picker {
     width: 210px;
     animation: scp-panel-in 0.15s ease;
     font-family: var(--primaryFontFamily, system-ui, sans-serif);
-    color: var(--SmartThemeBodyColorText, #e2e2e6);
+    color: var(--scp-text);
 }
 .scp-color-pop-row { display: flex; align-items: center; gap: 12px; }
 .scp-color-pop-wheel {
@@ -1103,10 +1103,10 @@ body > .scp-qp-icon-picker {
 .scp-color-pop-alpha-col { flex: 1; display: flex; flex-direction: column; gap: 6px; }
 .scp-color-pop-alpha-label {
     font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em;
-    color: var(--SmartThemeBodyColorTextMuted, #72728a);
+    color: var(--scp-ui-muted, var(--scp-text-muted));
 }
 .scp-color-pop-alpha-val {
-    font-size: 10px; color: var(--SmartThemeBodyColorText, #e2e2e6);
+    font-size: 10px; color: var(--scp-text);
     text-align: right;
 }
 .scp-color-pop-text {
@@ -4173,7 +4173,7 @@ details.scp-cl-entry[open] .scp-cl-entry-summary::before { transform: rotate(90d
 .st-copilot-settings .scp-stream-btn {
     background: rgba(0, 0, 0, 0.3) !important;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    color: var(--SmartThemeBodyColorTextMuted, #888) !important;
+    color: var(--scp-ui-muted, #888) !important;
     padding: 6px 14px !important;
     border-radius: 5px !important;
     cursor: pointer !important;
@@ -4184,7 +4184,7 @@ details.scp-cl-entry[open] .scp-cl-entry-summary::before { transform: rotate(90d
 
 .st-copilot-settings .scp-stream-btn:hover {
     border-color: rgba(255, 255, 255, 0.18) !important;
-    color: var(--SmartThemeBodyColorText, #e2e2e6) !important;
+    color: var(--scp-text) !important;
 }
 
 .st-copilot-settings .scp-stream-btn.active {
