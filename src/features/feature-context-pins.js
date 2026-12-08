@@ -41,8 +41,9 @@ export function removeCopilotMessagePin(session, message) {
     if (next.length !== pins.length) { getSettings().contextPins = next; pinsChanged(); }
 }
 export function syncMessageContextPins({ roleplaySwipedIndex } = {}) {
-    const ctx = SillyTavern.getContext(), scope = pinScope();
     const pins = getSettings().contextPins || [];
+    if (!pins.length) return false;
+    const ctx = SillyTavern.getContext(), scope = pinScope();
     let changed = false;
     const next = pins.filter(pin => {
         if (pin.scope !== scope || !['copilot', 'roleplay'].includes(pin.type)) return true;

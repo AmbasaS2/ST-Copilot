@@ -38,6 +38,10 @@ export function getSettings() {
     const defaults = {
         enabled: true,
         performanceMode: false,
+        slothLanguage: 'auto',
+        slothThemeSync: true,
+        slothRoleplayPins: false,
+        slothExactTokenCount: false,
         windowVisible: false,
         minimized: false,
         windowX: null, windowY: null,
@@ -2870,6 +2874,7 @@ export async function commitBucketChanges(force = false) {
     if (!fileName || _closedFiles.has(fileName)) return;
 
     const bucketRef = _inMemoryBucket;
+    if (!_fileOnDisk && !_bucketHasContent(bucketRef)) return;
     const snapshot = _snapshotBucket(_inMemoryBucket);
     // Lazy creation: never write a file for an untouched, empty bucket.
     if (!_fileOnDisk && !_bucketHasContent(snapshot)) return;

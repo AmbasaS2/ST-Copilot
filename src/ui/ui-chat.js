@@ -8,7 +8,7 @@ import { readNativePromptProfile } from '../features/feature-native-prompts.js';
 import { captureNativePromptRequest, bindNativePromptReply, stripNativePromptBlocks, renderNativePromptCards, undoNativePrompt } from '../features/feature-prompt-cards.js';
 import { I, EXT_DISPLAY, THEME_PRESETS, WIN_ID, DEFAULT_SYSTEM_PROMPT } from '../constants.js';
 import { state } from '../state.js';
-import { getSettings, saveSettings, getCurrentSession, saveSessionsToMetadata, addMessage, deleteMsg, truncateAfter, truncateFrom, expandMacros, getEffectiveSettings, getBindingKey, initChatBucket, isMessageStarred, toggleStarMessage, isBucketForCurrentChat, getSessionActivationToken, getChangeJournal, prepareChangeProposalEvent, transitionChangeProposalEvent, rejectPromptProposalFromJournal, isPromptProposalWriteInProgress, releaseChangeProposalOperation, beginChangeProposalUndo, finishChangeProposalUndo, isChangeProposalOperationLive, isChangeProposalOperationClaimed, captureChangeTargetGuard, getAcknowledgedChangeJournal, getAcknowledgedPromptProposalEvents, isValidCharacterUndoData, isValidNativePromptUndoData, isValidPromptUndoEvent } from '../session.js';
+import { getSettings, saveSettings, getCurrentSession, getActiveSession, saveSessionsToMetadata, addMessage, deleteMsg, truncateAfter, truncateFrom, expandMacros, getEffectiveSettings, getBindingKey, initChatBucket, isMessageStarred, toggleStarMessage, isBucketForCurrentChat, getSessionActivationToken, getChangeJournal, prepareChangeProposalEvent, transitionChangeProposalEvent, rejectPromptProposalFromJournal, isPromptProposalWriteInProgress, releaseChangeProposalOperation, beginChangeProposalUndo, finishChangeProposalUndo, isChangeProposalOperationLive, isChangeProposalOperationClaimed, captureChangeTargetGuard, getAcknowledgedChangeJournal, getAcknowledgedPromptProposalEvents, isValidCharacterUndoData, isValidNativePromptUndoData, isValidPromptUndoEvent } from '../session.js';
 import { _dbgAdd, dbgDownload } from '../utils/util-debug.js';
 import { escHtml, autoResize, showCustomDialog, copyText } from '../utils/util-dom.js';
 import { getCharInfo } from '../utils/util-st.js';
@@ -2074,6 +2074,8 @@ export function openChangeJournal() {
 
 export function updateMsgCount(session) {
     const revision = ++_tokenCalcRevision;
+    clearTimeout(_tokenCalcTid);
+    if (document.getElementById('scp-window')?.style.display !== 'flex') return;
     const el = document.getElementById('scp-msg-count');
     if (el) el.textContent = session ? `${session.messages.length} msgs` : '';
     if (!session) { const token = document.getElementById('scp-token-count'); if (token) token.textContent = ''; }
@@ -2083,6 +2085,7 @@ export function updateMsgCount(session) {
 
     clearTimeout(_tokenCalcTid);
     _tokenCalcTid = setTimeout(() => {
+        if (document.getElementById('scp-window')?.style.display !== 'flex') return;
         if (_isTokenCalculating) { _pendingTokenCalc = true; return; }
 
         const runCalc = async () => {
@@ -2091,7 +2094,7 @@ export function updateMsgCount(session) {
                 const settings = getEffectiveSettings();
                 const currentInput = document.getElementById('scp-input')?.value || '';
 
-                if (apiMod && apiMod.assembleMessages && apiMod.estimateTokens) {
+                if (settings.slothExactTokenCount && apiMod && apiMod.assembleMessages && apiMod.estimateTokens) {
                     try {
                         const tempSess = { ...session, messages: [...session.messages] };
                         if (currentInput.trim() || state.pendingAttachments?.length) {
@@ -2105,9 +2108,9 @@ export function updateMsgCount(session) {
                         }
                         const builtMsgs = await apiMod.assembleMessages(tempSess, settings, null);
                         const fullText = builtMsgs.map(m => m.content).join('\n');
-                        const tokens = await apiMod.estimateTokens(fullText);
+                        const tokens = await apiMod.estimateTokens(fullText, { localOnly: true });
                         const node = document.getElementById('scp-token-count');
-                        if (node && revision === _tokenCalcRevision && getCurrentSession()?.id === session.id) node.textContent = `~${tokens} tkns`;
+                        if (node && revision === _tokenCalcRevision && document.getElementById('scp-window')?.style.display === 'flex' && getActiveSession(false)?.id === session.id) node.textContent = `~${tokens} tkns`;
                         return;
                     } catch (e) {
                         console.warn('ST-Copilot: Exact token calculation failed, falling back', e);
@@ -2147,10 +2150,10 @@ export function updateMsgCount(session) {
                 totalChars += currentInput.length;
                 const count = Math.ceil(totalChars / 3.5);
                 const node = document.getElementById('scp-token-count');
-                if (node && revision === _tokenCalcRevision && getCurrentSession()?.id === session.id) node.textContent = `~${count} tkns`;
+                if (node && revision === _tokenCalcRevision && document.getElementById('scp-window')?.style.display === 'flex' && getActiveSession(false)?.id === session.id) node.textContent = `~${count} tkns`;
             } finally {
                 _isTokenCalculating = false;
-                if (_pendingTokenCalc) { _pendingTokenCalc = false; updateMsgCount(getCurrentSession()); }
+                if (_pendingTokenCalc) { _pendingTokenCalc = false; updateMsgCount(getActiveSession(false)); }
             }
         };
         runCalc();
@@ -2167,7 +2170,7 @@ export function updateDepthSlidersMax() {
     }
 
     const s = getSettings();
-    const sess = getCurrentSession();
+    const sess = getActiveSession(false);
     let settingsChanged = false;
 
     const globalDepth = parseInt(s.contextDepth) || 0;

@@ -1,5 +1,5 @@
 import { EXT_DISPLAY, DEFAULT_MEMORY_PROMPT, MEMORY_FORMAT_BLOCK } from '../constants.js';
-import { getSettings, saveSettings, getCurrentSession, getBindingKey, getChangeJournal, recordChangeProposalEvent, persistLocalJournalNow, getChatStorageIdentity, getSessionActivationToken, expandReadOnlyPromptMacros } from '../session.js';
+import { getSettings, saveSettings, getCurrentSession, getActiveSession, getBindingKey, getChangeJournal, recordChangeProposalEvent, persistLocalJournalNow, getChatStorageIdentity, getSessionActivationToken, expandReadOnlyPromptMacros } from '../session.js';
 import { _dbgAdd } from '../utils/util-debug.js';
 import { escHtml, showCustomDialog } from '../utils/util-dom.js';
 import { _ensureWrapped, promptHash } from '../utils/util-text.js';
@@ -21,7 +21,7 @@ export function getMemories() {
 export function getVisibleMemories() {
     expireTemporaryMemories();
     const { charId, chatId } = getBindingKey();
-    const sessionId = getCurrentSession()?.id;
+    const sessionId = getActiveSession(false)?.id;
     const all = Object.values(getMemories());
 
     const debugDump = {
@@ -617,11 +617,15 @@ export function memoryClock() {
     return clock.count;
 }
 export function expireTemporaryMemories() {
-    const key=memoryClockKey(),count=memoryClock();
-    for(const memory of Object.values(getMemories()))if(memory.temporary&&memory.expiryChat===key&&Number.isFinite(memory.expiresAtCount)&&memory.expiresAtCount<=count)deleteMemory(memory.id,{actor:'expiration',reason:'Temporary memory expired'});
+    const memories = Object.values(getMemories()).filter(memory => memory.temporary && Number.isFinite(memory.expiresAtCount));
+    if (!memories.length) return;
+    const key = memoryClockKey(), relevant = memories.filter(memory => memory.expiryChat === key);
+    if (!relevant.length) return;
+    const count = memoryClock();
+    for (const memory of relevant) if (memory.expiresAtCount <= count) deleteMemory(memory.id,{actor:'expiration',reason:'Temporary memory expired'});
 }
 export function auditMemoryChange(before,after,options={}) {
-    const session=getCurrentSession();if(!session)return;
+    const session = options.actor === 'expiration' ? getActiveSession(false) : getCurrentSession(); if (!session) return;
     const memory=after||before,id='memory_'+genMemoryId();
     const entry=recordChangeProposalEvent(session,{id,source:'memory',sourceMessageId:options.sourceMessageId||'',target:'Memory / '+memory.key,preview:(options.reason||options.actor||'user')+': '+(after?after.value:'Deleted'),reversible:true});
     entry.status='applied';entry.actor=options.actor||'user';entry.objectId=memory.id;entry.sessionName=session.name;
