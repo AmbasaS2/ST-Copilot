@@ -28,7 +28,7 @@ export function setupSlothDataControls() {
         for (const {label,retry,download} of rows) {
             label.textContent = t(labels[status.state] || 'Storage: not loaded');
             retry.disabled = ['loading','saving'].includes(status.state);
-            download.disabled = !status.unsaved || !exportCopilotDataDraft();
+            download.disabled = !status.unsaved || !status.exportable;
         }
     };
     document.addEventListener('scp-data-status', render);

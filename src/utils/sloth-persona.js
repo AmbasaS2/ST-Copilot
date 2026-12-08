@@ -49,7 +49,7 @@ export function setupPersonaSettings(getSettings, saveSettings) {
     };
     const title = () => {
         const node = document.querySelector('#scp-window .scp-title');
-        if (node) { node.textContent = normalizePersona(getSettings().slothPersona).name; node.title = t('Copilot (Sloth)'); }
+        if (node) { node.textContent = getSettings().slothPersona ? normalizePersona(getSettings().slothPersona).name : t('Copilot (Sloth)'); node.title = t('Copilot (Sloth)'); }
     };
     const apply = p => { getSettings().slothPersona = p; saveSettings(); fill(normalizePersona(p)); title(); notice('Personality applied.'); };
     fill(normalizePersona(getSettings().slothPersona)); redraw(); title();

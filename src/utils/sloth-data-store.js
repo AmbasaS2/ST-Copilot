@@ -55,7 +55,7 @@ const EMPTY = freeze(emptyData());
 export function createDataStore({source, read, write, saveHost, withLock = work => work(), onStatus = () => {}, debounceMs = 700}) {
     let host = null, data = null, base = null, attempt = null, loading = null, writing = null, timer = null;
     let changed = 0, saved = 0, state = 'unloaded', error = null;
-    const status = () => ({state, ready: !!data, unsaved: changed !== saved || !!attempt, error: error?.message || ''});
+    const status = () => ({state, ready: !!data, exportable: !!(data || attempt), unsaved: changed !== saved || !!attempt, error: error?.message || ''});
     const notify = (next, failure = null) => {
         const before = state, beforeError = error;
         state = next; error = failure;

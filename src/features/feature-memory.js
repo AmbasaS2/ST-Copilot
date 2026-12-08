@@ -337,7 +337,6 @@ export function renderMemoryList() {
             e.stopPropagation();
             updateMemory(mem.id,mem.key,mem.value,{patch:{disabled:!mem.disabled}});
             _dbgAdd('MEM_TOGGLE_DISABLE', { id: mem.id, disabled: mem.disabled });
-            saveSettings();
             renderMemoryList();
         });
 

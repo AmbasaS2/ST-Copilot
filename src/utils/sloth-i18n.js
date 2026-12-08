@@ -428,6 +428,19 @@ Object.assign(ko, {
   "Up to 20 personality presets can be saved.": "인격 프리셋은 최대 20개까지 저장할 수 있습니다.",
   "The personality form has unsaved changes.": "저장하지 않은 인격 설정이 있습니다."
 });
+Object.assign(ko, {
+  "Load or retry data": "데이터 불러오기 / 재시도",
+  "Export recovery data": "복구 데이터 내보내기",
+  "Storage: not loaded": "저장소: 불러오기 전",
+  "Storage: loading": "저장소: 불러오는 중",
+  "Storage: saved": "저장소: 변경 사항 없음",
+  "Storage: saving": "저장소: 저장 중",
+  "Storage: unsaved changes": "저장소: 저장되지 않은 변경 사항",
+  "Storage: load failed": "저장소: 불러오기 실패",
+  "Copilot data could not be saved or loaded. Check the storage status in Settings.": "코파일럿 데이터를 저장하거나 불러오지 못했습니다. 설정에서 저장소 상태를 확인하세요.",
+  "Copilot data is not loaded.": "코파일럿 데이터를 불러오지 않았습니다.",
+  "Current configuration": "현재 설정"
+});
 const en = { "ST-Copilot": "Copilot (Sloth)", "Enable ST-Copilot": "Enable Copilot (Sloth)", "Find and delete leftover empty Copilot session files in user/files": "Scan for potentially unreferenced session files; never deletes automatically." };
 let locale = 'en';
 export function configureLocale(preference) {
