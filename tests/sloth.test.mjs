@@ -82,3 +82,29 @@ test('default prompt preview does not add prompt copies to host settings', async
     assert.equal(defaultPromptRevision(settings,'reset-prompt','New built-in default').revision.seen,true);
     assert.equal(JSON.stringify(settings),original);
 });
+
+
+test('built-in personalities resolve by ID without storing prompt copies', async () => {
+    const { BUILTIN_PERSONAS, resolvePersona, personaReference, buildPersonaContext } = await import('../src/utils/sloth-persona.js');
+    assert.deepEqual(BUILTIN_PERSONAS.map(p=>p.id),['builtin:sloth','builtin:tifo','builtin:ddini']);
+    const profile={humanName:'Nunu',humanInfo:'Actual Human, not RP'};
+    const ref=personaReference('builtin:ddini',profile);
+    assert.deepEqual(ref,{presetId:'builtin:ddini',...profile});
+    assert.equal(resolvePersona(ref).name,'Ddini');
+    assert.equal(resolvePersona(personaReference('builtin:tifo',profile)).humanName,'Nunu');
+    assert.match(buildPersonaContext(ref),/viciously playful/);
+    assert.match(buildPersonaContext(ref),/never inside machine-readable/);
+    assert.equal(resolvePersona({name:'Legacy',personality:'Original'}).personality,'Original');
+    const custom=[{id:'custom:a',label:'Custom',persona:{name:'Custom',personality:'My own'}}];
+    assert.equal(resolvePersona(personaReference('custom:a',profile),custom).personality,'My own');
+    assert.equal(resolvePersona(personaReference('custom:missing',profile),custom).name,'Sloth');
+});
+test('tool rounds finalize once at the limit or when all lookups are redundant', async()=>{
+    const { shouldFinalizeToolRound,normalizeToolRoundLimit } = await import('../src/utils/sloth-runtime.js');
+    assert.equal(normalizeToolRoundLimit(undefined),3);
+    assert.equal(normalizeToolRoundLimit(5),5);
+    assert.equal(normalizeToolRoundLimit(999),10);
+    assert.equal(shouldFinalizeToolRound(0,3,2),false);
+    assert.equal(shouldFinalizeToolRound(1,3,0),true);
+    assert.equal(shouldFinalizeToolRound(2,3,1),true);
+});

@@ -57,3 +57,12 @@ export function displayContextDepth(depth, messageCount) {
     const requested = Number.parseInt(depth ?? 15,10);
     return Math.min(max,Math.max(0,Number.isFinite(requested) ? requested : 15));
 }
+
+// Bound provider round-trips independently from the number of batched lookups.
+export function normalizeToolRoundLimit(value) {
+    const n=Number(value);
+    return Number.isFinite(n)&&n>=1 ? Math.max(1,Math.min(10,Math.trunc(n))) : 3;
+}
+export function shouldFinalizeToolRound(round,maxRounds,novelCalls) {
+    return round+1>=normalizeToolRoundLimit(maxRounds)||novelCalls===0;
+}

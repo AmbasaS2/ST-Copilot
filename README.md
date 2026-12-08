@@ -12,7 +12,8 @@
 - 메인 채팅 핀 버튼 및 상세 토큰 계산은 선택 기능입니다.
 - 독립적인 조회는 한 번의 모델 응답에 묶고, 같은 응답 내 중복 로컬 조회를 건너뜁니다.
 - 디버그 로그는 메모리에 보관하고 사용자가 요청할 때만 다운로드합니다. 기존 세션 파일은 자동 삭제하지 않습니다.
-- 설정의 코파일럿 인격에서 이름, 사용자 호칭, 성격과 말투, 실제 사용자 정보를 지정하고 프리셋을 저장할 수 있습니다. 역할극 페르소나와는 별개입니다.
+- 설정의 코파일럿 인격에서 슬로스 더 매니저, 집요정 티포, 사악한 AI 띠니 중 선택하거나 직접 인격을 작성하여 저장할 수 있습니다. 실제 사용자 정보는 인격과 RP 페르소나를 구분하여 유지합니다. 카오모지와 이모지는 대화에만 적용되며 도구 및 수정 블록의 형식을 변경하지 않습니다.
+- 도구의 기본 추가 호출 라운드는 3회입니다. 동일한 로컬 조회는 성공 및 실패 여부와 무관하게 같은 응답에서 반복 실행하지 않습니다. 중복 요청만 남거나 라운드 한도에 도달하면 도구 없이 최종 답변을 요청합니다. 기존 사용자가 설정한 라운드 수는 유지합니다.
 - 단순 조회는 세션을 생성하지 않습니다. 메시지 전송이나 명시적인 세션 생성 및 편집 시에만 필요한 데이터를 만듭니다.
 
 - 창 열기, 닫기, 최소화는 브라우저에만 기억합니다. 컨텍스트 범위는 사용자가 변경할 때만 저장합니다. 기본 테마와 기본 프롬프트 전문은 자동 저장하지 않습니다.
@@ -29,7 +30,7 @@
 
 A lightweight fork of [ST-Copilot](https://github.com/Supker/ST-Copilot), with SillyTavern theme synchronization, Korean/English UI, demand-driven session loading, optional roleplay pins and detailed token estimates, batched tool requests, and duplicate local lookup suppression. Language changes apply after a reload. Original custom themes remain available when synchronization is disabled.
 
-The personality editor separates the actual Human's name and preferences from roleplay persona data. Reading or opening a view does not implicitly create a session. Auxiliary data (memories, expiration counters, statistics, pins, tags, favorites and legacy session data) lives in `user/files/copilot-sloth-data-v1.json`. Legacy settings are removed only after verified server read-back; failed or conflicting writes can be retried or exported in Settings. Simultaneous cross-device edits are not atomically protected by the host file API. Window visibility is device-local; context depth changes only by user action. Built-in theme and prompt text are not automatically copied to host settings. Old or inherited session links require an explicit copy or detach.
+Choose Sloth the Manager, Tifo the House Elf, Ddini the Wicked AI, or save a custom personality. Built-ins remain in code; the Human profile is shared independently of the roleplay persona. Kaomoji and emojis are limited to conversation, not machine-readable blocks. The default maximum is three tool follow-up rounds; a repeated-only or last round finalizes without further tools. Existing round limits remain configurable. Reading or opening a view does not implicitly create a session. Auxiliary data (memories, expiration counters, statistics, pins, tags, favorites and legacy session data) lives in `user/files/copilot-sloth-data-v1.json`. Legacy settings are removed only after verified server read-back; failed or conflicting writes can be retried or exported in Settings. Simultaneous cross-device edits are not atomically protected by the host file API. Window visibility is device-local; context depth changes only by user action. Built-in theme and prompt text are not automatically copied to host settings. Old or inherited session links require an explicit copy or detach.
 
 Do not install both versions simultaneously: settings, session storage and UI identifiers are shared. Back up existing data before replacing the original. Existing session files are never automatically deleted. Some advanced dynamic UI strings still fall back to English; prompts and user data remain untouched.
 
