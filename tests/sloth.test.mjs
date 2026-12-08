@@ -28,3 +28,15 @@ test('deduplicate only safe, identical local lookups in one response', () => {
     assert.equal(lookupCacheKey('ask_user',{}),null);
     assert.equal(lookupCacheKey('get_extension_readme',{}),null);
 });
+
+
+test('Korean interface notices use polite, neutral wording independently of assistant persona', async () => {
+    const { configureLocale, t } = await import('../src/utils/sloth-i18n.js');
+    configureLocale('ko');
+    assert.equal(t('Copied'), '복사되었습니다.');
+    assert.equal(t('Delete Temporary Session?'), '임시 세션을 삭제하시겠습니까?');
+    assert.equal(t('No starred messages yet.'), '즐겨찾기한 메시지가 없습니다.');
+    assert.equal(t('Reload the page to apply the language change.'), '언어 변경을 적용하려면 페이지를 새로고침하세요.');
+    configureLocale('en');
+    assert.equal(t('Delete Temporary Session?'), 'Delete Temporary Session?');
+});
