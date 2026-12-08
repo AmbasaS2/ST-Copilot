@@ -1,3 +1,4 @@
+import { t as auditLabel } from '../utils/sloth-i18n.js';
 import { t as uiText } from '../utils/sloth-i18n.js';
 import { patchLorebookSettings, lorebookSettingsControls } from './feature-lorebook-settings.js';
 import { createProposalTemplate, createProposalItemTemplate } from '../ui/ui-proposal-template.js';
@@ -1481,7 +1482,7 @@ export async function refreshLorebookList() {
     listEl.innerHTML = '';
 
     if (!activeNamesArray.length) {
-        listEl.innerHTML = '<div class="scp-lb-loading">No active lorebooks found.<br><small style="opacity:.5">Link one to the character or select globally.</small></div>';
+        listEl.innerHTML = '<div class="scp-lb-loading">'+auditLabel('No active lorebooks found.')+'<br><small style="opacity:.5">'+auditLabel('Link one to the character or select globally.')+'</div>';
         return;
     }
 

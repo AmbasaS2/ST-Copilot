@@ -1,3 +1,5 @@
+import { t as auditLabel } from '../utils/sloth-i18n.js';
+import { localizedAction as auditAction, localizedModal as auditModal } from './ui-expansion.js';
 import { getSettings, saveSettings } from '../session.js';
 import { escHtml, showCustomDialog } from '../utils/util-dom.js';
 import { el, action, modal } from './ui-expansion.js';
@@ -110,20 +112,20 @@ export function enhancePromptEditor(area, textarea, profile, row) {
         }, 120);
     };
     controls.append(
-        action('Expand editor', () => {
+        auditAction('Expand editor', () => {
             if (expandedView) { expandedView.close();return; }
             const placeholder=document.createComment('prompt editor position');surface.before(placeholder);
             fullscreen=true;
-            expandedView=modal('scp-expanded-prompt-editor','Prompt editor',{wide:true,animate:true,onClose:()=>{
+            expandedView=auditModal('scp-expanded-prompt-editor', 'Prompt editor',{wide:true,animate:true,onClose:()=>{
                 placeholder.replaceWith(surface);fullscreen=false;expandedView=null;
-                controls.firstChild.textContent='Expand editor';textarea.focus({preventScroll:true});
+                controls.firstChild.textContent=auditLabel('Expand editor');textarea.focus({preventScroll:true});
             }});
             expandedView.overlay.classList.add('scp-prompt-editor-overlay');
             controls.firstChild.textContent='Done editing';
-            expandedView.body.append(el('p','Edits remain in your draft. Return to the prompt form to save to the preset.','scp-x-intro'),surface);
+            expandedView.body.append(el('p',auditLabel('Edits remain in your draft. Return to the prompt form to save to the preset.'),'scp-x-intro'),surface);
             requestAnimationFrame(()=>textarea.focus({preventScroll:true}));
         }),
-        action('Restore original', async () => {
+        auditAction('Restore original', async () => {
             if (
                 !(await showCustomDialog({
                     type: 'confirm',
@@ -145,7 +147,7 @@ export function enhancePromptEditor(area, textarea, profile, row) {
             const original = chatCompletionDefaultPrompts?.prompts?.find((prompt) => prompt.identifier === row.id);
             if (typeof original?.content !== 'string' || !original.content.trim() || !wrap.isConnected) return;
             controls.append(
-                action('Restore SillyTavern default', async () => {
+                auditAction('Restore SillyTavern default', async () => {
                     if (
                         !(await showCustomDialog({
                             type: 'confirm',

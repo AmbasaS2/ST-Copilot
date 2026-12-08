@@ -1,3 +1,5 @@
+import { t as auditLabel } from '../utils/sloth-i18n.js';
+import { localizedAction as auditAction } from '../ui/ui-expansion.js';
 import { getSettings, saveSettings } from '../session.js';
 import { el, field, input, select, action, toggle } from '../ui/ui-expansion.js';
 
@@ -64,7 +66,7 @@ export function mountAnalysisSettings(container, surface, { onChange } = {}) {
     if (!container || document.querySelector(`[data-analysis-settings="${surface}"]`)) return;
     const root = el('details', null, 'scp-analysis-settings scp-sp-group');
     root.dataset.analysisSettings = surface;
-    root.append(el('summary', 'Knowledge Graph · AI Analysis'));
+    root.append(el('summary', auditLabel('Knowledge Graph · AI Analysis')));
     root.append(el('p', 'Choose direct analysis or two-stage extraction followed by relation review. Each stage has separate generation settings; estimates are approximate.', 'scp-x-muted'));
     const appendControl = (parent, mode, title, key, stage, control, valueLabel) => {
         control.dataset.analysisMode = mode;
@@ -84,7 +86,7 @@ export function mountAnalysisSettings(container, surface, { onChange } = {}) {
     };
     const profileControl = () => select([['', 'Use Copilot connection']], ''),
         maxTokensControl = () => {
-            const control = input('', 'number'); control.min = '1'; control.step = '1'; control.placeholder = 'Use connection setting'; return control;
+            const control = input('', 'number'); control.min = '1'; control.step = '1'; control.placeholder = auditLabel('Use connection setting'); return control;
         },
         streamingControl = () => select(STREAMING, 'off'),
         reasoningControl = () => select(REASONING, '');
@@ -99,7 +101,7 @@ export function mountAnalysisSettings(container, surface, { onChange } = {}) {
         appendControl(modeSection, mode, title, 'candidatesPerEntry', null, candidates, 'Relation candidates per entry');
 
         const relation = el('details', null, 'scp-analysis-mode');
-        relation.append(el('summary', 'Stage 2 · Relations (also used in direct mode)'));
+        relation.append(el('summary', auditLabel('Stage 2 · Relations (also used in direct mode)')));
         const relationProfile = appendControl(relation, mode, title, 'connectionProfileId', null, profileControl(), 'Connection profile'),
             relationModel = el('small', '', 'scp-x-muted');
         relationModel.dataset.analysisModel = mode;
@@ -114,14 +116,14 @@ export function mountAnalysisSettings(container, surface, { onChange } = {}) {
         appendControl(relation, mode, title, 'minimumConfidence', null, minConfidence, 'Minimum relation confidence');
         const relationPrompt = el('textarea', null, 'scp-sp-textarea'); relationPrompt.rows = 8;
         appendControl(relation, mode, title, 'prompt', null, relationPrompt, 'Relation analysis prompt');
-        relation.append(relationModel, action('Reset relation prompt', () => {
+        relation.append(relationModel, auditAction('Reset relation prompt', () => {
             ((getSettings().graphAnalysis ||= {})[mode] ||= {}).prompt = '';
             saveSettings(); syncAnalysisSettings(); onChange?.();
             if (surface !== 'graph') document.dispatchEvent(new Event('scp-graph-analysis-settings-changed'));
         }));
 
         const extraction = el('details', null, 'scp-analysis-mode');
-        extraction.append(el('summary', 'Stage 1 · Extract facts (two-stage mode)'));
+        extraction.append(el('summary', auditLabel('Stage 1 · Extract facts (two-stage mode)')));
         const extractionProfile = appendControl(extraction, mode, title, 'connectionProfileId', 'extraction', profileControl(), 'Extraction connection profile'),
             extractionModel = el('small', '', 'scp-x-muted');
         extractionModel.dataset.analysisModel = mode; extractionModel.dataset.analysisStage = 'extraction';
@@ -136,7 +138,7 @@ export function mountAnalysisSettings(container, surface, { onChange } = {}) {
         appendControl(extraction, mode, title, 'summaryChars', 'extraction', summaryChars, 'Maximum summary characters per entry');
         const factsPerEntry = input(8, 'number'); factsPerEntry.min = '1'; factsPerEntry.max = '100'; factsPerEntry.step = '1';
         appendControl(extraction, mode, title, 'factsPerEntry', 'extraction', factsPerEntry, 'Maximum facts per entry');
-        const useCache = toggle('Reuse extraction results when unchanged', true, checked => {
+        const useCache = toggle(auditLabel('Reuse extraction results when unchanged'), true, checked => {
             (((getSettings().graphAnalysis ||= {})[mode] ||= {}).extraction ||= {}).useCache = checked;
             saveSettings();
             syncAnalysisSettings(useCache.querySelector('input'));
@@ -150,7 +152,7 @@ export function mountAnalysisSettings(container, surface, { onChange } = {}) {
         extraction.append(useCache);
         const extractionPrompt = el('textarea', null, 'scp-sp-textarea'); extractionPrompt.rows = 8;
         appendControl(extraction, mode, title, 'prompt', 'extraction', extractionPrompt, 'Fact extraction prompt');
-        extraction.append(extractionModel, action('Reset extraction prompt', () => {
+        extraction.append(extractionModel, auditAction('Reset extraction prompt', () => {
             ((((getSettings().graphAnalysis ||= {})[mode] ||= {}).extraction ||= {})).prompt = '';
             saveSettings(); syncAnalysisSettings(); onChange?.();
             if (surface !== 'graph') document.dispatchEvent(new Event('scp-graph-analysis-settings-changed'));

@@ -1,3 +1,4 @@
+import { t as auditLabel } from '../utils/sloth-i18n.js';
 import { el, toggle } from './ui-expansion.js';
 
 export function multiSelectDropdown(label, options = [], { selected = 'all', allLabel = 'All' } = {}) {
@@ -12,8 +13,8 @@ export function multiSelectDropdown(label, options = [], { selected = 'all', all
     let rows = [], selectedIds = new Set(), allSelected = selected === 'all', selectAllFuture = selected === 'all', onChange = null;
     const values = () => [...selectedIds];
     const updateSummary = () => {
-        value.textContent = !rows.length ? 'No options' : allSelected ? allLabel : !selectedIds.size ? 'None' :
-            selectedIds.size <= 2 ? rows.filter(row => selectedIds.has(row.value)).map(row => row.label).join(' · ') : selectedIds.size + ' selected';
+        value.textContent = !rows.length ? auditLabel('No options') : allSelected ? allLabel : !selectedIds.size ? auditLabel('None') :
+            selectedIds.size <= 2 ? rows.filter(row => selectedIds.has(row.value)).map(row => row.label).join(' · ') : auditLabel('{count} selected').replace('{count}',selectedIds.size);
         summary.setAttribute('aria-label', label + ': ' + value.textContent);
     };
     const renderOptions = () => {

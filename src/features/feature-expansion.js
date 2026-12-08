@@ -84,7 +84,13 @@ export function setupExpansion() {
     addMenu('Command Palette', 'terminal', 'history', 'Search conversations and open tools by name.', () => openCommandPalette());
     addMenu('Sessions & Tags', 'tag', 'history', 'Organize Copilot conversations with tags.', () => openSessionOrganizer());
 
-    if (menu) menu.replaceChildren(...Object.values(groups));
+    if (menu) {
+        menu.replaceChildren(...Object.values(groups));
+        menu.addEventListener('click', event => {
+            const item = event.target.closest?.('.scp-menu-item');
+            if (item && !item.disabled) setCopilotMenuOpen(false);
+        }, { capture: true });
+    }
     const menuTrigger = document.getElementById('scp-menu-trigger');
     menu?.setAttribute('role', 'menu');
     menuTrigger?.setAttribute('aria-haspopup', 'menu');
@@ -130,10 +136,10 @@ export function setupExpansion() {
         ?.after(
             localizedAction('Organize Sessions', () => openSessionOrganizer(), 'scp-sess-new-btn'),
         );
-    const memoryPane = document.getElementById('scp-sp-pane-memory');
+    const memoryPane = document.getElementById('scp-sp-memory-list-group');
     if (memoryPane) {
-        memoryPane.prepend(
-            action('Open Memory Manager', () => openMemoryManager()),
+        memoryPane.append(
+            localizedAction('Open Memory Manager', () => openMemoryManager()),
         );
     }
     const updateViewport = () => {

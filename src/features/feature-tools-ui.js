@@ -1,3 +1,4 @@
+import { normalizeToolRoundLimit } from '../utils/sloth-runtime.js';
 import { openToolReference } from './feature-tool-reference.js';
 import { DEFAULT_TOOLS_PROMPT, TOOL_DEFINITIONS } from '../constants.js';
 import { escHtml } from '../utils/util-dom.js';
@@ -15,7 +16,9 @@ export function createToolCallEl(tc) {
 
     const isWarning = tc.status === 'warning';
     const statusClass = tc.status === 'running' ? 'running' : tc.status === 'error' ? 'error' : isWarning ? 'warning' : 'done';
-    const statusLabel = tc.status === 'running' ? 'Running' : tc.status === 'error' ? 'Error' : isWarning ? 'Unavailable' : 'Done';
+    const warningText = String(tc.result?.warning || (typeof tc.result === 'string' ? tc.result : ''));
+    const skipped = /identical|duplicate|already.*(?:looked|read)|repeat/i.test(warningText) ? 'Repeated lookup' : /limit|rounds/i.test(warningText) ? 'Call limit reached' : /cancel/i.test(warningText) ? 'Lookup cancelled' : /stream/i.test(warningText) ? 'Needs streaming' : 'Unavailable';
+    const statusLabel = tc.status === 'running' ? 'Running' : tc.status === 'error' ? 'Error' : isWarning ? skipped : 'Done';
     const colorStyle = isWarning ? 'color: var(--scp-warning, #ffb432);' : '';
 
     const spinnerHtml = tc.status === 'running' ? '<span class="scp-tool-spin">⟳</span> ' : '';
@@ -88,7 +91,7 @@ export function setupToolsSettingsUI() {
         const enabled = document.getElementById('scp-sp-tools-enabled');
         if (enabled) enabled.checked = !!s.toolsEnabled;
         const rounds = document.getElementById('scp-sp-tools-max-rounds');
-        if (rounds) rounds.value = s.toolsMaxRounds ?? 3;
+        if (rounds) rounds.value = normalizeToolRoundLimit(s.toolsMaxRounds);
         existing();
         return;
     }
@@ -104,14 +107,12 @@ export function setupToolsSettingsUI() {
     const setC = (id, val) => { const el = document.getElementById(id); if (el) el.checked = !!val; };
     const setV = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
     setC('scp-sp-tools-enabled', s.toolsEnabled);
-    setV('scp-sp-tools-max-rounds', s.toolsMaxRounds ?? 3);
+    setV('scp-sp-tools-max-rounds', normalizeToolRoundLimit(s.toolsMaxRounds));
 
-    document.getElementById('scp-sp-tools-enabled')?.addEventListener('change', e => {
-        getSettings().toolsEnabled = e.target.checked; saveSettings();
-        const stEl = document.getElementById('scp-tools-enabled'); if (stEl) stEl.checked = e.target.checked;
-    });
-    document.getElementById('scp-sp-tools-max-rounds')?.addEventListener('input', e => {
-        getSettings().toolsMaxRounds = parseInt(e.target.value) || 3; saveSettings();
+    document.getElementById('scp-sp-tools-max-rounds')?.addEventListener('change', e => {
+        const next = normalizeToolRoundLimit(e.target.value);
+        e.target.value = next;
+        if (getSettings().toolsMaxRounds !== next) { getSettings().toolsMaxRounds = next; saveSettings(); }
     });
 
     listEl.replaceChildren();
@@ -124,13 +125,13 @@ export function setupToolsSettingsUI() {
         for(const {tool,row,box,status,description} of cards){
             const unavailable=tool.id==='ask_user'&&streamingOff;
             box.disabled=unavailable;box.checked=settings[tool.settingKey]!==false;
-            row.classList.toggle('is-enabled',box.checked);row.classList.toggle('is-unavailable',unavailable);
-            status.textContent=t(unavailable?'Needs streaming':box.checked?'Enabled':'Disabled');
+            row.classList.toggle('is-enabled',settings.toolsEnabled&&box.checked&&!unavailable);row.classList.toggle('is-unavailable',unavailable||!settings.toolsEnabled);
+            status.textContent=t(!settings.toolsEnabled?'Tools off':unavailable?'Needs streaming':box.checked?'Enabled':'Disabled');
             description.textContent=t(unavailable?'Enable streaming to let Copilot pause and ask you a question.':tool.description);
             row.hidden=!!query&&!(tool.label+' '+tool.description+' '+t(tool.label)+' '+t(tool.description)).toLocaleLowerCase().includes(query);
-            if(!row.hidden)visible++;if(box.checked)enabled++;if(unavailable&&box.checked)unavailableCount++;
+            if(!row.hidden)visible++;if(settings.toolsEnabled&&box.checked&&!unavailable)enabled++;if(settings.toolsEnabled&&unavailable&&box.checked)unavailableCount++;
         }
-        count.textContent=enabled+' / '+TOOL_DEFINITIONS.length+' '+t('enabled')+(unavailableCount?' / '+unavailableCount+' '+t('needs streaming'):'')+(query?' / '+visible+' '+t('found'):'');
+        count.textContent=(!settings.toolsEnabled?t('Tools off'):enabled+' / '+TOOL_DEFINITIONS.length+' '+t('available'))+(unavailableCount?' / '+unavailableCount+' '+t('needs streaming'):'')+(query?' / '+visible+' '+t('found'):'');
     };
     for (const tool of TOOL_DEFINITIONS) {
         const row=document.createElement('div');row.className='scp-tool-toggle-row scp-tool-card';
@@ -149,6 +150,7 @@ export function setupToolsSettingsUI() {
         cards.push({tool,row,box,status,description});listEl.append(row);
     }
     search.addEventListener('input',update);
+    document.getElementById('scp-sp-tools-enabled')?.addEventListener('change',update);
     for(const button of document.querySelectorAll('.scp-stream-btn:not(.scp-ov-stream-btn)'))button.addEventListener('click',update);
     catalogUpdates.set(listEl, update);
     update();

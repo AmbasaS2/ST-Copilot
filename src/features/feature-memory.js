@@ -1,3 +1,4 @@
+import { t as auditLabel } from '../utils/sloth-i18n.js';
 import { localizedAction, localizedModal } from '../ui/ui-expansion.js';
 import { t as uiText } from '../utils/sloth-i18n.js';
 import { EXT_DISPLAY, DEFAULT_MEMORY_PROMPT, MEMORY_FORMAT_BLOCK } from '../constants.js';
@@ -529,87 +530,33 @@ ${scopeHtml}
 
 export function setupMemorySettingsUI() {
     const s = getSettings();
-
-    const bindCheck = (id, key) => {
-        const el = document.getElementById(id); if (!el) return;
-        const newEl = el.cloneNode(true);
-        el.parentNode.replaceChild(newEl, el);
-        newEl.checked = !!s[key];
-        newEl.addEventListener('change', () => {
-            getSettings()[key] = newEl.checked;
-            saveSettings();
-
-            const stMap = {
-                'memoryEnabled': 'scp-memory-enabled',
-                'memoryInject': 'scp-memory-inject'
-            };
-            if (stMap[key]) {
-                const stEl = document.getElementById(stMap[key]);
-                if (stEl) stEl.checked = newEl.checked;
-            }
-        });
-    };
-
-    bindCheck('scp-sp-memory-enabled', 'memoryEnabled');
-    bindCheck('scp-sp-memory-inject', 'memoryInject');
-    bindCheck('scp-sp-memory-notify', 'memoryNotify');
-
-    const promptEl = document.getElementById('scp-sp-memory-prompt');
-    if (promptEl) {
-        promptEl.value = s.memoryManagePrompt || DEFAULT_MEMORY_PROMPT;
-        const newPromptEl = promptEl.cloneNode(true);
-        promptEl.parentNode.replaceChild(newPromptEl, promptEl);
-        newPromptEl.addEventListener('input', () => {
-            getSettings().memoryManagePrompt = newPromptEl.value.trim() === DEFAULT_MEMORY_PROMPT.trim() ? '' : newPromptEl.value;
-            saveSettings();
-            const stEl = document.getElementById('scp-memory-prompt');
-            if (stEl) stEl.value = newPromptEl.value;
-        });
+    for (const [id,key] of [['scp-sp-memory-enabled','memoryEnabled'],['scp-sp-memory-inject','memoryInject'],['scp-sp-memory-notify','memoryNotify'],['scp-sp-memory-approval','requireMemoryApproval']]) {
+        const el = document.getElementById(id);
+        if (el) el.checked = !!s[key];
     }
-
-    const resetBtn = document.getElementById('scp-sp-reset-memory-prompt');
-    if (resetBtn) {
-        const newResetBtn = resetBtn.cloneNode(true);
-        resetBtn.parentNode.replaceChild(newResetBtn, resetBtn);
-        newResetBtn.addEventListener('click', async () => {
-            const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Prompt', message: 'Reset memory prompt to default?' });
-            if (!ok) return;
-            getSettings().memoryManagePrompt = '';
-            saveSettings();
-            const el = document.getElementById('scp-sp-memory-prompt'); if (el) el.value = DEFAULT_MEMORY_PROMPT;
-            const stEl = document.getElementById('scp-memory-prompt'); if (stEl) stEl.value = DEFAULT_MEMORY_PROMPT;
-            toastr.success(uiText('Prompt reset.'), EXT_DISPLAY);
-        });
+    const prompt = document.getElementById('scp-sp-memory-prompt');
+    if (prompt) prompt.value = s.memoryManagePrompt || DEFAULT_MEMORY_PROMPT;
+    const add = document.getElementById('scp-sp-memory-add-btn');
+    if (add && !add.dataset.scpBound) {
+        add.dataset.scpBound = '1';
+        add.addEventListener('click', () => editMemoryDialog(null));
     }
-
-    const addBtn = document.getElementById('scp-sp-memory-add-btn');
-    if (addBtn) {
-        const newAddBtn = addBtn.cloneNode(true);
-        addBtn.parentNode.replaceChild(newAddBtn, addBtn);
-        newAddBtn.addEventListener('click', async () => {
-            await editMemoryDialog(null);
-        });
-    }
-
-    const clearBtn = document.getElementById('scp-sp-memory-clear-all');
-    if (clearBtn) {
-        const newClearBtn = clearBtn.cloneNode(true);
-        clearBtn.parentNode.replaceChild(newClearBtn, clearBtn);
-        newClearBtn.addEventListener('click', async () => {
+    const clear = document.getElementById('scp-sp-memory-clear-all');
+    if (clear && !clear.dataset.scpBound) {
+        clear.dataset.scpBound = '1';
+        clear.addEventListener('click', async () => {
             const count = Object.keys(getMemories()).length;
             if (!count) { toastr.info(uiText('No memories to clear.'), EXT_DISPLAY); return; }
-            const ok = await showCustomDialog({ type: 'confirm', title: 'Clear All Memories', message: `Delete all ${count} stored memories? This cannot be undone.`, delayConfirm: 2 });
+            const ok = await showCustomDialog({ type: 'confirm', title: uiText('Clear All Memories'), message: uiText('Delete all stored memories? This cannot be undone.') + ' (' + count + ')', delayConfirm: 2 });
             if (!ok) return;
             clearAllMemories();
             renderMemoryList();
             toastr.success(uiText('All memories cleared.'), EXT_DISPLAY);
         });
     }
-
     renderMemoryList();
     updateMemoryDot();
 }
-
 
 export const memoryClockKey = () => JSON.stringify(JSON.parse(getChatStorageIdentity()).slice(0,3));
 export function memoryClock() {
@@ -723,15 +670,15 @@ export async function openMemoryManager({focusId,pendingOnly=false}={}) {
     expireTemporaryMemories();
     const activation=getSessionActivationToken(), identity=getChatStorageIdentity();
     const view=localizedModal('scp-memory-manager','Memory Manager',{wide:true,animate:true,isCurrent:()=>activation===getSessionActivationToken()&&identity===getChatStorageIdentity()});
-    const search=input('','search');search.placeholder=uiText('Search memories, characters, or sessions…');search.setAttribute('aria-label','Search memories');
-    const scopes=multiSelectDropdown('Scopes',[['global','Global'],['character','Character'],['chat','Roleplay chat'],['session','Copilot session']],{allLabel:'All scopes'});
-    const states=multiSelectDropdown('States',[['locked','Locked'],['temporary','Temporary'],['permanent','Permanent'],['pending','Pending proposals']],{selected:pendingOnly?['pending']:['locked','temporary','permanent'],allLabel:'All states'});
-    const availability=select([['all','All attachments'],['current','Active in this context'],['disabled','Disabled memories']],'all');availability.setAttribute('aria-label','Memory availability');
+    const search=input('','search');search.placeholder=uiText('Search memories, characters, or sessions…');search.setAttribute('aria-label',auditLabel('Search memories'));
+    const scopes=multiSelectDropdown(auditLabel('Scopes'),[['global',auditLabel('Global')],['character',auditLabel('Character')],['chat',auditLabel('Roleplay chat')],['session',auditLabel('Copilot session')]],{allLabel:auditLabel('All scopes')});
+    const states=multiSelectDropdown(auditLabel('States'),[['locked',auditLabel('Locked')],['temporary',auditLabel('Temporary')],['permanent',auditLabel('Permanent')],['pending',auditLabel('Pending proposals')]],{selected:pendingOnly?['pending']:['locked','temporary','permanent'],allLabel:auditLabel('All states')});
+    const availability=select([['all','All attachments'],['current','Active in this context'],['disabled','Disabled memories']],'all');availability.setAttribute('aria-label',auditLabel('Memory availability'));
     const toolbar=el('div',null,'scp-x-toolbar scp-memory-toolbar'),summary=el('div',null,'scp-memory-summary'),list=el('div',null,'scp-memory-groups'),checked=new Set();
     const consolidate=localizedAction('Consolidate selected',async()=>{await consolidateMemories([...checked]);checked.clear();render();});
     consolidate.disabled=true;consolidate.title=uiText('Select at least two memories with matching scope and lifetime.');
     toolbar.append(search,scopes.element,states.element,availability,localizedAction('Add memory',()=>editMemoryDialog().then(render)),consolidate);
-    view.body.append(el('p','A home for the details worth remembering. Memories are grouped by where they belong.','scp-x-intro'),summary,toolbar,list);
+    view.body.append(el('p',auditLabel('A home for the details worth remembering. Memories are grouped by where they belong.'),'scp-x-intro'),summary,toolbar,list);
     const render=()=>{
         list.replaceChildren();
         const allMemories=Object.values(getMemories()),activeIds=new Set(getVisibleMemories().map(memory=>memory.id));
@@ -772,7 +719,7 @@ export async function openMemoryManager({focusId,pendingOnly=false}={}) {
             if(memory.sourceMessageId)controls.append(localizedAction('Source',async()=>{const session=(await import('../session.js')).getChatBucket().sessions.find(s=>s.id===memory.sessionId);if(!session)throw new Error(uiText('Source session unavailable.'));view.close();await (await import('./feature-session-organizer.js')).showSession(session,memory.sourceMessageId);}));
             card.append(controls);group.section.append(card);
         }
-        if(!list.childNodes.length)list.append(el('p',selectedStates.has('pending')&&selectedStates.size===1?'No pending proposals match these filters.':'No memories match these filters. Add a memory or try another search.','scp-x-empty'));
+        if(!list.childNodes.length)list.append(el('p',auditLabel(selectedStates.has('pending')&&selectedStates.size===1?'No pending proposals match these filters.':'No memories match these filters. Add a memory or try another search.'),'scp-x-empty'));
         view.status.textContent=shown+' saved memories shown'+(checked.size?' · '+checked.size+' selected':'');
         if(focusId){const id=focusId;focusId=null;requestAnimationFrame(()=>[...list.querySelectorAll('[data-memory-id]')].find(node=>node.dataset.memoryId===id)?.scrollIntoView({block:'center'}));}
     };

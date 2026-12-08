@@ -440,3 +440,28 @@ body.scp-perf-mode :is(#scp-window,.scp-settings-panel,.scp-modal,.scp-lb-panel,
     #scp-settings-overlay .scp-sp-group { padding:7px 8px !important; }
     #scp-settings-overlay .scp-sp-group:not(.scp-folded) > .scp-sp-group-title { margin:-7px -8px 0; padding-inline:8px; }
 }
+
+/* Keep long labels inside their own surfaces, including narrow mobile windows. */
+#scp-menu-panel:not(.open) { display:none !important; }
+#scp-window .scp-menu-item { box-sizing:border-box; white-space:normal !important; min-width:0; }
+#scp-window .scp-menu-copy { flex:1 1 0; min-width:0; max-width:100%; white-space:normal !important; }
+#scp-window .scp-menu-item :is(.scp-menu-label,.scp-menu-description) { display:block; width:100%; min-width:0; white-space:normal !important; overflow-wrap:anywhere; }
+#scp-settings-overlay .scp-sp-check .scp-option-note { display:block; font-size:11px; line-height:1.5; font-weight:400; color:var(--scp-text-muted); }
+#scp-settings-overlay .scp-advanced-prompt { margin-top:7px; }
+#scp-settings-overlay .scp-advanced-prompt .scp-sp-field { margin-top:0 !important; border-top:0 !important; padding-top:0 !important; }
+#scp-graph-modal .scp-graph-empty { flex:0 0 auto; min-height:0 !important; }
+#scp-graph-modal .scp-graph-stage[hidden], #scp-activation-modal .scp-activation-workspace[hidden] { display:none !important; }
+#scp-graph-modal .scp-graph-empty .scp-graph-panel { width:100%; max-width:none; flex:1; min-height:0; }
+#scp-activation-modal .scp-activation-empty { min-height:0 !important; height:auto !important; }
+#scp-activation-modal .scp-activation-empty .scp-x-empty { padding:12px; }
+body:is(.scp-sloth-theme,.scp-custom-theme) :is(#scp-graph-modal .scp-graph-stage,#scp-activation-modal .scp-activation-diagram,#scp-ctx-modal .scp-ctx-block-body) { background:var(--scp-ui-card) !important; border:var(--scp-border) !important; }
+#scp-ctx-modal .scp-ctx-pre { color:var(--scp-text); }
+@media(max-width:720px) {
+    #scp-ctx-modal .scp-ctx-inspector:not(.scp-ctx-nav-open) .scp-ctx-nav { visibility:hidden; pointer-events:none; }
+    #scp-ctx-modal .scp-ctx-inspector.scp-ctx-nav-open .scp-ctx-nav { visibility:visible; }
+}
+@media(max-width:600px) {
+    #scp-settings-overlay .scp-sp-tabs { display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px !important; overflow:visible !important; }
+    #scp-settings-overlay .scp-sp-tab { min-width:0 !important; padding:6px 3px !important; font-size:11px !important; white-space:normal !important; justify-content:center; }
+    #scp-settings-overlay .scp-sp-tab-icon { flex:none; }
+}

@@ -1,3 +1,4 @@
+import { t as auditLabel } from '../utils/sloth-i18n.js';
 import { t as uiText } from '../utils/sloth-i18n.js';
 import { icon, actionAppearance, decorateAction } from './ui-icons.js';
 import { openTextDiffModal } from '../utils/util-diff.js';
@@ -428,12 +429,12 @@ export function refreshPromptManager() {
     if (editor && (editor.target.profileId !== profile.profileId || editor.target.presetName !== profile.presetName ||
         editor.activation !== getSessionActivationToken() || !rows.some(row => row.id === editor.target.id && row.editable))) resetEditor();
     const title = byId('scp-pm-profile');
-    if (title) title.textContent = profile.presetName || 'Active SillyTavern preset';
+    if (title) title.textContent = profile.presetName || auditLabel('Active SillyTavern preset');
     byId('scp-pm-scope-note').textContent = profile.presetName ? 'SillyTavern preset · ' + profile.presetName : '';
     const status = byId('scp-pm-status'), list = byId('scp-pm-list');
     list.replaceChildren();
     if (!rows.length) {
-        list.append(element('p', profile.reason || 'This preset has no prompts.', 'scp-journal-empty'));
+        list.append(element('p', auditLabel(profile.reason || '') || 'This preset has no prompts.', 'scp-journal-empty'));
         status.textContent = '';
         return;
     }
@@ -442,7 +443,7 @@ export function refreshPromptManager() {
     const visible = rows.filter(row => (filter !== 'included' || row.enabled) && (filter !== 'excluded' || !row.enabled) &&
         (filter !== 'editable' || row.editable) && [row.name, row.id, row.content].some(value => value?.toLowerCase().includes(search)));
     const entry = visible.find(row => row.id === selectedId) || visible[0];
-    status.textContent = profile.reason || `${visible.length} of ${rows.length} prompts \u00b7 Copilot context ${contextEnabled ? 'enabled' : 'disabled in Settings'}. Preset edits affect every chat using it.`;
+    status.textContent = auditLabel(profile.reason || '') || `${visible.length} of ${rows.length} prompts \u00b7 Copilot context ${contextEnabled ? 'enabled' : 'disabled in Settings'}. Preset edits affect every chat using it.`;
     if (!entry) { list.append(element('p', uiText('No prompts match your filters.'), 'scp-journal-empty')); return; }
     const library = element('div', undefined, 'scp-pm-library');
     const nav = element('div', undefined, 'scp-pm-nav');

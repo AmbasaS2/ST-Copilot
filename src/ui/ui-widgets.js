@@ -297,14 +297,14 @@ export function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dict
     const trigger = document.createElement('button');
     trigger.type = 'button';
     trigger.className = 'scp-preset-mgr-trigger';
-    trigger.innerHTML = `<span class="scp-pmt-label">Select a preset…</span><svg class="scp-pmt-chevron" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+    trigger.innerHTML = `<span class="scp-pmt-label">${escHtml(uiText('Select a preset…'))}</span><svg class="scp-pmt-chevron" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>`;
 
     const labelEl = trigger.querySelector('.scp-pmt-label');
 
     const setActive = (name, source) => {
         _activeName = name;
         _activeSource = source;
-        labelEl.textContent = name || 'Select a preset…';
+        labelEl.textContent = name || uiText('Select a preset…');
         trigger.classList.toggle('scp-pmt--has-value', !!name);
         updateBtnStates();
     };
@@ -417,7 +417,7 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
     trigger.type = 'button';
     trigger.className = 'scp-preset-mgr-trigger';
     const getLabel = name => {
-        if (!name) return 'Select a set…';
+        if (!name) return uiText('Select a set…');
         const count = (s.quickPromptSets[name] || []).length;
         return `${name}  (${count})`;
     };
@@ -945,16 +945,16 @@ export function _buildContextInspectorHTML(messages, sectionsById = new Map()) {
     messages.forEach((msg, idx) => {
         const raw = Array.isArray(msg.content) ? msg.content.map(p => p.type === 'text' ? p.text : '[Image]').join('\n') : msg.content || '';
         const role = ['system','user','assistant'].includes(msg.role) ? msg.role : 'system';
-        const label = ({ system: 'System', user: 'User', assistant: 'Assistant' })[role] + (idx ? ` #${idx}` : '');
+        const label = uiText(({ system: 'System', user: 'User', assistant: 'Assistant' })[role]) + (idx ? ` #${idx}` : '');
         const blockId = `scp-ctx-b${idx}`, count = Math.ceil(raw.length / 3.5);
         total += count;
         navHtml += `<button class="scp-ctx-nav-btn scp-ctx-nav-${role}" data-t="${blockId}"><span>${escHtml(label)}</span>${tokenBadge(count)}</button>`;
         const { sections, highlighted } = inspectorBlock(raw, blockId);
         sectionsById.set(blockId, sections);
-        for (const section of sections) navHtml += `<button class="scp-ctx-nav-btn scp-ctx-nav-sub${section.nested ? ' scp-ctx-nav-prompt' : ''}" data-t="${section.id}"><span>${escHtml(section.label)}</span>${tokenBadge(section.tokens)}</button>`;
+        for (const section of sections) navHtml += `<button class="scp-ctx-nav-btn scp-ctx-nav-sub${section.nested ? ' scp-ctx-nav-prompt' : ''}" data-t="${section.id}"><span>${escHtml(section.nested ? section.label : uiText(section.label))}</span>${tokenBadge(section.tokens)}</button>`;
         bodyHtml += `<div class="scp-ctx-block" id="${blockId}"><div class="scp-ctx-block-header scp-ctx-role-${role}">${escHtml(label)} ${tokenBadge(count)}</div><div class="scp-ctx-block-sep"></div><div class="scp-ctx-block-body"><pre class="scp-ctx-pre">${highlighted}</pre></div></div>`;
     });
-    return `<div class="scp-ctx-inspector"><nav class="scp-ctx-nav"><div class="scp-ctx-nav-summary"><strong>Request context</strong>${tokenBadge(total)}<small>Text estimates; nested sections overlap</small></div><input type="search" class="scp-sp-input scp-ctx-nav-search" aria-label="Find context section" placeholder="Find a section...">${navHtml}</nav><div class="scp-ctx-body" id="scp-ctx-body">${bodyHtml}</div></div>`;
+    return `<div class="scp-ctx-inspector"><nav class="scp-ctx-nav"><div class="scp-ctx-nav-summary"><strong>${escHtml(uiText('Request context'))}</strong>${tokenBadge(total)}<small>${escHtml(uiText('Text estimates; nested sections overlap'))}</small></div><input type="search" class="scp-sp-input scp-ctx-nav-search" aria-label="${escHtml(uiText('Find context section'))}" placeholder="${escHtml(uiText('Find a section...'))}">${navHtml}</nav><div class="scp-ctx-body" id="scp-ctx-body">${bodyHtml}</div></div>`;
 }
 
 export let _lastInspectorMessages = [];
@@ -1217,7 +1217,7 @@ export function buildSoundSettingsUI(container) {
 
     const testBtn = document.createElement('button');
     testBtn.className = isSP ? 'scp-action-btn' : 'menu_button interactable';
-    testBtn.innerHTML = `<i class="fa-solid fa-play"></i><span>Test</span>`;
+    testBtn.innerHTML = `<i class="fa-solid fa-play"></i><span>${escHtml(uiText('Test'))}</span>`;
     if (!isSP) testBtn.style.flex = '0 0 auto';
     testBtn.addEventListener('click', () => playCompletionSound(true));
 
@@ -1232,7 +1232,7 @@ export function buildSoundSettingsUI(container) {
 
     const uploadBtn = document.createElement('button');
     uploadBtn.className = isSP ? 'scp-action-btn' : 'menu_button interactable';
-    uploadBtn.innerHTML = `<i class="fa-solid fa-upload"></i><span>Upload Custom</span>`;
+    uploadBtn.innerHTML = `<i class="fa-solid fa-upload"></i><span>${escHtml(uiText('Upload Custom'))}</span>`;
     if (!isSP) uploadBtn.style.flex = '1';
 
     uploadBtn.addEventListener('click', () => {

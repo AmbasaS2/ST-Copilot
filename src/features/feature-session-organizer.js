@@ -1,3 +1,4 @@
+import { t as auditLabel } from '../utils/sloth-i18n.js';
 import { localizedAction, localizedModal } from '../ui/ui-expansion.js';
 import { t as uiText } from '../utils/sloth-i18n.js';
 import { getCopilotData, requireCopilotData, saveCopilotData, ensureCopilotData, isCopilotDataReady } from '../session.js';
@@ -124,7 +125,7 @@ function formatSessionRelativeTime(session) {
     if (!ts || !Number.isFinite(Number(ts))) return '';
     const diffMs = Math.max(0, Date.now() - Number(ts));
     const mins = Math.floor(diffMs / 60000);
-    if (mins < 1) return 'Just now';
+    if (mins < 1) return auditLabel('Just now');
     if (mins < 60) return `${mins}m ago`;
     const hours = Math.floor(mins / 60);
     if (hours < 24) return `${hours}h ago`;
@@ -184,7 +185,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
         'p',
         tagsOnly
             ? 'Create reusable colored tags to group related Copilot threads across your chats.'
-            : 'Switch between Copilot conversations for this chat, pin key threads to the top, or organize them with colored tags.',
+            : auditLabel('Switch between Copilot conversations for this chat, pin key threads to the top, or organize them with colored tags.'),
         'scp-so-banner-desc',
     );
     const bannerMeta = el('div', null, 'scp-so-banner-meta');
@@ -249,7 +250,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
             }),
             'tag',
         );
-        name.setAttribute('aria-label', 'Tag name');
+        name.setAttribute('aria-label', auditLabel('Tag name'));
         name.addEventListener('input', paint);
         paint();
         editor.body.append(

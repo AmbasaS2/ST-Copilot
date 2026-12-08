@@ -1,3 +1,4 @@
+import { t as auditLabel } from '../utils/sloth-i18n.js';
 import { TOOL_DEFINITIONS } from '../constants.js';
 import { getActiveSession } from '../session.js';
 import { modal, el } from '../ui/ui-expansion.js';
@@ -25,11 +26,11 @@ export function openToolReference(name) {
     const reference = getToolReference(name);
     if (!reference) return;
     const { tool, response, latest } = reference;
-    const view = modal('scp-tool-reference', tool.label + ' · Parameters', { wide: true });
+    const view = modal('scp-tool-reference', auditLabel(tool.label) + ' · ' + auditLabel('Parameters'), { wide: true });
     const code = value => el('pre', JSON.stringify(value, null, 2).slice(0, 24000), 'scp-tool-reference-code');
-    view.body.append(el('p', tool.description, 'scp-x-intro'), el('h3', 'Model sends'), el('p', 'The call uses { name, input }. Required fields and accepted values are defined below.', 'scp-sp-hint'), code({ name: tool.name, input_schema: tool.schema }), el('h3', 'Tool returns'), code(response));
+    view.body.append(el('p', tool.description, 'scp-x-intro'), el('h3', auditLabel('Model sends')), el('p', auditLabel('The call uses { name, input }. Required fields and accepted values are defined below.'), 'scp-sp-hint'), code({ name: tool.name, input_schema: tool.schema }), el('h3', auditLabel('Tool returns')), code(response));
     if (latest) {
-        const history = el('details'); history.append(el('summary', 'Latest call in this session'), el('h4', 'Sent parameters'), code(latest.input || {}), el('h4', 'Received result'), code(latest.result ?? { status: latest.status }));
+        const history = el('details'); history.append(el('summary', auditLabel('Latest call in this session')), el('h4', auditLabel('Sent parameters')), code(latest.input || {}), el('h4', auditLabel('Received result')), code(latest.result ?? { status: latest.status }));
         view.body.append(history);
-    } else view.body.append(el('p', 'No call to this tool has been recorded in the current session.', 'scp-sp-hint'));
+    } else view.body.append(el('p', auditLabel('No call to this tool has been recorded in the current session.'), 'scp-sp-hint'));
 }

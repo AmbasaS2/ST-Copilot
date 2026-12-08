@@ -1,3 +1,5 @@
+import { t as auditLabel } from '../utils/sloth-i18n.js';
+import { localizedAction as auditAction } from './ui-expansion.js';
 import { icon } from './ui-icons.js';
 import { copyText } from '../utils/util-dom.js';
 import { readXmlAttribute } from '../utils/util-xml.js';
@@ -96,7 +98,7 @@ export function enhanceContextInspector(root, messages, sectionsFor, sectionsByI
         if (groups.has(label)) return groups.get(label);
         const group = el('details', null, 'scp-ctx-tree-group'),
             summary = el('summary');
-        summary.append(icon(sectionIcon(label)), el('span', label));
+        summary.append(icon(sectionIcon(label)), el('span', auditLabel(label)));
         group.dataset.treeKey = label;
         group.open = expanded[label] !== false;
         group.append(summary);
@@ -162,7 +164,7 @@ export function enhanceContextInspector(root, messages, sectionsFor, sectionsByI
                 promptGroup.dataset.treeKey = 'SillyTavern prompts';
                 promptGroup.open = expanded['SillyTavern prompts'] !== false;
                 const subSummary = el('summary');
-                subSummary.append(icon('layers'), el('span', 'SillyTavern prompts'));
+                subSummary.append(icon('layers'), el('span', auditLabel('SillyTavern prompts')));
                 promptGroup.append(subSummary, button);
                 group.append(promptGroup);
                 const subgroup = promptGroup;
@@ -181,12 +183,12 @@ export function enhanceContextInspector(root, messages, sectionsFor, sectionsByI
         }
     });
     controls.append(
-        action('Expand all', () => nav.querySelectorAll('details').forEach((n) => (n.open = true))),
-        action('Collapse all', () => nav.querySelectorAll('details').forEach((n) => (n.open = false))),
+        auditAction('Expand all', () => nav.querySelectorAll('details').forEach((n) => (n.open = true))),
+        auditAction('Collapse all', () => nav.querySelectorAll('details').forEach((n) => (n.open = false))),
     );
     const navCloseBtn = el('button', null, 'scp-ctx-nav-close');
     navCloseBtn.type = 'button';
-    navCloseBtn.setAttribute('aria-label', 'Close sections menu');
+    navCloseBtn.setAttribute('aria-label', auditLabel('Close sections menu'));
     navCloseBtn.append(icon('close'));
     nav.querySelector('.scp-ctx-nav-summary')?.append(navCloseBtn);
     nav.prepend(controls);
@@ -267,18 +269,18 @@ export function enhanceContextInspector(root, messages, sectionsFor, sectionsByI
 
     const sectionToolbar = el('div', null, 'scp-ctx-section-tools'),
         navToggleBtn = el('button', null, 'scp-ctx-nav-toggle'),
-        currentTitle = el('span', 'Context');
+        currentTitle = el('span', auditLabel('Context'));
     navToggleBtn.type = 'button';
-    navToggleBtn.setAttribute('aria-label', 'Toggle sections navigation');
+    navToggleBtn.setAttribute('aria-label', auditLabel('Toggle sections navigation'));
     navToggleBtn.setAttribute('aria-expanded', 'false');
-    navToggleBtn.append(icon('menu'), el('span', 'Sections'));
+    navToggleBtn.append(icon('menu'), el('span', auditLabel('Sections')));
     navToggleBtn.addEventListener('click', () => setNavOpen(!inspector.classList.contains('scp-ctx-nav-open')));
 
     let activeButton = null;
-    const copy = action('Copy section', async () => {
+    const copy = auditAction('Copy section', async () => {
         await copyText(rawById.get(activeButton?.dataset.t) || '');
     });
-    const edit = action('Open source', async () => {
+    const edit = auditAction('Open source', async () => {
         const source = resolveSource(activeButton?.dataset.t);
         if (!source) return;
         document.getElementById('scp-modal-close')?.click();

@@ -1,3 +1,5 @@
+import { t as auditLabel } from '../utils/sloth-i18n.js';
+import { localizedAction as auditAction } from './ui-expansion.js';
 import { t as uiText } from '../utils/sloth-i18n.js';
 import { t, localizeTemplate } from '../utils/sloth-i18n.js';
 import { CHANGELOG, THEME_PRESETS, THEME_VAR_DEFS, THEME_CSS_MAP, EXT_DISPLAY, DEFAULT_SYSTEM_PROMPT, DEFAULT_CHAR_EDIT_DIRECTIVE, DEFAULT_LB_MANAGE_PROMPT, DEFAULT_CHAT_EDIT_DIRECTIVE, TOOL_DEFINITIONS, DEFAULT_TOOLS_PROMPT, DEFAULT_MEMORY_PROMPT, I, DEFAULT_QP_ICON, getQPIconLabel, renderQPIcon } from '../constants.js';
@@ -31,15 +33,15 @@ function setupDefaultPromptPreviews() {
         for (const prefix of ['scp-', 'scp-sp-']) {
             const reset = document.getElementById(prefix + suffix);
             if (!reset || reset.parentElement.querySelector(`[data-preview-for="${prefix + suffix}"]`)) continue;
-            const preview = action('Preview default', () => {
+            const preview = auditAction('Preview default', () => {
                 const view = modal('scp-default-prompt-preview', 'Default · ' + title, { wide: true, animate: true });
-                view.body.append(el('p', 'Compare the previous built-in default with the current one. Your saved prompt is kept until you choose Reset to Default.', 'scp-x-intro'));
+                view.body.append(el('p', auditLabel('Compare the previous built-in default with the current one. Your saved prompt is kept until you choose Reset to Default.'), 'scp-x-intro'));
                 const diff = el('div', null, 'scp-default-prompt-diff');
                 diff.innerHTML = renderDiffSplit(revision.previous, revision.current);
                 const headings = diff.querySelectorAll('th');
                 if (headings[0]) headings[0].textContent = 'Previous default';
                 if (headings[1]) headings[1].textContent = 'Current default';
-                view.body.append(diff, action('Copy default', () => copyText(text)));
+                view.body.append(diff, auditAction('Copy default', () => copyText(text)));
                 markDefaultPromptSeen(settings, suffix);
                 document.querySelectorAll('[data-default-prompt]').forEach(button => {
                     if (button.dataset.defaultPrompt !== suffix) return;
@@ -52,7 +54,7 @@ function setupDefaultPromptPreviews() {
             preview.dataset.defaultPrompt = suffix;
             preview.setAttribute('aria-label', 'Preview default · ' + title + (!revision.seen ? ' · Updated default available' : ''));
             if (!revision.seen) {
-                const badge = el('span', 'Updated', 'scp-default-update');
+                const badge = el('span', auditLabel('Updated'), 'scp-default-update');
                 badge.title = 'The built-in default changed. View the diff to see what is new.';
                 preview.append(badge);
             }
@@ -1632,17 +1634,17 @@ export function buildBackgroundSettingsUI(container) {
     const isSP = container.id === 'scp-sp-bg-settings';
 
     const mkRow = () => { const d = document.createElement('div'); d.className = isSP ? 'scp-sp-field' : ''; return d; };
-    const mkLbl = text => { const l = document.createElement(isSP ? 'label' : 'b'); l.className = isSP ? 'scp-sp-label' : ''; if (!isSP) l.style.cssText = 'font-size:11px;color:#888;display:block;margin-bottom:4px'; l.textContent = text; return l; };
-    const mkBtn = (icon, label, cls, cb) => { const b = document.createElement('button'); b.className = isSP ? `scp-action-btn${cls ? ' '+cls : ''}` : 'menu_button interactable'; b.innerHTML = `<i class="fa-solid fa-${icon}"></i><span>${label}</span>`; if (!isSP) b.style.flex = '1'; b.addEventListener('click', cb); return b; };
+    const mkLbl = text => { const l = document.createElement(isSP ? 'label' : 'b'); l.className = isSP ? 'scp-sp-label' : ''; if (!isSP) l.style.cssText = 'font-size:11px;color:#888;display:block;margin-bottom:4px'; l.textContent = auditLabel(text); return l; };
+    const mkBtn = (icon, label, cls, cb) => { const b = document.createElement('button'); b.className = isSP ? `scp-action-btn${cls ? ' '+cls : ''}` : 'menu_button interactable'; b.innerHTML = `<i class="fa-solid fa-${icon}"></i><span>${escHtml(auditLabel(label))}</span>`; if (!isSP) b.style.flex = '1'; b.addEventListener('click', cb); return b; };
 
     const typeRow = mkRow(); const typeLbl = mkLbl('Background Type');
     const typeWrap = document.createElement('div'); typeWrap.style.cssText = 'display:flex;gap:6px;align-items:center';
     const typeSel = document.createElement('select'); typeSel.className = isSP ? 'scp-sp-select text_pole' : 'text_pole'; typeSel.style.flex = '1';
 
     const renderDropdown = () => {
-        typeSel.innerHTML = '<option value="none">None</option>';
+        typeSel.innerHTML = '<option value="none">'+escHtml(auditLabel('None'))+'</option>';
         if (Object.keys(s.customBackgrounds).length) {
-            const grp = document.createElement('optgroup'); grp.label = 'Custom Backgrounds';
+            const grp = document.createElement('optgroup'); grp.label = auditLabel('Custom Backgrounds');
             for (const [key, bg] of Object.entries(s.customBackgrounds)) { const o = document.createElement('option'); o.value = key; o.textContent = bg.name; grp.appendChild(o); }
             typeSel.appendChild(grp);
         }
@@ -1760,7 +1762,7 @@ export function buildQPSettingsUI(container) {
     };
     renderList();
 
-    const addBtn = document.createElement('button'); addBtn.className = 'scp-action-btn'; addBtn.style.marginTop = '8px'; addBtn.innerHTML = `${I.plus}<span>Add Prompt</span>`;
+    const addBtn = document.createElement('button'); addBtn.className = 'scp-action-btn'; addBtn.style.marginTop = '8px'; addBtn.innerHTML = `${I.plus}<span>${escHtml(auditLabel('Add Prompt'))}</span>`;
     addBtn.addEventListener('click', async () => {
         const label = await showCustomDialog({ type: 'prompt', title: 'New Quick Prompt', message: 'Label for this prompt:', placeholder: 'My Prompt' }); if (label === null) return;
         getSettings().quickPrompts.push({ id: 'qp_'+Date.now(), label: label.trim() || 'Prompt', icon: DEFAULT_QP_ICON, text: '' }); saveSettings(); renderList(); import('./ui-widgets.js').then(m => m.renderQuickPromptsBar());

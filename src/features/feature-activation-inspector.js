@@ -1,3 +1,5 @@
+import { t as auditLabel } from '../utils/sloth-i18n.js';
+import { localizedAction as auditAction, localizedModal as auditModal } from '../ui/ui-expansion.js';
 import { icon, decorateAction } from '../ui/ui-icons.js';
 import { activationViewModel, activationId, activationAncestors, ACTIVATION_TYPES } from './feature-activation-view.js';
 import { createReadOnlyRegexTransform } from './feature-activation-regex.js';
@@ -360,7 +362,7 @@ export async function openActivationInspector({ test = false } = {}) {
         diagramRaf = 0,
         diagramRedraw = null,
         removeListeners = [];
-    const view = modal('scp-activation-modal', 'Lorebook Activation Inspector', {
+    const view = auditModal('scp-activation-modal', 'Lorebook Activation Inspector', {
         wide: true,
         isCurrent: () => identity === getChatStorageIdentity() && activation === getSessionActivationToken(),
         onClose: () => {
@@ -386,38 +388,38 @@ export async function openActivationInspector({ test = false } = {}) {
     }
     const intro = el(
         'p',
-        'Follow the evidence from a source and keyword to each activated entry. Local tests never call AI or change your roleplay.',
+        auditLabel('Follow the evidence from a source and keyword to each activated entry. Local tests never call AI or change your roleplay.'),
         'scp-x-intro',
     );
     const search = input('', 'search');
-    search.placeholder = 'Find an entry, key or decision…';
-    search.setAttribute('aria-label', 'Search activation results');
-    const filter = multiSelectDropdown('Entry states', [
-            ['active', 'Activated'],
-            ['inactive', 'Not activated'],
-            ['recursive', 'Recursive'],
-            ['restricted', 'Restricted'],
-        ], { allLabel: 'All states' }),
-        bookFilter = multiSelectDropdown('Lorebooks', [], { allLabel: 'All lorebooks' });
+    search.placeholder = auditLabel('Find an entry, key or decision…');
+    search.setAttribute('aria-label', auditLabel('Search activation results'));
+    const filter = multiSelectDropdown(auditLabel('Entry states'), [
+            ['active', auditLabel('Activated')],
+            ['inactive', auditLabel('Not activated')],
+            ['recursive', auditLabel('Recursive')],
+            ['restricted', auditLabel('Restricted')],
+        ], { allLabel: auditLabel('All states') }),
+        bookFilter = multiSelectDropdown(auditLabel('Lorebooks'), [], { allLabel: auditLabel('All lorebooks') });
     const controls = el('div', null, 'scp-x-toolbar'),
         overview = el('div', null, 'scp-activation-overview'),
         modeLabel = el('div', null, 'scp-activation-mode');
     const testPanel = el('details', null, 'scp-activation-test'),
         testSummary = el('summary');
-    testSummary.append(icon('activity'), el('span', 'Test activation locally (sandbox)'));
+    testSummary.append(icon('activity'), el('span', auditLabel('Test activation locally (sandbox)')));
     testPanel.append(testSummary);
     testPanel.open = test;
     const testExplain = el(
         'p',
-        'Type sample chat text below to simulate which lorebook entries would trigger. This runs in an isolated sandbox — it never calls AI, never modifies your chat, and never changes timed effects.',
+        auditLabel('Type sample chat text below to simulate which lorebook entries would trigger. This runs in an isolated sandbox — it never calls AI, never modifies your chat, and never changes timed effects.'),
         'scp-x-muted scp-activation-test-help',
     );
     const testText = el('textarea', null, 'scp-sp-textarea');
     testText.rows = 3;
-    testText.placeholder = 'Paste or type a sample message to see which entries activate…';
+    testText.placeholder = auditLabel('Paste or type a sample message to see which entries activate…');
     const seed = input(1, 'number'),
         trigger = select(['normal', 'continue', 'impersonate', 'swipe', 'regenerate', 'quiet'], 'normal'),
-        rerollSeed = action('Reroll', () => {
+        rerollSeed = auditAction('Reroll', () => {
             seed.value = String(Math.floor(Math.random() * 99999) + 1);
             if (displayMode === 'test') run(true);
         }),
@@ -426,35 +428,35 @@ export async function openActivationInspector({ test = false } = {}) {
     seed.min = '1';
     seed.step = '1';
     seedRow.append(seed, rerollSeed);
-    const seedField = field('Probability roll (Seed)', seedRow);
+    const seedField = field(auditLabel('Probability roll (Seed)'), seedRow);
     seedField.append(
         el(
             'small',
-            'Only affects entries with Probability < 100% or weighted inclusion groups. Keeping the same number repeats the exact same random roll; click Reroll to try another roll.',
+            auditLabel('Only affects entries with Probability < 100% or weighted inclusion groups. Keeping the same number repeats the exact same random roll; click Reroll to try another roll.'),
             'scp-x-muted',
         ),
     );
-    const triggerField = field('Generation trigger', trigger);
+    const triggerField = field(auditLabel('Generation trigger'), trigger);
     triggerField.append(
         el(
             'small',
-            'Simulates which SillyTavern action triggered the scan (used by entries restricted to specific triggers like swipe or quiet).',
+            auditLabel('Simulates which SillyTavern action triggered the scan (used by entries restricted to specific triggers like swipe or quiet).'),
             'scp-x-muted',
         ),
     );
     testFields.append(triggerField, seedField);
-    testPanel.append(testExplain, field('Sample message to test', testText), testFields);
+    testPanel.append(testExplain, field(auditLabel('Sample message to test'), testText), testFields);
     const testActions = el('div', null, 'scp-x-toolbar');
     const testButton = decorateAction(
-        action('Run local test', () => run(true)),
+        auditAction('Run local test', () => run(true)),
         'activity',
     );
     testButton.classList.add('scp-activation-run-btn');
-    const exitTestInline = action('Exit test & return to live chat', () => run(false));
+    const exitTestInline = auditAction('Exit test & return to live chat', () => run(false));
     exitTestInline.hidden = true;
     testActions.append(testButton, exitTestInline);
     testPanel.append(testActions);
-    const refresh = action('Refresh live context', () => run(false));
+    const refresh = auditAction('Refresh live context', () => run(false));
     controls.append(search, filter.element, bookFilter.element, refresh);
     const workspace = el('div', null, 'scp-activation-workspace'),
         diagram = el('section', null, 'scp-activation-diagram'),
@@ -463,7 +465,7 @@ export async function openActivationInspector({ test = false } = {}) {
     diagram.setAttribute('aria-label', 'Activation evidence diagram');
     workspace.append(diagram, inspector);
     const resultsTitle = el('div', null, 'scp-activation-results-title');
-    resultsTitle.append(icon('layers'), el('strong', 'Entry decisions'));
+    resultsTitle.append(icon('layers'), el('strong', auditLabel('Entry decisions')));
     view.body.append(intro, modeLabel, overview, testPanel, controls, workspace, resultsTitle, list);
     const typeBadge = (row) => {
         const badge = el('span', null, 'scp-activation-badge scp-activation-' + row.kind);
@@ -512,10 +514,10 @@ export async function openActivationInspector({ test = false } = {}) {
     const sourceButton = (source) =>
         decorateAction(
             action(source, () => {
-                const preview = modal('scp-activation-source', 'Activation source', { isCurrent });
+                const preview = auditModal('scp-activation-source', 'Activation source', { isCurrent });
                 preview.body.append(
                     el('strong', source),
-                    el('small', 'Snapshot of the text used by this diagnostic scan.', 'scp-x-muted'),
+                    el('small', auditLabel('Snapshot of the text used by this diagnostic scan.'), 'scp-x-muted'),
                     el(
                         'pre',
                         result.sourceSnapshots?.[source] ??
@@ -529,7 +531,7 @@ export async function openActivationInspector({ test = false } = {}) {
                     /persona|character|scenario|creator/i.test(source)
                 ) {
                     const locate = locateSourceButton(source);
-                    locate.replaceChildren(icon('link'), el('span', 'Locate original source'));
+                    locate.replaceChildren(icon('link'), el('span', auditLabel('Locate original source')));
                     locate.addEventListener('click', () => {
                         preview.close();
                         if (/^Roleplay message #\d+$/.test(source)) view.close();
@@ -563,7 +565,7 @@ export async function openActivationInspector({ test = false } = {}) {
     const choose = (id) => {
         selectedId = id;
         renderDiagram();
-        renderDetail();
+        if (model?.rows?.length) renderDetail();
         for (const card of list.children)
             card.classList.toggle('scp-selected', card.dataset.activationId === id);
     };
@@ -573,10 +575,10 @@ export async function openActivationInspector({ test = false } = {}) {
         if (!row) {
             inspector.append(
                 icon('activity'),
-                el('strong', 'Explore an activation path'),
+                el('strong', auditLabel('Explore an activation path')),
                 el(
                     'p',
-                    'Choose a node or entry to inspect matched keys, source messages and native decisions.',
+                    auditLabel('Choose a node or entry to inspect matched keys, source messages and native decisions.'),
                     'scp-x-muted',
                 ),
             );
@@ -596,7 +598,7 @@ export async function openActivationInspector({ test = false } = {}) {
         const incoming = model.incomingByTo?.get(row.id) || model.links.filter((link) => link.to === row.id),
             outgoing = model.outgoingByFrom?.get(row.id) || model.links.filter((link) => link.from === row.id);
         if (incoming.length) {
-            inspector.append(el('strong', 'Matched evidence'));
+            inspector.append(el('strong', auditLabel('Matched evidence')));
             for (const link of incoming) {
                 const item = el('div', null, 'scp-activation-evidence');
                 item.append(
@@ -623,19 +625,19 @@ export async function openActivationInspector({ test = false } = {}) {
                 ),
             );
         if (outgoing.length) {
-            inspector.append(el('strong', 'Matched in later passes'));
+            inspector.append(el('strong', auditLabel('Matched in later passes')));
             for (const link of outgoing)
                 inspector.append(
                     action(model.byId.get(link.to).name + ' · ' + link.keyword, () => choose(link.to)),
                 );
         }
         const details = el('details'),
-            summary = el('summary', 'Native decision trace');
+            summary = el('summary', auditLabel('Native decision trace'));
         details.append(summary, el('pre', JSON.stringify(row.events, null, 2)));
         inspector.append(
             details,
             decorateAction(
-                action('Open lorebook entry', () => openEntry(row)),
+                auditAction('Open lorebook entry', () => openEntry(row)),
                 'book',
             ),
         );
@@ -666,25 +668,26 @@ export async function openActivationInspector({ test = false } = {}) {
         }
         diagramRedraw = null;
         diagram.replaceChildren();
-        if (!model) return;
+        workspace.hidden = !model?.rows?.length;
+        if (!model?.rows?.length) return;
         const heading = el('div', null, 'scp-activation-diagram-heading');
         heading.append(
             icon('graph'),
-            el('strong', 'Activation paths'),
-            el('small', 'Recorded matches · arrows show evidence, not inferred relationships', 'scp-x-muted'),
+            el('strong', auditLabel('Activation paths')),
+            el('small', auditLabel('Recorded matches · arrows show evidence, not inferred relationships'), 'scp-x-muted'),
         );
-        const full = decorateAction(action(view.dialog.classList.contains('scp-activation-dialog-fullscreen') ? 'Exit fullscreen' : 'Fullscreen map', () => {
+        const full = decorateAction(auditAction(view.dialog.classList.contains('scp-activation-dialog-fullscreen') ? 'Exit fullscreen' : 'Fullscreen map', () => {
             view.dialog.classList.toggle('scp-activation-dialog-fullscreen');
             renderDiagram();
         }), 'expand');
         full.setAttribute('aria-pressed', String(view.dialog.classList.contains('scp-activation-dialog-fullscreen')));
         const count = input(diagramLimit, 'number'); count.min = '1'; count.max = '5000'; count.step = '1';
-        count.setAttribute('aria-label', 'Path entries shown');
+        count.setAttribute('aria-label', auditLabel('Path entries shown'));
         count.addEventListener('change', () => {
             diagramLimit = Math.max(1, Math.min(5000, Math.trunc(Number(count.value) || 50)));
             getSettings().activationPathLimit = diagramLimit; saveSettings(); renderDiagram();
         });
-        heading.append(field('Path entries shown', count), full);
+        heading.append(field(auditLabel('Path entries shown'), count), full);
         diagram.append(heading);
         const related = activationAncestors(model, selectedId);
         const rows = visibleRows(),
@@ -692,9 +695,10 @@ export async function openActivationInspector({ test = false } = {}) {
         const shown = selectedId
             ? model.rows.filter((row) => related.has(row.id))
             : admitted.slice(0, diagramLimit);
+        diagram.classList.toggle('scp-activation-empty', !shown.length);
         if (!shown.length) {
             diagram.append(
-                el('p', 'No activation paths match this view. Browse entry decisions below.', 'scp-x-empty'),
+                el('p', auditLabel('No activation paths match this view. Browse entry decisions below.'), 'scp-x-empty'),
             );
             return;
         }
@@ -720,7 +724,7 @@ export async function openActivationInspector({ test = false } = {}) {
         const colFrag = document.createDocumentFragment();
         if (sources.length) {
             const column = el('div', null, 'scp-activation-column');
-            column.append(el('div', 'Initial sources', 'scp-activation-pass'));
+            column.append(el('div', auditLabel('Initial sources'), 'scp-activation-pass'));
             for (const source of sources) {
                 const node = action(
                     '',
@@ -748,7 +752,7 @@ export async function openActivationInspector({ test = false } = {}) {
                     },
                     'scp-activation-node scp-activation-constant',
                 );
-                node.append(icon('chat'), el('strong', source), el('small', 'Recorded scan source'));
+                node.append(icon('chat'), el('strong', source), el('small', auditLabel('Recorded scan source')));
                 column.append(node);
                 elements.set('source:' + source, node);
             }
@@ -756,11 +760,11 @@ export async function openActivationInspector({ test = false } = {}) {
         }
         if (boundaryParents.length) {
             const column = el('div', null, 'scp-activation-column');
-            column.append(el('div', 'Earlier path entries', 'scp-activation-pass'));
+            column.append(el('div', auditLabel('Earlier path entries'), 'scp-activation-pass'));
             for (const id of boundaryParents) {
                 const row = model.byId.get(id); if (!row) continue;
                 const node = action('', () => choose(id), 'scp-activation-node scp-activation-' + row.kind);
-                node.append(typeBadge(row), el('strong', row.name), el('small', 'Outside the current filter or display limit'));
+                node.append(typeBadge(row), el('strong', row.name), el('small', auditLabel('Outside the current filter or display limit')));
                 column.append(node); elements.set(id, node);
             }
             colFrag.append(column);
@@ -800,7 +804,7 @@ export async function openActivationInspector({ test = false } = {}) {
                     );
                 if (row.preventRecursion) {
                     const stop = el('span', null, 'scp-activation-stop');
-                    stop.append(icon('stop'), el('span', 'Recursion stops'));
+                    stop.append(icon('stop'), el('span', auditLabel('Recursion stops')));
                     node.append(stop);
                 }
                 column.append(node);
@@ -981,7 +985,7 @@ export async function openActivationInspector({ test = false } = {}) {
         });
         if (selectedId)
             diagram.append(
-                action('Show all paths', () => {
+                auditAction('Show all paths', () => {
                     selectedId = null;
                     renderDiagram();
                     renderDetail();
@@ -1047,7 +1051,7 @@ export async function openActivationInspector({ test = false } = {}) {
         list.replaceChildren();
         const filteredRows = visibleRows();
         if (!filteredRows.length) {
-            list.append(el('p', model.total ? 'No entries match these filters.' : 'No active lorebooks are available. Link a lorebook in SillyTavern, then refresh.', 'scp-x-empty'));
+            list.append(el('p', model.total ? 'No entries match these filters.' : auditLabel('No active lorebooks are available. Link a lorebook in SillyTavern, then refresh.'), 'scp-x-empty'));
         } else {
             let renderedCount = 0;
             let sentinel = null;
@@ -1065,14 +1069,14 @@ export async function openActivationInspector({ test = false } = {}) {
                 const cardControls = el('div', null, 'scp-x-toolbar');
                 cardControls.append(
                     decorateAction(
-                        action('Follow activation path', () => {
+                        auditAction('Follow activation path', () => {
                             choose(row.id);
                             diagram.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
                         }),
                         'graph',
                     ),
                     decorateAction(
-                        action('Open lorebook entry', () => openEntry(row)),
+                        auditAction('Open lorebook entry', () => openEntry(row)),
                         'book',
                     ),
                 );
@@ -1109,7 +1113,7 @@ export async function openActivationInspector({ test = false } = {}) {
             appendNextChunk();
         }
         renderDiagram();
-        renderDetail();
+        if (model?.rows?.length) renderDetail();
     }
     const showResult = (next, label) => {
         const position = diagram.querySelector('.scp-activation-columns');
@@ -1134,12 +1138,12 @@ export async function openActivationInspector({ test = false } = {}) {
             );
             const modeActions = el('div', null, 'scp-activation-mode-actions');
             modeActions.append(
-                action('Edit test', () => {
+                auditAction('Edit test', () => {
                     testPanel.open = true;
                     testText.focus();
                 }),
                 decorateAction(
-                    action('Exit test & return to live chat', () => run(false)),
+                    auditAction('Exit test & return to live chat', () => run(false)),
                     'close',
                 ),
             );
@@ -1152,7 +1156,7 @@ export async function openActivationInspector({ test = false } = {}) {
         view.status.textContent =
             (displayMode === 'test'
                 ? `Local test complete: ${model.active} of ${model.total} entries activated (seed ${result.conditions.seed}). Click "Exit test & return to live chat" to resume live context.`
-                : (label.startsWith('Captured scan') ? 'Captured live scan' : 'Live context simulation') +
+                : (label.startsWith('Captured scan') ? auditLabel('Captured live scan') : auditLabel('Live context simulation')) +
                   ` · ${model.active} of ${model.total} entries activated · host metadata unchanged`) +
             (result.conditions.deferredMacros.length
                 ? ' · Deferred macros: ' + result.conditions.deferredMacros.join(', ')

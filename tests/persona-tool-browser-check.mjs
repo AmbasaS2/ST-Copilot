@@ -145,7 +145,7 @@ const fixture = "(" + (async function fixtureMain(){
  check(overlay.querySelector('.scp-usage-intro').textContent.includes('Copilot'),'usage scope missing');
  overlay.querySelector('[data-sptab="about"]').click();
  check(overlay.querySelector('.scp-about-simple')&&!overlay.querySelector('.scp-about-stage,.scp-supporters'),'old about artwork or leaderboard remains');
- check(overlay.querySelector('#scp-about-version').textContent.includes('ambasa.10'),'about version incorrect');
+ check(overlay.querySelector('#scp-about-version').textContent.includes('ambasa.11'),'about version incorrect');
  overlay.querySelector('[data-sptab="global"]').click();
  report.themeContrast={light,dark};
  const panel=overlay.querySelector('.scp-settings-panel'),rect=panel.getBoundingClientRect();
@@ -291,6 +291,94 @@ const fixture = "(" + (async function fixtureMain(){
  report.sharedPalette={settings:true,main:true,newDialog:true,colorPicker:true,customEdit:true,invalidRejected:true,nativeRestored:true};
 
  report.themeSwitch=true;
+
+ report.fullUI={tabs:{},menus:{},issues:[]};
+ const selectTab=id=>overlay.querySelector('[data-sptab="'+id+'"]').click();
+ selectTab('memory');await pause(100);
+ const mem=document.getElementById('scp-sp-memory-enabled'),memInitial=mem.checked;
+ selectTab('tools');await pause(100);selectTab('memory');await pause(100);
+ check(mem===document.getElementById('scp-sp-memory-enabled'),'memory controls replaced on reopen');
+ let writes=report.settingsWrites;
+ mem.click();await pause(30);check(s.memoryEnabled!==memInitial&&report.settingsWrites-writes===1,'memory toggle not single-write');
+ writes=report.settingsWrites;mem.click();await pause(30);check(s.memoryEnabled===memInitial&&report.settingsWrites-writes===1,'memory restore not single-write');
+ selectTab('tools');await pause(100);
+ const enabled=document.getElementById('scp-sp-tools-enabled'),enabledInitial=enabled.checked;
+ writes=report.settingsWrites;enabled.click();await pause(30);
+ check(s.toolsEnabled!==enabledInitial&&report.settingsWrites-writes===1,'tools toggle not single-write');
+ writes=report.settingsWrites;enabled.click();await pause(30);
+ check(s.toolsEnabled===enabledInitial&&report.settingsWrites-writes===1,'tools restore not single-write');
+ const rounds=document.getElementById('scp-sp-tools-max-rounds'),oldRounds=rounds.value;
+ rounds.value='100';rounds.dispatchEvent(new Event('change',{bubbles:true}));
+ check(rounds.value==='10'&&s.toolsMaxRounds===10,'round limit not normalized');
+ rounds.value=oldRounds;rounds.dispatchEvent(new Event('change',{bubbles:true}));
+ report.fullUI.settingsRegression={memorySingleWrite:true,toolsSingleWrite:true,roundLimit:true};
+
+ const auditView=(node)=>{
+   const visible=el=>el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden';
+   const bounds=node.getBoundingClientRect();
+   const english=new Set(),overflows=[];
+   const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
+   while(walker.nextNode()){
+     const n=walker.currentNode,p=n.parentElement,txt=n.nodeValue.trim().replace(/\s+/g,' ');
+     if(!p||!visible(p)||p.closest('pre,code,textarea,script,style,svg,.scp-msg-content,[contenteditable]'))continue;
+     if(/[A-Za-z]{3,}/.test(txt)&&!/[가-힣]/.test(txt)&&txt.length<220&&txt.length>2&&!/^(?:Copilot|Fixture|Actual Human|AGPL-3.0|QQ-Corporation \/ Supker|AmbasaS2|v\d|https?:|[0-9.,% /]+|AI|API|JSON|RP|Ctrl|Alt|Shift|sk-|RGBA|rgb|#)/.test(txt))english.add(txt);
+   }
+   for(const e of node.querySelectorAll('button,summary,select,input:not([type=hidden]):not([type=checkbox]):not([type=range]),.scp-sp-label,.scp-menu-label')){
+     if(!visible(e))continue;
+     const b=e.getBoundingClientRect(),style=getComputedStyle(e);
+     if(b.width>0&&(e.scrollWidth>e.clientWidth+4&&e.matches('button,summary')||b.left<bounds.left-4||b.right>bounds.right+4))overflows.push({id:e.id,cls:String(e.className).slice(0,65),text:(e.textContent||e.getAttribute('aria-label')||'').trim().slice(0,65),w:Math.round(b.width),scroll:e.scrollWidth,left:Math.round(b.left),right:Math.round(b.right)});
+   }
+   return {english:[...english].slice(0,90),overflows:overflows.slice(0,45),width:Math.round(bounds.width),height:Math.round(bounds.height),controls:[...node.querySelectorAll('button,input,select,textarea,summary')].filter(visible).length};
+ };
+ const getView=()=>overlay.querySelector('.scp-settings-panel');
+ for(const tabButton of overlay.querySelectorAll('.scp-sp-tab')){
+    const id=tabButton.dataset.sptab;
+    tabButton.click();await pause(220);
+    const pane=document.getElementById('scp-sp-pane-'+id);
+    if(!pane||!pane.getClientRects().length){report.fullUI.issues.push('Tab unavailable: '+id);continue;}
+    const groups=[...pane.querySelectorAll('.scp-sp-group.scp-folded .scp-fold-toggle')];
+    groups.forEach(b=>b.click());
+    const details=[...pane.querySelectorAll('details.scp-sloth-detail')];details.forEach(d=>d.open=true);
+    await pause(80);overlay.querySelector('.scp-sp-body').scrollTop=0;
+    report.fullUI.tabs[id]=auditView(getView());
+    await snap('audit-tab-'+id);
+    groups.forEach(b=>{if(b.getAttribute('aria-expanded')==='true')b.click();});
+    details.forEach(d=>d.open=false);
+ }
+ document.getElementById('scp-sp-close').click();await pause(120);
+ const menuLabels=[...menu.querySelectorAll('.scp-menu-item')].map((b,i)=>({i,id:b.id,label:b.querySelector('.scp-menu-label')?.textContent}));
+ const ids=['scp-ctx-modal',null,null,'scp-fav-panel','scp-char-overlay','scp-lb-overlay','scp-memory-manager','scp-pm-modal','scp-graph-modal','scp-activation-modal','scp-context-pins','scp-journal-modal','scp-command-palette','scp-session-organizer'];
+ const labels=['inspect','regen','quick','favorites','characters','lorebooks','memory','prompts','graph','activation','pins','journal','search','sessions'];
+ const modelBefore=(await (await fetch('/counts')).json()).models;
+ for(const entry of menuLabels){
+    const b=menu.querySelectorAll('.scp-menu-item')[entry.i],key=labels[entry.i],before=new Set([...document.querySelectorAll('.scp-x-overlay,.scp-modal-overlay,.scp-lb-overlay,.scp-char-overlay')].filter(e=>e.getClientRects().length));
+    if(!menu.classList.contains('open'))menuTrigger.click();
+    check([...menu.querySelectorAll('.scp-menu-copy')].every(n=>n.scrollWidth<=n.clientWidth+2),'menu copy clipped');
+    const previousErrors=report.errors.length;
+    b.click();await pause(key==='regen'?1000:300);
+    check(!menu.classList.contains('open')&&getComputedStyle(menu).display==='none','menu stays open after '+key);
+    let root=ids[entry.i]&&document.getElementById(ids[entry.i]);
+    if(!root?.getClientRects().length)root=[...document.querySelectorAll('.scp-x-overlay,.scp-modal-overlay,.scp-lb-overlay,.scp-char-overlay')].find(e=>!before.has(e)&&e.getClientRects().length);
+    if(key==='regen'||key==='quick')root=liveWin;
+    if(key==='graph')check(root.querySelector('.scp-graph-stage').hidden,'empty graph retained canvas');
+    if(key==='activation')check(root.querySelector('.scp-activation-workspace').hidden,'empty activation workspace retained');
+    const actual=root?.querySelector('.scp-x-dialog,.scp-modal,.scp-lb-panel,.scp-char-panel')||root;
+    report.fullUI.menus[key]={label:entry.label,opened:!!actual?.getClientRects().length,errorCount:report.errors.length-previousErrors,...(actual?.getClientRects().length?auditView(actual):{})};
+    if(actual?.getClientRects().length)await snap('audit-menu-'+key);
+    if(root===liveWin)continue;
+    if(root?._scpClose){root._scpClose();await pause(210);}
+    else if(root){
+      const close=root.querySelector('[id$="-close"],[id$="-close-btn"],.scp-modal-close,.scp-hbtn-close');
+      if(close)close.click();else root.style.display='none';
+      await pause(150);
+      if(root.getClientRects().length)root.style.display='none';
+    }
+ }
+ report.fullUI.modelCalls=(await (await fetch('/counts')).json()).models-modelBefore;
+ report.fullUI.issues.push(...Object.entries(report.fullUI.menus).filter(([k,v])=>!v.opened||v.errorCount).map(([k,v])=>k+': '+JSON.stringify(v)));
+
+ check(Object.keys(report.fullUI.tabs).length===7&&Object.keys(report.fullUI.menus).length===14&&report.fullUI.issues.length===0,'UI sweep failed: '+JSON.stringify(report.fullUI.issues));
+ check(report.fullUI.modelCalls===1,'unexpected model calls in menu sweep');
  check(report.errors.length===0,'browser errors: '+report.errors.join(' | '));report.pass=true;
  }catch(e){report.pass=false;report.failure=e.stack||String(e)}
  await fetch('/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(report)});
@@ -366,5 +454,5 @@ async function screenshot(name){
  fs.mkdirSync(captureDir,{recursive:true});fs.writeFileSync(path.join(captureDir,name+'.png'),Buffer.from(result.data,'base64'));
 }
 const child=spawn(chrome,['--headless=new','--remote-debugging-port=0','--window-size='+ (process.env.SCP_TEST_VIEWPORT||'1200,900'),'--disable-gpu','--disable-extensions','--no-first-run','--disable-background-networking','--disable-default-apps','--no-default-browser-check','--user-data-dir='+profile,'http://127.0.0.1:'+port+'/'],{stdio:'ignore'});
-let timeout;const r=await Promise.race([result,new Promise(resolve=>timeout=setTimeout(()=>resolve({pass:false,failure:'browser report timeout',counts}),55000))]);clearTimeout(timeout);
+let timeout;const r=await Promise.race([result,new Promise(resolve=>timeout=setTimeout(()=>resolve({pass:false,failure:'browser report timeout',counts}),110000))]);clearTimeout(timeout);
 console.log(JSON.stringify(r,null,2));child.kill();server.close();setTimeout(()=>{try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100})}catch{}process.exit(r.pass?0:1)},500);

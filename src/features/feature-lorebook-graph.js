@@ -1,3 +1,5 @@
+import { t as auditLabel } from '../utils/sloth-i18n.js';
+import { localizedAction as auditAction, localizedModal as auditModal } from '../ui/ui-expansion.js';
 import { icon, decorateAction } from '../ui/ui-icons.js';
 import {
     GRAPH_DEFAULTS,
@@ -206,7 +208,7 @@ export async function openLorebookGraph({ focusId } = {}) {
         settingsTimer = setTimeout(flushSettings, 400);
     };
     const identity = getChatStorageIdentity();
-    const view = modal('scp-graph-modal', 'Lorebook Knowledge Graph', {
+    const view = auditModal('scp-graph-modal', 'Lorebook Knowledge Graph', {
             wide: true,
             isCurrent: () => identity === getChatStorageIdentity(),
             onClose: () => {
@@ -235,8 +237,8 @@ export async function openLorebookGraph({ focusId } = {}) {
     view.dialog.classList.add('scp-graph-dialog');
     const toolbar = el('div', null, 'scp-graph-toolbar'),
         search = input('', 'search');
-    search.placeholder = 'Find a world entry…';
-    search.setAttribute('aria-label', 'Search graph entries');
+    search.placeholder = auditLabel('Find a world entry…');
+    search.setAttribute('aria-label', auditLabel('Search graph entries'));
     const makeMenu = (label, name) => {
         const details = el('details', null, 'scp-graph-menu'),
             summary = el('summary'),
@@ -257,7 +259,7 @@ export async function openLorebookGraph({ focusId } = {}) {
     canvas.tabIndex = 0;
     canvas.setAttribute(
         'aria-label',
-        'Interactive lorebook graph. Drag to pan, pinch or scroll to zoom. Search to choose an entry.',
+        auditLabel('Interactive lorebook graph. Drag to pan, pinch or scroll to zoom. Search to choose an entry.'),
     );
     const stage = el('div', null, 'scp-graph-stage'),
         panel = el('div', null, 'scp-graph-panel'),
@@ -265,7 +267,7 @@ export async function openLorebookGraph({ focusId } = {}) {
     const minimap = el('canvas', null, 'scp-graph-minimap');
     minimap.width = 180;
     minimap.height = 110;
-    minimap.setAttribute('aria-label', 'Graph overview. Click to move the camera.');
+    minimap.setAttribute('aria-label', auditLabel('Graph overview. Click to move the camera.'));
     minimap.tabIndex = 0;
     const graphStats = el('div', null, 'scp-graph-stats');
     graphStats.setAttribute('role', 'status');
@@ -274,11 +276,11 @@ export async function openLorebookGraph({ focusId } = {}) {
     toolbar.prepend(search);
     const viewTools = el('div', null, 'scp-graph-view-tools');
     const fitButton = decorateAction(
-            action('Fit to view', () => fit()),
+            auditAction('Fit to view', () => fit()),
             'fit',
         ),
         fullscreen = decorateAction(
-            action('Fullscreen', () => {
+            auditAction('Fullscreen', () => {
                 const expanded = view.dialog.classList.toggle('scp-graph-fullscreen');
                 fullscreen.setAttribute('aria-pressed', String(expanded));
                 fullscreen.title = expanded ? 'Exit fullscreen' : 'Use the full screen';
@@ -287,7 +289,7 @@ export async function openLorebookGraph({ focusId } = {}) {
             'expand',
         );
     const detailsButton = decorateAction(
-        action('Entry details', () => {
+        auditAction('Entry details', () => {
             const hidden = workspace.classList.toggle('scp-graph-hide-panel');
             detailsButton.setAttribute('aria-pressed', String(!hidden));
             wake();
@@ -296,7 +298,7 @@ export async function openLorebookGraph({ focusId } = {}) {
     );
     detailsButton.setAttribute('aria-pressed', 'true');
     const returnButton = decorateAction(
-        action('Back to full graph', () => {
+        auditAction('Back to full graph', () => {
             focusOnly = false;
             localRoots.clear();
             filtered();
@@ -308,7 +310,7 @@ export async function openLorebookGraph({ focusId } = {}) {
     returnButton.hidden = true;
     const legend = el('details', null, 'scp-graph-legend');
     const legendTitle = el('summary');
-    legendTitle.append(icon('info'), el('span', 'Legend'));
+    legendTitle.append(icon('info'), el('span', auditLabel('Legend')));
     legend.append(legendTitle);
     const localDepth = select(
         [
@@ -326,8 +328,8 @@ export async function openLorebookGraph({ focusId } = {}) {
         progressText = el('span');
     progress.hidden = true;
     progress.append(icon('ai'), progressText, progressBar);
-    const selectedAI = action('AI Refine Selected', () => refine([...selected])),
-        allAI = action('AI Refine All', async () => {
+    const selectedAI = auditAction('AI Refine Selected', () => refine([...selected])),
+        allAI = auditAction('AI Refine All', async () => {
             if (
                 await showCustomDialog({
                     type: 'confirm',
@@ -458,7 +460,7 @@ export async function openLorebookGraph({ focusId } = {}) {
                 menu.summary.focus();
             }
         });
-    view.status.textContent = 'Building graph locally…';
+    view.status.textContent = auditLabel('Building graph locally…');
     const books = {};
     for (const name of getActiveLorebookNames()) {
         const data = await fetchWorldInfoBook(name);
@@ -602,12 +604,10 @@ export async function openLorebookGraph({ focusId } = {}) {
         localDepth.hidden = !focusOnly;
         minimap.hidden = options.minimap === false;
         fitButton.disabled = nodes.length === 0;
-        graphStats.textContent =
-            nodes.length +
-            ' entries · ' +
-            edges.length +
-            ' links' +
-            (focusOnly ? ' · local depth ' + options.localDepth : '');
+        stage.hidden = nodes.length === 0;
+        stage.parentElement.classList.toggle('scp-graph-empty', nodes.length === 0);
+        if (!nodes.length) physicsActive = false;
+        graphStats.textContent = auditLabel('{entries} entries / {links} links').replace('{entries}', nodes.length).replace('{links}', edges.length) + (focusOnly ? ' / ' + auditLabel('Local depth') + ' ' + options.localDepth : '');
         if (aiAnalysisVisible || running) syncAI();
         wake();
     };
@@ -615,7 +615,7 @@ export async function openLorebookGraph({ focusId } = {}) {
         const details = el('details', null, 'scp-graph-control-group'),
             summary = el('summary');
         details.open = open;
-        summary.append(icon(name), el('span', title));
+        summary.append(icon(name), el('span', auditLabel(title)));
         details.append(summary);
         settingsPanel.append(details);
         return details;
@@ -635,7 +635,7 @@ export async function openLorebookGraph({ focusId } = {}) {
         options.dragMode || 'all',
     );
     dragModeSelect.dataset.optionKey = 'dragMode';
-    dragModeSelect.setAttribute('aria-label', 'Drag physics scope');
+    dragModeSelect.setAttribute('aria-label', auditLabel('Drag physics scope'));
     dragModeSelect.addEventListener('change', () => {
         options.dragMode = dragModeSelect.value;
         dragActiveRootId = null;
@@ -649,11 +649,11 @@ export async function openLorebookGraph({ focusId } = {}) {
         }
         scheduleSettings();
     });
-    const dragModeField = field('Drag scope', dragModeSelect);
-    dragModeField.append(el('small', 'Which nodes react when you drag an entry.', 'scp-x-muted'));
+    const dragModeField = field(auditLabel('Drag scope'), dragModeSelect);
+    dragModeField.append(el('small', auditLabel('Which nodes react when you drag an entry.'), 'scp-x-muted'));
     dragSection.append(dragModeField);
     const preset = select([['Custom', 'Custom'], ...Object.keys(GRAPH_PRESETS)], 'Custom');
-    preset.setAttribute('aria-label', 'Layout preset');
+    preset.setAttribute('aria-label', auditLabel('Layout preset'));
     const syncControls = () => {
         for (const control of settingsPanel.querySelectorAll('[data-option-key]')) {
             const value = options[control.dataset.optionKey];
@@ -674,7 +674,7 @@ export async function openLorebookGraph({ focusId } = {}) {
     preset.addEventListener('change', () => {
         if (GRAPH_PRESETS[preset.value]) spread(GRAPH_PRESETS[preset.value]);
     });
-    forces.append(field('Layout preset', preset));
+    forces.append(field(auditLabel('Layout preset'), preset));
     for (const [key, label, min, max, step, help, parent] of [
         ['distance', 'Link distance', 35, 1800, 5, 'Preferred space between connected entries.', forces],
         ['repulsion', 'Repulsion', 0.1, 1000, 0.1, 'Push nodes and groups apart.', forces],
@@ -712,9 +712,9 @@ export async function openLorebookGraph({ focusId } = {}) {
         slider.value = options[key];
         slider.setAttribute('aria-label', label);
         slider.dataset.optionKey = key;
-        const group = field(label, slider),
+        const group = field(auditLabel(label), slider),
             value = el('output'),
-            hint = el('small', help, 'scp-x-muted');
+            hint = el('small', auditLabel(help), 'scp-x-muted');
         group.classList.add('scp-graph-slider');
         group.firstChild.append(value);
         group.append(hint);
@@ -810,8 +810,8 @@ export async function openLorebookGraph({ focusId } = {}) {
     bookMenu.content.append(
         bookSearch,
         bookCount,
-        action('Select all', () => setBooks(true)),
-        action('Deselect all', () => setBooks(false)),
+        auditAction('Select all', () => setBooks(true)),
+        auditAction('Deselect all', () => setBooks(false)),
         bookList,
     );
     for (const book of Object.keys(books)) {
@@ -842,7 +842,7 @@ export async function openLorebookGraph({ focusId } = {}) {
         control.querySelector('input').dataset.categoryFilter = group;
         filters.append(control);
     }
-    const reset = action('Reset settings', async () => {
+    const reset = auditAction('Reset settings', async () => {
         if (
             !(await showCustomDialog({
                 type: 'confirm',
@@ -943,7 +943,7 @@ export async function openLorebookGraph({ focusId } = {}) {
     legendContent.append(
         el(
             'small',
-            'Node size also reflects the number of links. Arrows indicate a directional relation. Suggestions are not proof of lorebook activation.',
+            auditLabel('Node size also reflects the number of links. Arrows indicate a directional relation. Suggestions are not proof of lorebook activation.'),
             'scp-x-muted',
         ),
     );
@@ -1066,7 +1066,7 @@ export async function openLorebookGraph({ focusId } = {}) {
         return undefined;
     };
     function wake() {
-        if (!frame && !closed) frame = requestAnimationFrame(draw);
+        if (!frame && !closed && !stage.hidden) frame = requestAnimationFrame(draw);
     }
     const pushArrowhead = (arr, x, y, angle, len, halfW) => {
         const cos = Math.cos(angle),
@@ -1598,7 +1598,7 @@ export async function openLorebookGraph({ focusId } = {}) {
             )
             .slice(0, 80);
         for (const node of matches) panel.append(action(node.name + ' · ' + node.book, () => focus(node)));
-        if (!matches.length) panel.append(el('p', 'No matching entries.'));
+        if (!matches.length) panel.append(el('p', auditLabel('No matching entries.')));
     });
     function renderPanel(node) {
         panel.replaceChildren();
@@ -1606,7 +1606,7 @@ export async function openLorebookGraph({ focusId } = {}) {
             panel.append(
                 el(
                     'p',
-                    'No active lorebook entries. Link a lorebook to this chat in SillyTavern, then reopen the graph.',
+                    auditLabel('No active lorebook entries. Link a lorebook to this chat in SillyTavern, then reopen the graph.'),
                     'scp-x-empty',
                 ),
             );
@@ -1616,7 +1616,7 @@ export async function openLorebookGraph({ focusId } = {}) {
             panel.append(
                 el(
                     'p',
-                    'Select a node, use search, or choose an entry below. Ctrl/Cmd-click selects several nodes.',
+                    auditLabel('Select a node, use search, or choose an entry below. Ctrl/Cmd-click selects several nodes.'),
                     'scp-x-muted',
                 ),
             );
@@ -1627,13 +1627,13 @@ export async function openLorebookGraph({ focusId } = {}) {
         panel.append(
             el('strong', node.name),
             el('small', node.book + ' · ' + node.category),
-            el('strong', 'Entry Content'),
+            el('strong', auditLabel('Entry Content')),
             el('pre', node.content || '(Empty entry)', 'scp-graph-entry-content'),
         );
         const classification = input(node.category);
         panel.append(
-            field('Category (custom names allowed)', classification),
-            action('Save category', () => {
+            field(auditLabel('Category (custom names allowed)'), classification),
+            auditAction('Save category', () => {
                 preferences.categories[node.id] = classification.value.trim() || 'Other';
                 node.category = preferences.categories[node.id];
                 indexGraph();
@@ -1641,7 +1641,7 @@ export async function openLorebookGraph({ focusId } = {}) {
                 filtered();
                 renderPanel(node);
             }),
-            action('Open in Lorebook Manager', async () => {
+            auditAction('Open in Lorebook Manager', async () => {
                 if (running) throw new Error('Stop the current analysis before opening the entry. Completed proposals are saved for review.');
                 const ui = await import('./feature-lorebook-ui.js');
                 const current = wiEntriesToArray(await fetchWorldInfoBook(node.book)).find(entry => String(entry.uid) === String(node.uid));
@@ -1661,7 +1661,7 @@ export async function openLorebookGraph({ focusId } = {}) {
                 fit();
                 renderPanel(node);
             }),
-            action('Create manual relation', () => editRelation(node)),
+            auditAction('Create manual relation', () => editRelation(node)),
         );
         for (const edge of graph.edges.filter((edge) => edge.source === node.id || edge.target === node.id)) {
             const other = nodeById.get(edge.source === node.id ? edge.target : edge.source),
@@ -1678,8 +1678,8 @@ export async function openLorebookGraph({ focusId } = {}) {
                         '%',
                 ),
                 el('small', (edge.reasons || [edge.reason]).filter(Boolean).join(' · ')),
-                action('Edit relation', () => editRelation(node, edge)),
-                action('Remove relation', () => {
+                auditAction('Edit relation', () => editRelation(node, edge)),
+                auditAction('Remove relation', () => {
                     preferences.manualEdges = preferences.manualEdges.filter(
                         (e) => graphEdgeId(e.source, e.target) !== edge.id,
                     );
@@ -1724,11 +1724,11 @@ export async function openLorebookGraph({ focusId } = {}) {
                 edge?.directed ? (edge.source === node.id ? 'out' : 'in') : 'both',
             );
         edit.body.append(
-            field('Target', target),
-            field('Relation type / label', label),
-            field('Description / evidence', description),
-            field('Direction', direction),
-            action('Save relation', () => {
+            field(auditLabel('Target'), target),
+            field(auditLabel('Relation type / label'), label),
+            field(auditLabel('Description / evidence'), description),
+            field(auditLabel('Direction'), direction),
+            auditAction('Save relation', () => {
                 if (!target.value || !label.value.trim())
                     throw new Error('Choose a target and relation label.');
                 const relation = {
@@ -2012,7 +2012,7 @@ export async function openLorebookGraph({ focusId } = {}) {
                     card.remove();
                     syncAI();
                 }),
-                action('Reject', () => {
+                auditAction('Reject', () => {
                     (preferences.analysisRejected ||= {})[proposal.rejectionKey || proposal.batch + '|' + proposal.id] = Date.now();
                     while (Object.keys(preferences.analysisRejected).length > 2048) delete preferences.analysisRejected[Object.keys(preferences.analysisRejected)[0]];
                     preferences.pending = preferences.pending.filter((p) => p !== proposal);
@@ -2030,19 +2030,15 @@ export async function openLorebookGraph({ focusId } = {}) {
     }
     view.body.inert = false;
     filtered({ relayoutAll: true });
-    physicsActive = true;
+    physicsActive = nodes.length > 0;
     simAlpha = 0.55;
     renderPanel();
-    if (!focusId) requestAnimationFrame(() => fit());
+    if (!focusId && nodes.length) requestAnimationFrame(() => fit());
     if (focusId) {
         const node = nodeById.get(focusId);
         if (node) focus(node);
     }
-    view.status.textContent =
-        graph.nodes.length +
-        ' entries · ' +
-        graph.edges.length +
-        ' inferred/manual relations · local analysis; no AI request made.';
+    view.status.textContent = auditLabel('{entries} entries / {links} inferred or manual relations / local analysis, no AI request').replace('{entries}',graph.nodes.length).replace('{links}',graph.edges.length);
     observer = new ResizeObserver(() => {
         stageSizeDirty = true;
         minimapDirty = true;
