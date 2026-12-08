@@ -442,6 +442,22 @@ Object.assign(ko, {
   "Current configuration": "현재 설정"
 });
 Object.assign(ko, {"Session data from another chat or an older format was found. Open Session files to copy or detach it explicitly.":"다른 채팅 또는 이전 형식의 세션 데이터가 발견되었습니다. 세션 파일에서 복사하거나 연결을 해제하세요."});
+Object.assign(ko, {
+  "Sloth the Manager": "슬로스 더 매니저",
+  "Tifo the House Elf": "집요정 티포",
+  "Ddini the Wicked AI": "사악한 AI 띠니",
+  "Sloth": "슬로스",
+  "Tifo": "티포",
+  "Ddini": "띠니",
+  "Built-in personalities": "기본 인격",
+  "My personalities": "내 인격",
+  "Custom personality (unsaved preset)": "사용자 정의 인격 (프리셋 미저장)",
+  "Edit the fields and save a copy as your own preset. Built-in presets stay unchanged.": "내용을 수정하여 내 인격으로 저장할 수 있습니다. 기본 인격은 변경되지 않습니다.",
+  "Edit and apply the current personality, or save it as a preset.": "현재 인격을 수정하여 적용하거나 프리셋으로 저장할 수 있습니다.",
+  "Discard unsaved personality changes and switch?": "저장하지 않은 인격 변경 사항을 취소하고 전환하시겠습니까?",
+  "Your actual user information is shared across Copilot personalities, independent of your RP persona.": "실제 사용자 정보는 RP 페르소나와 별개이며 모든 코파일럿 인격에서 유지됩니다.",
+  "Tool lookup ended without a final answer. Please narrow the request or provide the missing information.": "도구 조회가 종료되었으나 최종 답변을 받지 못했습니다. 요청 범위를 좁히거나 필요한 정보를 제공해 주세요."
+});
 const en = { "ST-Copilot": "Copilot (Sloth)", "Enable ST-Copilot": "Enable Copilot (Sloth)", "Find and delete leftover empty Copilot session files in user/files": "Scan for potentially unreferenced session files; never deletes automatically." };
 let locale = 'en';
 export function configureLocale(preference) {

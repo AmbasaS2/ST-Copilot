@@ -88,7 +88,7 @@ export function setupToolsSettingsUI() {
         const enabled = document.getElementById('scp-sp-tools-enabled');
         if (enabled) enabled.checked = !!s.toolsEnabled;
         const rounds = document.getElementById('scp-sp-tools-max-rounds');
-        if (rounds) rounds.value = s.toolsMaxRounds ?? 5;
+        if (rounds) rounds.value = s.toolsMaxRounds ?? 3;
         existing();
         return;
     }
@@ -104,14 +104,14 @@ export function setupToolsSettingsUI() {
     const setC = (id, val) => { const el = document.getElementById(id); if (el) el.checked = !!val; };
     const setV = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
     setC('scp-sp-tools-enabled', s.toolsEnabled);
-    setV('scp-sp-tools-max-rounds', s.toolsMaxRounds ?? 5);
+    setV('scp-sp-tools-max-rounds', s.toolsMaxRounds ?? 3);
 
     document.getElementById('scp-sp-tools-enabled')?.addEventListener('change', e => {
         getSettings().toolsEnabled = e.target.checked; saveSettings();
         const stEl = document.getElementById('scp-tools-enabled'); if (stEl) stEl.checked = e.target.checked;
     });
     document.getElementById('scp-sp-tools-max-rounds')?.addEventListener('input', e => {
-        getSettings().toolsMaxRounds = parseInt(e.target.value) || 5; saveSettings();
+        getSettings().toolsMaxRounds = parseInt(e.target.value) || 3; saveSettings();
     });
 
     listEl.replaceChildren();

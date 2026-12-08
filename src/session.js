@@ -173,7 +173,7 @@ export function getSettings() {
         memoryNotify: true,
         toolsEnabled: true,
         toolsThinking: false,
-        toolsMaxRounds: 5,
+        toolsMaxRounds: 3,
         toolsEnabled_search_chat: true,
         toolsEnabled_search_lorebook: true,
         toolsEnabled_get_lorebooks: true,

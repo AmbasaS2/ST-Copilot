@@ -57,21 +57,19 @@
 
         <div class="scp-sp-group" id="scp-sloth-persona-settings">
           <div class="scp-sp-group-title"><i class="fa-solid fa-user"></i> Copilot personality</div>
-          <p class="scp-sp-hint">Copilot talks to the real person using SillyTavern, not the roleplay persona. These preferences change its voice, not the editing or tool protocols.</p>
+          <label class="scp-sp-field"><span class="scp-sp-label">Personality presets</span><select class="scp-sp-select" data-scp-persona-presets></select></label>
+          <div class="scp-sp-hint" data-scp-persona-description></div>
           <label class="scp-sp-field"><span class="scp-sp-label">Copilot name</span><input type="text" class="scp-sp-input" data-scp-persona-field="name" maxlength="80"></label>
-          <label class="scp-sp-field"><span class="scp-sp-label">Name to call you</span><input type="text" class="scp-sp-input" data-scp-persona-field="humanName" maxlength="80" placeholder="Optional"></label>
-          <label class="scp-sp-field"><span class="scp-sp-label">Personality and speaking style</span><textarea class="scp-sp-textarea" data-scp-persona-field="personality" rows="4" maxlength="4000"></textarea></label>
-          <label class="scp-sp-field"><span class="scp-sp-label">About the real user (optional)</span><textarea class="scp-sp-textarea" data-scp-persona-field="humanInfo" rows="3" maxlength="4000" placeholder="Preferences, creative interests, and conversation style. Not your RP persona."></textarea></label>
+          <label class="scp-sp-field"><span class="scp-sp-label">Personality and speaking style</span><textarea class="scp-sp-textarea" data-scp-persona-field="personality" rows="5" maxlength="4000"></textarea></label>
           <div class="scp-sp-row" style="flex-wrap:wrap">
             <button type="button" class="scp-action-btn" data-scp-persona-action="apply">Apply personality</button>
+            <button type="button" class="scp-action-btn" data-scp-persona-action="save">Save personality preset</button>
+            <button type="button" class="scp-action-btn" data-scp-persona-action="delete">Delete preset</button>
             <button type="button" class="scp-action-btn" data-scp-persona-action="reset">Restore default personality</button>
           </div>
-          <label class="scp-sp-field"><span class="scp-sp-label">Personality presets</span><select class="scp-sp-select" data-scp-persona-presets></select></label>
-          <div class="scp-sp-row" style="flex-wrap:wrap">
-            <button type="button" class="scp-action-btn" data-scp-persona-action="save">Save personality preset</button>
-            <button type="button" class="scp-action-btn" data-scp-persona-action="load">Apply preset</button>
-            <button type="button" class="scp-action-btn" data-scp-persona-action="delete">Delete preset</button>
-          </div>
+          <p class="scp-sp-hint">Your actual user information is shared across Copilot personalities, independent of your RP persona.</p>
+          <label class="scp-sp-field"><span class="scp-sp-label">Name to call you</span><input type="text" class="scp-sp-input" data-scp-persona-field="humanName" maxlength="80" placeholder="Optional"></label>
+          <label class="scp-sp-field"><span class="scp-sp-label">About the real user (optional)</span><textarea class="scp-sp-textarea" data-scp-persona-field="humanInfo" rows="3" maxlength="4000" placeholder="Preferences, creative interests, and conversation style. Not your RP persona."></textarea></label>
           <div class="scp-sp-hint" data-scp-persona-status role="status"></div>
         </div>
 
@@ -667,7 +665,7 @@
           <label class="scp-sp-check"><input type="checkbox" id="scp-sp-tools-enabled"><span>Enable tool calls for Copilot</span></label>
           <div class="scp-sp-field" style="margin-top:8px">
             <label class="scp-sp-label">Max tool call rounds per generation</label>
-            <input type="number" class="scp-sp-input" id="scp-sp-tools-max-rounds" min="1" max="10" placeholder="5" style="width:64px">
+            <input type="number" class="scp-sp-input" id="scp-sp-tools-max-rounds" min="1" max="10" placeholder="3" style="width:64px">
           </div>
           <div class="scp-sp-field">
             <label class="scp-sp-label">Tools System Prompt <span class="scp-sp-hint">macros: &#123;&#123;tools_list&#125;&#125;, &#123;&#123;tool_call_format&#125;&#125;</span></label>

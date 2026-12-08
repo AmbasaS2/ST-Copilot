@@ -1,5 +1,7 @@
 import { lookupCacheKey } from './utils/sloth-runtime.js';
 import { buildPersonaContext } from './utils/sloth-persona.js';
+import { shouldFinalizeToolRound, normalizeToolRoundLimit } from './utils/sloth-runtime.js';
+import { t } from './utils/sloth-i18n.js';
 import { captureNativePromptRequest, bindNativePromptReply, readNativePromptBlocks, filterNativePromptHistory } from './features/feature-prompt-cards.js';
 import { buildContextPinsBlock, syncMessageContextPins } from './features/feature-context-pins.js';
 import { resolvePromptEditingInstructions } from './features/feature-prompt-defaults.js';
@@ -121,7 +123,7 @@ export async function buildSystemContent(settings, {
         ? expandReadOnlyPromptMacros(rawSystemPrompt, { settings, previewState })
         : rawSystemPrompt;
     add(managed(COPILOT_PROMPT_DEFINITIONS[0]), _ensureWrapped(resolvedSystemPrompt, 'system_prompt'));
-    add(dynamicBlock('context.copilot-persona', 'Copilot identity', 'Independent assistant personality and actual Human profile, not the roleplay persona.'), buildPersonaContext(getSettings().slothPersona));
+    add(dynamicBlock('context.copilot-persona', 'Copilot identity', 'Independent assistant personality and actual Human profile, not the roleplay persona.'), buildPersonaContext(settings.slothPersona, settings.slothPersonaPresets));
 
     const hostRows = getImportedPromptRows(settings);
     const selected = hostRows.filter(row => row.selected);
@@ -169,7 +171,7 @@ export async function buildSystemContent(settings, {
     }
     add(dynamicBlock('context.group', 'Group members', 'Lists the characters in the active group chat.'), groupBlock);
     if(session?.branchedFrom)add(dynamicBlock('context.branch','Conversation branch','Identifies read-only copied conversation history.'),`\n<branch_context>\nThis conversation was branched from ${JSON.stringify(session.branchedFrom.name)}. Copied messages and proposals are historical. SillyTavern world state was not copied or rolled back. Previously applied world edits remain applied; copied proposals are not pending actions and must never be replayed automatically. Inspect current objects before proposing fresh changes.\n</branch_context>`);
-    if (getEnabledTools().some(tool => tool.name === 'get_extension_settings')) {
+    if (getEnabledTools(settings).some(tool => tool.name === 'get_extension_settings')) {
         const inventory = await buildInstalledExtensionsContext();
         checkCurrent();
         add(dynamicBlock('context.extensions', 'Installed extensions', 'Enabled SillyTavern extensions available for local documentation and settings inspection.', settingsLink('scp-sp-tools-enabled', 'tools')), inventory);
@@ -1460,7 +1462,7 @@ export function trimTrailingAfterToolCalls(text) {
 }
 
 export async function runToolRounds({ session, settings, result, msgEl, contentEl, excludeMsgId = null, getReasoningMs = null, isCurrent, onController, operationController = null, onProgress = null, onReadmeContext = null }) {
-    const maxRounds = settings.toolsMaxRounds ?? 5;
+    const maxRounds = normalizeToolRoundLimit(settings.toolsMaxRounds);
     const excludedIndex = excludeMsgId == null ? -1 : session.messages.findIndex(message => message.id === excludeMsgId);
     const requestMessages = excludedIndex < 0 ? session.messages : session.messages.slice(0, excludedIndex);
     const userRequest = requestMessages.findLast(message => message.role === 'user' && !message._tcTemp)?.content;
@@ -1483,7 +1485,7 @@ export async function runToolRounds({ session, settings, result, msgEl, contentE
     let roundText = result.text || '';
     let roundReasoning = result.reasoning;
     const extraHistory = [];
-    const completedLookups = new Set();
+    const attemptedLookups = new Set();
 
     let accumulatedText = roundText;
     let accumulatedReasoning = roundReasoning || null;
@@ -1547,6 +1549,7 @@ export async function runToolRounds({ session, settings, result, msgEl, contentE
         }
 
         const roundEntries = [];
+        let novelCalls = 0;
         for (const [index, tc] of tcs.entries()) {
             if (isCurrent && !isCurrent()) return null;
             const isReadme = tc.name === GITHUB_README_TOOL;
@@ -1561,15 +1564,17 @@ export async function runToolRounds({ session, settings, result, msgEl, contentE
                 continue;
             }
             if (readmeLimitReached) reportedReadmeLimit = true;
-            if (isReadme) readmeLookups++;
             roundEntries.push(entry);
             const lookupKey = lookupCacheKey(tc.name, tc.input);
-            if (lookupKey && completedLookups.has(lookupKey)) {
-                entry.result = { warning: 'Identical lookup already completed in this response. Use its earlier result.' };
+            if (lookupKey && attemptedLookups.has(lookupKey)) {
+                entry.result = { warning: 'Identical lookup already attempted in this response. Use its earlier result or report the limitation.' };
                 entry.status = 'warning';
                 continue;
             }
 
+            if (lookupKey) attemptedLookups.add(lookupKey);
+            if (isReadme && !readmeLimitReached) readmeLookups++;
+            if (!readmeLimitReached && settings.toolsEnabled && definition && settings[definition.settingKey] !== false) novelCalls++;
             if (tc.name === 'ask_user') _updateLiveUI();
             else scheduleStreamRender(() => _updateLiveUI(), operationController);
 
@@ -1611,12 +1616,11 @@ export async function runToolRounds({ session, settings, result, msgEl, contentE
                         if (isCurrent && !isCurrent()) return null;
                         entry.result = answer;
                         entry.status = 'done';
-                        completedLookups.clear();
+                        attemptedLookups.clear();
                     }
                 } else {
                     entry.result = res;
                     entry.status = 'done';
-                    if (lookupKey && res != null && !res.error && !res.warning) completedLookups.add(lookupKey);
                 }
             } catch (e) {
                 if (isCurrent && !isCurrent()) return null;
@@ -1644,7 +1648,7 @@ export async function runToolRounds({ session, settings, result, msgEl, contentE
         // A single immediate refresh at the batch boundary, not twice per tool.
         cancelStreamRender(operationController);
         _updateLiveUI();
-        if (!roundEntries.length) break;
+        const finalizeOnly = shouldFinalizeToolRound(round, maxRounds, novelCalls);
         extraHistory.push({ role: 'assistant', content: stripMemoryBlock(roundText), readmeContext: combined.readmeContext });
         const toolResultsText = roundEntries.map(e => {
             const serialized = [GITHUB_README_TOOL, 'get_extension_settings'].includes(e.name)
@@ -1658,7 +1662,7 @@ export async function runToolRounds({ session, settings, result, msgEl, contentE
         const readmeReferences = roundEntries.filter(entry => entry.name === GITHUB_README_TOOL && entry.result?.source_url);
         extraHistory.push({
             role: 'user',
-            content: `<tool_results>\n${toolResultsText}\n</tool_results>${readmeReminder}\n\nCONTINUE your response using these results. Write exactly where you left off.`,
+            content: `<tool_results>\n${toolResultsText}\n</tool_results>${readmeReminder}\n\n${finalizeOnly ? 'Finish the answer or supported edit proposal now using the results already obtained. Tool lookup is finished for this turn; do not emit another tool_call block. If evidence is missing, state what is missing or ask the Human in plain text. Never invent edit anchors or results.' : 'Continue using these results. If enough evidence is available, answer or provide the requested edit proposal now. Only request genuinely necessary new information, never repeat the same lookup.'}`,
             readmeContext: readmeReferences.length > 0,
         });
 
@@ -1678,7 +1682,7 @@ export async function runToolRounds({ session, settings, result, msgEl, contentE
         let roundMs = null;
         let roundController = null;
         try {
-            nextResult = await callGenerate(tempSession, settings, null, (t, r, ms) => {
+            nextResult = await callGenerate(tempSession, finalizeOnly ? { ...settings, toolsEnabled: false } : settings, null, (t, r, ms) => {
                 if (ms != null) roundMs = ms;
                 onProgress?.(accumulatedText + (t ? '\n\n' + t : ''), accumulatedReasoning ? accumulatedReasoning + (r ? '\n\n' + r : '') : r);
                 scheduleStreamRender(() => _updateLiveUI(t, r, ms, cursor), operationController);
@@ -1720,6 +1724,18 @@ export async function runToolRounds({ session, settings, result, msgEl, contentE
             text: accumulatedText, reasoning: accumulatedReasoning, reasoningMs: accumulatedMs,
             readmeContext: combined.readmeContext || nextResult.readmeContext || undefined,
         };
+        if (finalizeOnly) {
+            // A model can ignore the last-round instruction; never execute or request another round.
+            const rejected = parseToolCallsFromText(roundText);
+            for (const tc of rejected) state.activeToolCalls.push({ ...toolEntry(tc), status:'warning', result:{ warning:'Tool lookup finished for this response.' } });
+            const visibleFinal = roundText.replace(/```tool_call[\s\S]*?```/gi,'').trim();
+            if (rejected.length && !visibleFinal) {
+                accumulatedText += '\n\n' + t('Tool lookup ended without a final answer. Please narrow the request or provide the missing information.');
+                combined = { ...combined, text:accumulatedText };
+                onProgress?.(accumulatedText, accumulatedReasoning);
+            }
+            break;
+        }
     }
 
     return combined;
@@ -1912,7 +1928,7 @@ export async function runGenerate(session, userText, addUserMsg = true, processe
             toastr.warning('Generation failed: AI returned an empty response.', EXT_DISPLAY, { timeOut: 10000 });
         }
 
-        if (result !== null && settings.toolsEnabled && getEnabledTools().length > 0) {
+        if (result !== null && settings.toolsEnabled && getEnabledTools(settings).length > 0) {
             result = await runToolRounds({
                 session, settings, result, msgEl: streamMsgEl, contentEl: streamContentEl,
                 excludeMsgId: streamMsgId, getReasoningMs: () => lastReasoningMs, isCurrent, operationController, onReadmeContext: markReadmeContext,

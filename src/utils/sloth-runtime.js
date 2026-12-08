@@ -21,7 +21,7 @@ export function normalizeLanguage(preference, hostLanguage) {
     return String(preference === 'auto' || !preference ? hostLanguage || 'en' : preference).toLowerCase().startsWith('ko') ? 'ko' : 'en';
 }
 
-const READ_ONLY_LOOKUPS = new Set(['search_chat','search_lorebook_entry','get_lorebooks','get_char_info','get_chat_stats','get_recent_messages']);
+const READ_ONLY_LOOKUPS = new Set(['search_chat','search_lorebook_entry','get_lorebooks','get_char_info','get_chat_stats','get_recent_messages','get_extension_settings','get_extension_readme']);
 function ordered(value) {
     if (Array.isArray(value)) return value.map(ordered);
     if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(key => [key,ordered(value[key])]));
@@ -56,4 +56,13 @@ export function displayContextDepth(depth, messageCount) {
     const max = Math.max(1, Number(messageCount) || 0);
     const requested = Number.parseInt(depth ?? 15,10);
     return Math.min(max,Math.max(0,Number.isFinite(requested) ? requested : 15));
+}
+
+// Bound provider round-trips independently from the number of batched lookups.
+export function normalizeToolRoundLimit(value) {
+    const n=Number(value);
+    return Number.isFinite(n)&&n>=1 ? Math.max(1,Math.min(10,Math.trunc(n))) : 3;
+}
+export function shouldFinalizeToolRound(round,maxRounds,novelCalls) {
+    return round+1>=normalizeToolRoundLimit(maxRounds)||novelCalls===0;
 }
