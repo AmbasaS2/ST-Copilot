@@ -1,4 +1,10 @@
 import { actionAppearance, decorateAction, icon } from './ui-icons.js';
+export function setCopilotMenuOpen(open) {
+    const menu = document.getElementById('scp-menu-panel'), trigger = document.getElementById('scp-menu-trigger');
+    menu?.classList.toggle('open', !!open);
+    trigger?.classList.toggle('active', !!open);
+    trigger?.setAttribute('aria-expanded', String(!!open));
+}
 export function el(tag, text, className = '') {
     const node = document.createElement(tag);
     if (text !== undefined && text !== null) node.textContent = String(text);

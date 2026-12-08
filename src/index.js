@@ -6,13 +6,14 @@ import { setupOnboarding } from './features/feature-onboarding.js';
 import { EXT_NAME, EXT_DISPLAY, CHANGELOG, I, WIN_ID, ICON_ID, MODAL_ID, ICON_STORAGE_KEY } from './constants.js';
 import { state } from './state.js';
 import { setupExpansion } from './features/feature-expansion.js';
+import { setCopilotMenuOpen } from './ui/ui-expansion.js';
 import { sortSessions, sessionTagBadges, openSessionOrganizer } from './features/feature-session-organizer.js';
 import { getSettings, saveSettings, ensureCopilotData, isActiveSessionReady, isBucketForCurrentChat, getChatStorageIdentity, getChatBucket, setActiveSession, confirmDeleteCurrentSession, getCurrentSession, exportCurrentSession, importSession, showSessionDialog } from './session.js';
 import { _dbgSetupGlobalErrorHandlers, _dbgAdd, dbgDownload, _dbgSnapshotSettings } from './utils/util-debug.js';
 import { showCustomDialog, escHtml, autoResize, copyText } from './utils/util-dom.js';
 import { setupExternalWIChangeListener } from './features/feature-lorebook-engine.js';
 
-import { restoreWindowState, applyCustomTheme, applyWindowBackground, hideWindow, showWindow, minimize, toggleVisibility, makeDraggable, makeResizable, makeIconDraggable, updateIconVisibility, toggleGhostMode, setupGhostHotkey, setupHotkey, bringWindowToFront } from './ui/ui-window.js';
+import { restoreWindowState, getWindowMode, applyCustomTheme, applyWindowBackground, hideWindow, showWindow, minimize, toggleVisibility, makeDraggable, makeResizable, makeIconDraggable, updateIconVisibility, toggleGhostMode, setupGhostHotkey, setupHotkey, bringWindowToFront } from './ui/ui-window.js';
 import { setupSettingsPanelListeners, setupSettingsHandlers, updateSettingsUI, updateProfilesList, updateSPConnProfileList, _takeProfileSnapshot, openSettingsPanel, syncOverlayUI } from './ui/ui-settings.js';
 import { setupLorebookManagerListeners, openLorebookManager } from './features/feature-lorebook-ui.js';
 import { setupCharacterManagerListeners, openCharacterManager } from './features/feature-character-manager-ui.js';
@@ -238,8 +239,7 @@ function attachWindowListeners() {
         }
         const menuDd = document.getElementById('scp-menu-dropdown');
         if (menuDd && !menuDd.contains(e.target)) {
-            document.getElementById('scp-menu-panel')?.classList.remove('open');
-            document.getElementById('scp-menu-trigger')?.classList.remove('active');
+            setCopilotMenuOpen(false);
         }
         if (!e.target.closest('.scp-lb-proposal-world-dd')) {
             document.querySelectorAll('.scp-lb-proposal-world-panel.open').forEach(p => {
@@ -328,27 +328,22 @@ function attachWindowListeners() {
         const panel = document.getElementById('scp-menu-panel');
         const trigger = document.getElementById('scp-menu-trigger');
         const isOpen = panel.classList.contains('open');
-        panel.classList.toggle('open', !isOpen);
-        trigger.classList.toggle('active', !isOpen);
+        setCopilotMenuOpen(!isOpen);
     });
     document.getElementById('scp-menu-lb-item')?.addEventListener('click', () => {
-        document.getElementById('scp-menu-panel')?.classList.remove('open');
-        document.getElementById('scp-menu-trigger')?.classList.remove('active');
+        setCopilotMenuOpen(false);
         openLorebookManager();
     });
     document.getElementById('scp-menu-char-item')?.addEventListener('click', () => {
-        document.getElementById('scp-menu-panel')?.classList.remove('open');
-        document.getElementById('scp-menu-trigger')?.classList.remove('active');
+        setCopilotMenuOpen(false);
         openCharacterManager();
     });
     document.getElementById('scp-menu-prompt-item')?.addEventListener('click', () => {
-        document.getElementById('scp-menu-panel')?.classList.remove('open');
-        document.getElementById('scp-menu-trigger')?.classList.remove('active');
+        setCopilotMenuOpen(false);
         import('./ui/ui-prompt-manager.js').then(m => m.openPromptManager());
     });
     document.getElementById('scp-menu-journal-item')?.addEventListener('click', () => {
-        document.getElementById('scp-menu-panel')?.classList.remove('open');
-        document.getElementById('scp-menu-trigger')?.classList.remove('active');
+        setCopilotMenuOpen(false);
         import('./features/feature-journal-history.js').then(m=>m.openJournalHistory());
     });
 
@@ -593,7 +588,7 @@ async function init() {
     const s = getSettings();
     const windowEl = document.getElementById(WIN_ID);
 
-    if (s.windowVisible && !s.minimized && windowEl) {
+    if (s.enabled && getWindowMode() === 'open' && windowEl) {
         windowEl.style.display = 'flex';
         state.copilotActive = true;
     } else if (windowEl) {

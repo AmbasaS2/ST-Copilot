@@ -1,9 +1,12 @@
 import { getSettings, saveSettings } from '../session.js';
+import { createWindowModeStore } from '../utils/sloth-runtime.js';
 import { state } from '../state.js';
 import { THEME_CSS_MAP, THEME_PRESETS, ICON_STORAGE_KEY, WIN_ID, EXT_DISPLAY } from '../constants.js';
 import { scrollToBottom, saveScrollPosition, restoreScrollPosition } from './ui-chat.js';
 
 const WIN_POS_STORAGE_KEY = 'scp-win-pos';
+const windowMode = createWindowModeStore();
+export const getWindowMode = windowMode.get;
 const foregroundWindows = new Set();
 
 export function bringWindowToFront(target) {
@@ -601,7 +604,7 @@ export function updateIconVisibility(iconEl) {
         return;
     }
 
-    if (s.minimized || s.floatingIconPersistent) {
+    if (getWindowMode() === 'minimized' || s.floatingIconPersistent) {
         iconEl.style.setProperty('display', 'flex', 'important');
     } else {
         iconEl.style.setProperty('display', 'none', 'important');
@@ -679,22 +682,18 @@ export function minimize() {
     const windowEl = document.getElementById(WIN_ID);
     const iconEl = document.getElementById('scp-dock-icon');
     setGhostMode(false);
-    const s = getSettings();
-    s.minimized = true;
+    windowMode.set('minimized');
     if(windowEl) windowEl.style.display = 'none';
     state.copilotActive = false;
-    saveSettings();
     updateIconVisibility(iconEl);
 }
 
 export function restoreFromMinimize() {
     const windowEl = document.getElementById(WIN_ID);
     const iconEl = document.getElementById('scp-dock-icon');
-    const s = getSettings();
-    s.minimized = false;
+    windowMode.set('open');
     if(windowEl) windowEl.style.display = 'flex';
     state.copilotActive = true;
-    saveSettings();
     updateIconVisibility(iconEl);
     restoreScrollPosition();
     bringWindowToFront(windowEl);
@@ -706,12 +705,9 @@ export function hideWindow() {
     const windowEl = document.getElementById(WIN_ID);
     const iconEl = document.getElementById('scp-dock-icon');
     setGhostMode(false);
-    const s = getSettings();
-    s.windowVisible = false;
-    s.minimized = false;
+    windowMode.set('closed');
     if(windowEl) windowEl.style.display = 'none';
     state.copilotActive = false;
-    saveSettings();
     updateIconVisibility(iconEl);
 }
 
@@ -720,11 +716,9 @@ export function showWindow() {
     const iconEl = document.getElementById('scp-dock-icon');
     const s = getSettings();
     if (!s.enabled) { toastr.warning('ST-Copilot is disabled.', EXT_DISPLAY); return; }
-    s.windowVisible = true;
-    s.minimized = false;
+    windowMode.set('open');
     if(windowEl) windowEl.style.display = 'flex';
     state.copilotActive = true;
-    saveSettings();
     updateIconVisibility(iconEl);
     restoreScrollPosition();
     bringWindowToFront(windowEl);
@@ -733,7 +727,7 @@ export function showWindow() {
 
 export function toggleVisibility() {
     const s = getSettings();
-    if (!s.windowVisible || s.minimized) { showWindow(); return; }
+    if (getWindowMode() !== 'open') { showWindow(); return; }
     if (s.floatingIconPersistent) { hideWindow(); } else { minimize(); }
 }
 
@@ -758,9 +752,11 @@ export async function _uploadBgToST(file) {
     throw new Error('Background upload failed');
 }
 
+const boundBackgroundButtons = new WeakSet();
 export function _setupBgUpload(btnId, inputId, onUploadSuccess) {
     const btn = document.getElementById(btnId);
-    if (!btn) return;
+    if (!btn || boundBackgroundButtons.has(btn)) return;
+    boundBackgroundButtons.add(btn);
     btn.addEventListener('click', () => {
         const inp = document.createElement('input');
         inp.type = 'file';

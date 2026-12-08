@@ -51,3 +51,34 @@ test('independent persona distinguishes Human from roleplay and preserves litera
     assert.match(prompt, /\{\{user\}\} literal/);
     assert.equal(prompt.match(/<\/copilot_identity>/g).length, 1);
 });
+
+
+test('window mode reads and repeated actions do not write host settings', async () => {
+    const { createWindowModeStore } = await import('../src/utils/sloth-runtime.js');
+    const values = new Map(); let writes = 0;
+    const storage = () => ({getItem: key => values.get(key), setItem:(key,value) => { writes++; values.set(key,value); }});
+    const mode = createWindowModeStore(storage);
+    assert.equal(mode.get(),'closed'); assert.equal(writes,0);
+    assert.equal(mode.set('closed'),false); assert.equal(writes,0);
+    mode.set('open'); mode.set('open'); mode.set('minimized'); mode.set('closed');
+    assert.equal(writes,3);
+    assert.equal(createWindowModeStore(storage).get(),'closed');
+    const unavailable = createWindowModeStore(() => { throw Error('blocked'); });
+    assert.equal(unavailable.get(),'closed'); unavailable.set('open'); assert.equal(unavailable.get(),'open');
+});
+test('context depth display never grows the configured value as RP messages accumulate', async () => {
+    const { displayContextDepth } = await import('../src/utils/sloth-runtime.js');
+    assert.deepEqual([0,1,5,14,15,16,100,500].map(n=>displayContextDepth(15,n)),[1,1,5,14,15,15,15,15]);
+    assert.equal(displayContextDepth(0,100),0);
+});
+test('default prompt preview does not add prompt copies to host settings', async () => {
+    const { defaultPromptRevision, markDefaultPromptSeen } = await import('../src/features/feature-default-prompt-versions.js');
+    const settings = {lastSeenVersion:'older'};
+    const original = JSON.stringify(settings);
+    const revision = defaultPromptRevision(settings,'reset-prompt','New built-in default');
+    assert.equal(revision.revision.seen,false); assert.equal(revision.changed,false);
+    assert.equal(JSON.stringify(settings),original);
+    markDefaultPromptSeen(settings,'reset-prompt');
+    assert.equal(defaultPromptRevision(settings,'reset-prompt','New built-in default').revision.seen,true);
+    assert.equal(JSON.stringify(settings),original);
+});

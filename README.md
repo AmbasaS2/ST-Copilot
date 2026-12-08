@@ -15,9 +15,11 @@
 - 설정의 코파일럿 인격에서 이름, 사용자 호칭, 성격과 말투, 실제 사용자 정보를 지정하고 프리셋을 저장할 수 있습니다. 역할극 페르소나와는 별개입니다.
 - 단순 조회는 세션을 생성하지 않습니다. 메시지 전송이나 명시적인 세션 생성 및 편집 시에만 필요한 데이터를 만듭니다.
 
+- 창 열기, 닫기, 최소화는 브라우저에만 기억합니다. 컨텍스트 범위는 사용자가 변경할 때만 저장합니다. 기본 테마와 기본 프롬프트 전문은 자동 저장하지 않습니다.
+
 ### 데이터 저장 및 복구
 
-대화는 기존 실리태번 사용자 파일에 보관됩니다. 메모리, 만료 정보, 통계, 컨텍스트 핀, 세션 태그, 즐겨찾기 및 구버전 세션 데이터는 `user/files/copilot-sloth-data-v1.json`에 분리됩니다. 실제 변경 사항이 있는 경우에만 저장하며, 기존 설정 데이터는 서버 저장 결과를 읽어 검증한 뒤 제거합니다. 저장 실패 또는 충돌이 발생하면 설정의 저장소 상태에서 재시도하거나 복구 데이터를 내보낼 수 있습니다. 다른 기기의 변경 사항이 감지되면 자동으로 덮어쓰지 않습니다. 교체 전 백업을 권장하며, 두 기기에서 동시에 편집하는 경우 서버의 파일 API에는 원자적 동시 저장 보장이 없으므로 주의하세요.
+대화는 기존 실리태번 사용자 파일에 보관됩니다. 메모리, 만료 정보, 통계, 컨텍스트 핀, 세션 태그, 즐겨찾기 및 구버전 세션 데이터는 `user/files/copilot-sloth-data-v1.json`에 분리됩니다. 실제 변경 사항이 있는 경우에만 저장하며, 기존 설정 데이터는 서버 저장 결과를 읽어 검증한 뒤 제거합니다. 저장 실패 또는 충돌이 발생하면 설정의 저장소 상태에서 재시도하거나 복구 데이터를 내보낼 수 있습니다. 다른 기기의 변경 사항이 감지되면 자동으로 덮어쓰지 않습니다. 이전 형식이나 부모 채팅의 파일은 자동 복사하지 않으며, 세션 파일 메뉴에서 복사하거나 연결을 해제할 수 있습니다. 교체 전 백업을 권장하며, 두 기기에서 동시에 편집하는 경우 서버의 파일 API에는 원자적 동시 저장 보장이 없으므로 주의하세요.
 
 **설치:** 이 저장소의 URL을 사용하세요. 원본과 설정 키, 세션 데이터 및 UI ID를 공유하므로 두 버전을 동시에 설치하지 마세요. 교체 전 데이터 백업을 권장합니다.
 
@@ -27,7 +29,7 @@
 
 A lightweight fork of [ST-Copilot](https://github.com/Supker/ST-Copilot), with SillyTavern theme synchronization, Korean/English UI, demand-driven session loading, optional roleplay pins and detailed token estimates, batched tool requests, and duplicate local lookup suppression. Language changes apply after a reload. Original custom themes remain available when synchronization is disabled.
 
-The personality editor separates the actual Human's name and preferences from roleplay persona data. Reading or opening a view does not implicitly create a session. Auxiliary data (memories, expiration counters, statistics, pins, tags, favorites and legacy session data) lives in `user/files/copilot-sloth-data-v1.json`. Legacy settings are removed only after verified server read-back; failed or conflicting writes can be retried or exported in Settings. Simultaneous cross-device edits are not atomically protected by the host file API.
+The personality editor separates the actual Human's name and preferences from roleplay persona data. Reading or opening a view does not implicitly create a session. Auxiliary data (memories, expiration counters, statistics, pins, tags, favorites and legacy session data) lives in `user/files/copilot-sloth-data-v1.json`. Legacy settings are removed only after verified server read-back; failed or conflicting writes can be retried or exported in Settings. Simultaneous cross-device edits are not atomically protected by the host file API. Window visibility is device-local; context depth changes only by user action. Built-in theme and prompt text are not automatically copied to host settings. Old or inherited session links require an explicit copy or detach.
 
 Do not install both versions simultaneously: settings, session storage and UI identifiers are shared. Back up existing data before replacing the original. Existing session files are never automatically deleted. Some advanced dynamic UI strings still fall back to English; prompts and user data remain untouched.
 

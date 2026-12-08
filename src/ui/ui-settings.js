@@ -27,10 +27,8 @@ function setupDefaultPromptPreviews() {
         ['reset-context-ack','Context acknowledgement',DEFAULT_CONTEXT_ACKNOWLEDGEMENT],
     ];
     const settings = getSettings();
-    let changed = false;
     for (const [suffix, title, text] of prompts) {
         const result = defaultPromptRevision(settings, suffix, text);
-        changed ||= result.changed;
         const { revision } = result;
         for (const prefix of ['scp-', 'scp-sp-']) {
             const reset = document.getElementById(prefix + suffix);
@@ -45,7 +43,6 @@ function setupDefaultPromptPreviews() {
                 if (headings[1]) headings[1].textContent = 'Current default';
                 view.body.append(diff, action('Copy default', () => copyText(text)));
                 markDefaultPromptSeen(settings, suffix);
-                saveSettings();
                 document.querySelectorAll('[data-default-prompt]').forEach(button => {
                     if (button.dataset.defaultPrompt !== suffix) return;
                     button.querySelector('.scp-default-update')?.remove();
@@ -64,7 +61,6 @@ function setupDefaultPromptPreviews() {
             reset.before(preview);
         }
     }
-    if (changed) saveSettings();
 }
 
 // ─── Settings Registry ────────────────────────────────────────────────────────
@@ -366,7 +362,7 @@ export function updateBindingSection() {
 export function autoLoadBoundProfile() {
     const s = getSettings(); const { charId, chatId } = getBindingKey();
     const name = s.profileBindings[`chat_${charId}_${chatId}`] || s.profileBindings[`char_${charId}`];
-    if (name && s.profiles[name]) { loadProfile(name); const sel = document.getElementById('scp-profile-select'); if (sel) sel.value = name; }
+    if (name && s.profiles[name]) { if (s.activeProfile === name && !isConfigProfileDirty()) return; loadProfile(name); const sel = document.getElementById('scp-profile-select'); if (sel) sel.value = name; }
     else if (name && !s.profiles[name]) _dbgAdd('PROFILE_LOAD_BINDING_MISSING', { name });
 }
 
@@ -443,10 +439,6 @@ export function buildThemeEditor(containerOverride) {
     const container = containerOverride || document.getElementById('scp-theme-section'); if (!container) return;
     container.innerHTML = '';
     const s = getSettings();
-    if (!s.savedThemes || !Object.keys(s.savedThemes).length) {
-        s.savedThemes = { 'Default': { ...THEME_PRESETS.default } }; s.activeThemeProfile = 'Default';
-        s.customTheme = { ...s.savedThemes['Default'] }; saveSettings();
-    }
     const profileRow = document.createElement('div'); profileRow.className = 'scp-profile-bar'; profileRow.style.marginBottom = '12px';
     profileRow.innerHTML = `
         <select id="scp-theme-profile-select"></select>
@@ -919,7 +911,7 @@ export async function openSettingsPanel(tab = 'global') {
     await import('../index.js').then(m => m.ensureCopilotChat()).catch(() => {});
     const overlay = document.getElementById('scp-settings-overlay'); if (!overlay) return;
     import('./ui-window.js').then(m => m.applyCustomTheme(getSettings().customTheme || THEME_PRESETS.default));
-    syncSPFromSettings(); buildThemeEditor(document.getElementById('scp-sp-theme-section')); _updateDirtyDots();
+    syncSPFromSettings(); _updateDirtyDots();
     import('./ui-widgets.js').then(mod => {
         mod.buildSoundSettingsUI(document.getElementById('scp-sp-sound-settings'));
         buildQPSettingsUI(document.getElementById('scp-sp-qp-container'));
