@@ -343,8 +343,8 @@ export function makeIconDraggable(iconTarget) {
         const viewportWidth = window.innerWidth;
         const viewportHeight = window.innerHeight;
 
-        tx = Math.max(0, Math.min(viewportWidth - 46, rawX));
-        ty = Math.max(0, Math.min(viewportHeight - 46, rawY));
+        tx = Math.max(0, Math.min(viewportWidth - (iconTarget.offsetWidth || 30), rawX));
+        ty = Math.max(0, Math.min(viewportHeight - (iconTarget.offsetHeight || 30), rawY));
 
         const moveDist = Math.sqrt((tx - startX) * (tx - startX) + (ty - startY) * (ty - startY));
         const dragThreshold = e.pointerType === 'touch' ? 10 : 6;
@@ -403,6 +403,7 @@ export function saveWindowState(windowEl) {
 export function applyCustomTheme(theme) {
     if (!theme) return;
     document.body?.classList?.toggle('scp-perf-mode', !!getSettings().performanceMode);
+    document.body?.classList?.toggle('scp-sloth-theme', getSettings().slothThemeSync !== false);
 
     // Lazy get elements just to be safe
     const windowEl = document.getElementById(WIN_ID);
@@ -550,7 +551,7 @@ export function restoreWindowState(windowEl, iconEl) {
         let posValid = false;
         const vw = window.innerWidth;
         const vh = window.innerHeight;
-        const iconSize = 46;
+        const iconSize = iconEl.offsetWidth || (getSettings().slothThemeSync !== false ? 30 : 46);
 
         if (savedIconPos) {
             try {

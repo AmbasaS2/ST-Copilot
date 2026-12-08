@@ -1,4 +1,5 @@
 import { icon } from './ui/ui-icons.js';
+import { configureLocale, localizeTemplate, setupSlothSettings, t } from './utils/sloth-i18n.js';
 import { setupOnboarding } from './features/feature-onboarding.js';
 import { EXT_NAME, EXT_DISPLAY, CHANGELOG, I, WIN_ID, ICON_ID, MODAL_ID, ICON_STORAGE_KEY } from './constants.js';
 import { state } from './state.js';
@@ -53,6 +54,7 @@ async function injectUI() {
         if (html) {
             const wrapper = document.createElement('div');
             wrapper.innerHTML = parseTemplate(html);
+            localizeTemplate(wrapper);
             while (wrapper.firstChild) document.body.appendChild(wrapper.firstChild);
         } else {
             console.error(`[${EXT_DISPLAY}] Couldn't load HTML: ${templateName}.html`);
@@ -73,13 +75,13 @@ export function refreshSessionDropdown() {
     const listEl = document.getElementById('scp-sess-list');
     if (!nameEl || !listEl) return;
     const activeSess = bucket.sessions.find(s => s.id === bucket.activeSessionId);
-    nameEl.textContent = activeSess?.name || 'No Sessions';
+    nameEl.textContent = activeSess?.name || t('No Sessions');
     listEl.innerHTML = '';
 
     if (!bucket.sessions.length) {
         listEl.innerHTML = !isActiveSessionReady()
-            ? `<div class="scp-sess-empty-label">Session storage needs attention — open Session files</div>`
-            : `<div class="scp-sess-empty-label">No sessions — create one below</div>`;
+            ? `<div class="scp-sess-empty-label">${t('Session storage needs attention — open Session files')}</div>`
+            : `<div class="scp-sess-empty-label">${t('No sessions — create one below')}</div>`;
     } else {
         for (const sess of sortSessions(bucket.sessions)) {
             const item = document.createElement('div');
@@ -141,7 +143,7 @@ function addWandButton() {
     const btn = document.createElement('div');
     btn.id = 'scp-wand-btn';
     btn.classList.add('list-group-item', 'flex-container', 'flexGap5');
-    btn.innerHTML = `<div class="fa-solid fa-robot extensionsMenuExtensionButton"></div><span>${EXT_DISPLAY}</span>`;
+    btn.innerHTML = `<div class="fa-solid fa-robot extensionsMenuExtensionButton"></div><span>${t(EXT_DISPLAY)}</span>`;
     btn.style.display = getSettings().enabled ? '' : 'none';
     btn.addEventListener('click', () => toggleVisibility());
     menu.appendChild(btn);
@@ -192,7 +194,7 @@ function attachWindowListeners() {
         if (iconEl && iconEl.style.display !== 'none') {
             const vw = window.innerWidth;
             const vh = window.innerHeight;
-            const iconSize = 46;
+            const iconSize = iconEl.offsetWidth || 30;
             const savedIconPos = localStorage.getItem(ICON_STORAGE_KEY);
             if (savedIconPos) {
                 try {
@@ -543,7 +545,7 @@ async function init() {
 
     await loadManifestVersion();
 
-    getSettings();
+    configureLocale(getSettings().slothLanguage);
     _dbgSnapshotSettings();
     await injectUI();
 
@@ -552,7 +554,12 @@ async function init() {
     if (container) {
         try {
             const html = await ctx.renderExtensionTemplateAsync(__extPath, 'settings');
-            if (html) container.insertAdjacentHTML('beforeend', html);
+            if (html) {
+                const wrapper = document.createElement('div');
+                wrapper.innerHTML = html;
+                localizeTemplate(wrapper);
+                while (wrapper.firstChild) container.appendChild(wrapper.firstChild);
+            }
         } catch (e) {}
     }
 
@@ -561,6 +568,7 @@ async function init() {
     setupSettingsHandlers();
     updateSettingsUI();
     setupSettingsPanelListeners();
+    setupSlothSettings(getSettings, saveSettings, applyCustomTheme);
     const { refreshPromptManager, setupPromptManagerListeners } = await import('./ui/ui-prompt-manager.js');
     refreshPromptManagerOnDemand = refreshPromptManager;
     setupPromptManagerListeners();

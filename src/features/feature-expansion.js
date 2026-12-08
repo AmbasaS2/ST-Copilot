@@ -1,4 +1,5 @@
 import { icon } from '../ui/ui-icons.js';
+import { t } from '../utils/sloth-i18n.js';
 import { getSettings, saveSettings, getCurrentSession, getActiveSession, getChatBucket } from '../session.js';
 import {
     openContextPins,
@@ -30,13 +31,13 @@ export function setupExpansion() {
         ['history', 'History & actions'],
     ]) {
         const group = el('section', null, 'scp-menu-section');
-        group.append(el('div', title, 'scp-menu-section-title'));
+        group.append(el('div', t(title), 'scp-menu-section-title'));
         groups[key] = group;
     }
     const existing = (id, label, name, group) => {
         const button = document.getElementById(id);
         if (!button) return;
-        button.replaceChildren(icon(name), el('span', label));
+        button.replaceChildren(icon(name), el('span', t(label)));
         groups[group].append(button);
     };
     existing('scp-menu-char-item', 'Character Manager', 'user', 'managers');
@@ -52,7 +53,7 @@ export function setupExpansion() {
             },
             'scp-menu-item',
         );
-        button.append(icon(name), el('span', label));
+        button.append(icon(name), el('span', t(label)));
         groups[group].append(button);
     };
     addMenu('Memory Manager', 'memory', 'managers', () => openMemoryManager());

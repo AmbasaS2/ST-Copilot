@@ -57,6 +57,12 @@
 
         <div class="scp-sp-group">
           <div class="scp-sp-group-title"><i class="fa-solid fa-sliders"></i> General</div>
+          <div class="scp-sloth-options">
+  <label class="scp-sloth-language"><span>Interface language</span><select data-scp-sloth-setting="slothLanguage" class="text_pole scp-sp-select"><option value="auto">Follow SillyTavern</option><option value="ko">한국어</option><option value="en">English</option></select></label>
+  <label class="scp-sloth-option"><input type="checkbox" data-scp-sloth-setting="slothThemeSync"><span>Follow SillyTavern theme</span></label>
+  <label class="scp-sloth-option" title="Show Copilot pin buttons in the main roleplay chat."><input type="checkbox" data-scp-sloth-setting="slothRoleplayPins"><span>Show roleplay pin buttons</span></label>
+  <label class="scp-sloth-option" title="Assemble the full context for a more accurate token estimate. Off uses a lightweight estimate."><input type="checkbox" data-scp-sloth-setting="slothExactTokenCount"><span>Detailed token estimate (slower)</span></label>
+</div>
           <label class="scp-sp-check"><input type="checkbox" id="scp-sp-enabled"><span>Enable ST-Copilot</span></label>
           <label class="scp-sp-check"><input type="checkbox" id="scp-sp-icon-persistent"><span>Always show floating icon</span></label>
           <label class="scp-sp-check"><input type="checkbox" id="scp-sp-wobble-window"><span>Wobbly window drag <span class="scp-sp-hint">(jelly physics on move)</span></span></label>
