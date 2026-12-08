@@ -56,7 +56,14 @@ const fixture = "(" + (async function fixtureMain(){
  check(items.some(item=>item.querySelector('.scp-menu-label').textContent==='로어북 관계도'),'Korean menu labels missing');
  const mr=menu.getBoundingClientRect();
  check(mr.width>0&&mr.left>=-1&&mr.right<=innerWidth+1,'menu exceeds viewport: '+JSON.stringify({left:mr.left,right:mr.right,width:innerWidth}));
- check(document.querySelector('#scp-qp-toggle-btn > span').textContent.trim()&&document.querySelector('#scp-fav-btn > span').textContent.trim(),'toolbar action labels absent');
+ check(advancedNative.querySelectorAll('.inline-drawer-header').length===18&&!advancedNative.querySelector('.scp-settings-flat-section, .scp-settings-drawer'),'mixed native drawer styles');
+ const buttons=['scp-inspect-btn','scp-regen-btn','scp-qp-toggle-btn','scp-fav-btn'].map(id=>document.getElementById(id));
+ const br=buttons.map(button=>button.getBoundingClientRect());
+ check(br.every(rect=>Math.abs(rect.top-br[0].top)<2)&&br.every((rect,i)=>i===0||rect.left>=br[i-1].right-1),'action buttons are not horizontal');
+ check(buttons.every(button=>getComputedStyle(button).flexDirection==='row'&&button.getAttribute('aria-label')),'action button content vertical or inaccessible');
+ const nativeButtons=[...native.querySelectorAll('.scp-native-launch > button')];
+ check(nativeButtons.length===2&&nativeButtons.every(button=>getComputedStyle(button).flexDirection==='row'),'native launch buttons not horizontal');
+ check(getComputedStyle(document.querySelector('#scp-window .scp-toolbar')).flexWrap==='nowrap','toolbar unexpectedly wrapped');
  report.menu={features:items.length,width:Math.round(mr.width),nativeQuickLaunch:true,descriptions:true};
  menuTrigger.click();
 

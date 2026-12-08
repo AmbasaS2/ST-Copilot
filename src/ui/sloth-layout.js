@@ -1,10 +1,10 @@
 import { t } from '../utils/sloth-i18n.js';
 import { icon } from './ui-icons.js';
 
-const groupSelector = '.scp-sp-group, .scp-settings-flat-section';
-const headerSelector = ':scope > .scp-sp-group-title, :scope > .scp-settings-flat-title';
+const groupSelector = '.scp-sp-group';
+const headerSelector = ':scope > .scp-sp-group-title';
 function setExpanded(group, expanded) {
-    const button = group?.querySelector(':scope > .scp-sp-group-title > .scp-fold-toggle, :scope > .scp-settings-flat-title > .scp-fold-toggle');
+    const button = group?.querySelector(':scope > .scp-sp-group-title > .scp-fold-toggle');
     if (!button) return;
     group.classList.toggle('scp-folded', !expanded);
     button.setAttribute('aria-expanded', String(expanded));
@@ -70,10 +70,6 @@ export function setupSlothLayout() {
         if (paneId === 'tools' || paneId === 'prompts') if (groups.length>1) open.add(groups[1]);
     }
     if (overlay) bindRoot(overlay, overlay.querySelectorAll('.scp-sp-tab-pane > .scp-sp-group'), open);
-    for (const root of document.querySelectorAll('.st-copilot-settings')) {
-        const groups = [...root.querySelectorAll('.scp-settings-flat-section')];
-        bindRoot(root, groups, new Set());
-    }
     // Settings link opens the complete editor without adding another settings copy.
     document.getElementById('scp-open-full-settings')?.addEventListener('click', () => import('./ui-settings.js').then(m => m.openSettingsPanel()));
 }

@@ -804,6 +804,7 @@ Object.assign(ko, {
   "Max additional tool rounds": "최대 추가 도구 호출 횟수",
   "View raw context payload": "AI에 실제 전송할 내용 확인"
 });
+Object.assign(ko, {"Inspect":"전송 내용"});
 const en = { "ST-Copilot": "Copilot", "Copilot (Sloth)": "Copilot", "Enable ST-Copilot": "Enable Copilot", "Find and delete leftover empty Copilot session files in user/files": "Scan for potentially unreferenced session files; never deletes automatically." };
 let locale = 'en';
 export function configureLocale(preference) {

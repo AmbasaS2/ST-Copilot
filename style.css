@@ -1130,34 +1130,6 @@ body > .scp-qp-icon-picker {
 
 /* ── Settings Redesign ───────────────────────────────────────── */
 
-.scp-settings-flat-section {
-    background: rgba(0, 0, 0, 0.15);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 8px;
-    padding: 12px;
-    margin-bottom: 8px;
-}
-.scp-settings-flat-title {
-    font-weight: 700; font-size: 13px; color: var(--SmartThemeBodyColorText, #e2e2e6);
-    margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
-}
-.scp-settings-drawer {
-    background: rgba(0, 0, 0, 0.08) !important;
-    border: 1px solid rgba(255, 255, 255, 0.05) !important;
-    border-radius: 6px !important;
-    margin-bottom: 6px;
-    overflow: hidden;
-}
-.scp-settings-drawer .inline-drawer-header {
-    background: rgba(255, 255, 255, 0.02) !important;
-    padding: 8px 12px !important;
-    border-bottom: none !important;
-}
-.scp-settings-drawer .inline-drawer-content {
-    padding: 12px !important;
-    border-top: 1px solid rgba(255, 255, 255, 0.03) !important;
-}
-
 .scp-token-count { font-size: 10px; color: var(--scp-accent); opacity: 0.8; margin-right: 6px; }
 
 /* ── Chat Search Bar ─────────────────────────────────────────── */

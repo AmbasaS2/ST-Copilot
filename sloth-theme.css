@@ -33,8 +33,7 @@ body.scp-sloth-theme #scp-settings-overlay .scp-sp-group {
     border: 1px solid var(--SmartThemeBorderColor) !important;
     box-shadow: none !important;
 }
-body.scp-sloth-theme #scp-settings-overlay :is(.scp-sp-tabs, .scp-profile-bar, .scp-preset-mgr-bar, .scp-qp-settings-row, .scp-tool-toggle-row),
-body.scp-sloth-theme .st-copilot-settings :is(.scp-settings-flat-section, .scp-profile-bar, .scp-preset-mgr-bar, .scp-qp-settings-row, .scp-tool-toggle-row) {
+body.scp-sloth-theme #scp-settings-overlay :is(.scp-sp-tabs, .scp-profile-bar, .scp-preset-mgr-bar, .scp-qp-settings-row, .scp-tool-toggle-row) {
     background: var(--SmartThemeChatTintColor) !important;
     color: var(--SmartThemeBodyColor) !important;
     border: 1px solid var(--SmartThemeBorderColor) !important;
@@ -57,7 +56,7 @@ body.scp-sloth-theme :is(#scp-settings-overlay, .st-copilot-settings) select :is
     background: var(--SmartThemeBlurTintColor) !important;
     color: var(--SmartThemeBodyColor) !important;
 }
-body.scp-sloth-theme :is(#scp-settings-overlay .scp-sp-title, #scp-settings-overlay .scp-sp-check, #scp-settings-overlay .scp-tool-toggle-name, .st-copilot-settings .scp-settings-flat-title, .scp-dialog-title) {
+body.scp-sloth-theme :is(#scp-settings-overlay .scp-sp-title, #scp-settings-overlay .scp-sp-check, #scp-settings-overlay .scp-tool-toggle-name, .scp-dialog-title) {
     color: var(--SmartThemeBodyColor) !important;
 }
 body.scp-sloth-theme :is(#scp-settings-overlay .scp-sp-group-title, #scp-settings-overlay .scp-sp-label, #scp-settings-overlay .scp-sp-hint, #scp-settings-overlay .scp-tool-toggle-desc, .scp-dialog-msg, .scp-color-pop-alpha-label) {
@@ -116,7 +115,7 @@ body.scp-sloth-theme.scp-perf-mode :is(#scp-window, #scp-settings-overlay .scp-s
 .scp-sloth-language select { width:auto; max-width:100%; min-width:0; }
 .scp-sloth-option { display:flex; gap:8px; align-items:flex-start; }
 .scp-sloth-option input { flex:none; }
-:is(#scp-window, #scp-settings-overlay, .scp-modal-overlay, .scp-lb-overlay, .scp-char-overlay, .st-copilot-settings) :is(.scp-sp-label, .scp-sp-hint, .scp-tool-toggle-desc, .scp-sp-check span, .scp-sloth-option span, .scp-menu-item span, .scp-settings-flat-title, .scp-sp-group-title) {
+:is(#scp-window, #scp-settings-overlay, .scp-modal-overlay, .scp-lb-overlay, .scp-char-overlay, .st-copilot-settings) :is(.scp-sp-label, .scp-sp-hint, .scp-tool-toggle-desc, .scp-sp-check span, .scp-sloth-option span, .scp-menu-item span, .scp-sp-group-title) {
     word-break: keep-all;
     overflow-wrap: anywhere;
     min-width: 0;
@@ -137,10 +136,10 @@ body.scp-sloth-theme.scp-perf-mode :is(#scp-window, #scp-settings-overlay .scp-s
 }
 
 /* Compact shared settings layout. No animation, observer or persistent fold state. */
-#scp-settings-overlay .scp-sp-group, .st-copilot-settings .scp-settings-flat-section {
+#scp-settings-overlay .scp-sp-group {
     padding: 10px 12px !important; border-radius: 8px !important; margin-bottom: 8px !important;
 }
-#scp-settings-overlay .scp-sp-group-title, .st-copilot-settings .scp-settings-flat-title {
+#scp-settings-overlay .scp-sp-group-title {
     font-size: 13px !important; font-weight: 650 !important; line-height: 1.45; gap: 8px;
 }
 .scp-fold-toggle {
@@ -153,10 +152,8 @@ body.scp-sloth-theme.scp-perf-mode :is(#scp-window, #scp-settings-overlay .scp-s
 .scp-fold-label { display:flex; align-items:center; gap:7px; min-width:0; }
 .scp-fold-chevron { width:13px; height:13px; flex:none; transform:rotate(180deg); }
 .scp-folded .scp-fold-chevron { transform:none; }
-#scp-settings-overlay:not(.scp-sp-searching) .scp-folded > :not(.scp-sp-group-title),
-.st-copilot-settings .scp-folded > :not(.scp-settings-flat-title) { display:none !important; }
-#scp-settings-overlay:not(.scp-sp-searching) .scp-folded > .scp-sp-group-title,
-.st-copilot-settings .scp-folded > .scp-settings-flat-title { margin:0 !important; padding-bottom:0 !important; border-bottom:0 !important; }
+#scp-settings-overlay:not(.scp-sp-searching) .scp-folded > :not(.scp-sp-group-title) { display:none !important; }
+#scp-settings-overlay:not(.scp-sp-searching) .scp-folded > .scp-sp-group-title { margin:0 !important; padding-bottom:0 !important; border-bottom:0 !important; }
 #scp-settings-overlay .scp-sp-hint, .st-copilot-settings .scp-sp-hint {
     font-size:11.5px; line-height:1.55; margin:5px 0 8px; overflow-wrap:anywhere; word-break:keep-all;
 }
@@ -176,7 +173,7 @@ body.scp-sloth-theme.scp-perf-mode :is(#scp-window, #scp-settings-overlay .scp-s
 .scp-sloth-storage { display:grid; gap:7px; padding:8px; border:var(--scp-border); border-radius:7px; margin:6px 0; }
 .scp-storage-state-label { font-size:12px; line-height:1.4; color:var(--scp-text); }
 .scp-sloth-storage [hidden] { display:none !important; }
-body.scp-sloth-theme :is(#scp-settings-overlay,.st-copilot-settings) :is(.scp-sp-group-title,.scp-settings-flat-title) { color:var(--SmartThemeBodyColor) !important; }
+body.scp-sloth-theme #scp-settings-overlay .scp-sp-group-title { color:var(--SmartThemeBodyColor) !important; }
 body.scp-sloth-theme .scp-sp-group :is(.scp-sp-hint,.scp-tool-toggle-desc) { color:var(--SmartThemeEmColor) !important; }
 body.scp-sloth-theme :is(.scp-modal-overlay,.scp-lb-overlay,.scp-char-overlay,.scp-settings-overlay) { background:transparent !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 #scp-window .scp-empty-state { padding:16px; gap:8px; }
@@ -237,15 +234,34 @@ body.scp-sloth-theme :is(.scp-modal-overlay,.scp-lb-overlay,.scp-char-overlay,.s
     line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere;
 }
 #scp-window .scp-menu-item:focus-visible { outline: 1px solid var(--scp-accent); outline-offset: -1px; }
-#scp-window #scp-menu-trigger { width: auto; min-width: 28px; padding-inline: 7px; gap: 5px; white-space: nowrap; }
-#scp-window #scp-menu-trigger > span { font-size: 11px; line-height: 1.3; }
-#scp-window .scp-actions-bar { flex-wrap: wrap; gap: 5px; padding: 6px 8px; }
+/* Preserve the compact horizontal Copilot toolbar at all window sizes. */
+#scp-window .scp-toolbar, #scp-window .scp-actions-bar {
+    display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center;
+    gap: 5px; min-width: 0;
+}
+#scp-window :is(.scp-tbtn, .scp-hbtn, .scp-action-btn, .scp-sess-trigger, .scp-sess-new-btn, .scp-send-btn, .scp-attach-btn) {
+    display: inline-flex; flex-direction: row; flex-wrap: nowrap; align-items: center;
+}
+#scp-window .scp-toolbar .scp-sess-wrap { min-width: 76px; }
+#scp-window .scp-toolbar .scp-sess-dropdown { min-width: 24px; }
+#scp-window .scp-toolbar .scp-depth-slider { flex: 1 1 55px; min-width: 20px !important; width: 55px; }
 #scp-window .scp-actions-bar .scp-action-btn {
-    width: auto; min-width: 0; min-height: 28px; padding: 4px 7px;
+    flex: 0 0 auto; min-height: 28px; padding: 4px 6px;
     font-size: 11.5px; line-height: 1.35; white-space: nowrap;
 }
-#scp-window .scp-actions-bar .scp-action-btn > span { display: inline; }
-#scp-window .scp-actions-bar :is(.scp-token-count,.scp-msg-count) { font-size: 11px; white-space: nowrap; }
+#scp-window .scp-actions-bar :is(.scp-qp-toggle-action,.scp-fav-toggle-action) { width: 28px; padding-inline: 0; justify-content: center; }
+#scp-window .scp-actions-bar .scp-flex-grow { flex: 1 1 0; min-width: 0; }
+#scp-window .scp-actions-bar :is(.scp-token-count,.scp-msg-count) {
+    flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#scp-window .scp-menu-item { flex-direction: row; }
+#scp-window .scp-header-right, #scp-window .scp-sess-wrap, #scp-window .scp-input-row {
+    flex-direction: row; flex-wrap: nowrap;
+}
+.st-copilot-settings .scp-native-launch { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 6px; }
+.st-copilot-settings .scp-native-launch > button {
+    display: inline-flex; flex-direction: row; align-items: center; justify-content: center; flex: 1 1 0 !important;
+}
 #scp-settings-overlay .scp-sp-group-title {
     text-transform: none; letter-spacing: 0; font-size: 14px !important; line-height: 1.45;
 }
@@ -263,7 +279,6 @@ body.scp-sloth-theme :is(.scp-modal-overlay,.scp-lb-overlay,.scp-char-overlay,.s
 #scp-settings-overlay .scp-sloth-option { align-items: flex-start; }
 #scp-settings-overlay .scp-sloth-option input { margin-top: 3px; }
 @media (max-width: 600px) {
-    #scp-window .scp-toolbar { flex-wrap: wrap; row-gap: 5px; }
     #scp-window .scp-actions-bar .scp-action-btn { min-height: 28px; padding-inline: 6px; }
     #scp-window .scp-menu-label { font-size: 13px; }
     #scp-window .scp-menu-description { font-size: 11.5px; }

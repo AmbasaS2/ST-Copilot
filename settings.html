@@ -11,7 +11,7 @@
                         <input id="scp-enabled" type="checkbox" />
                         <span>Enable ST-Copilot</span>
                     </label>
-                    <div class="flex-container gap-1">
+                    <div class="flex-container flexFlowRow gap-1 scp-native-launch">
                         <button id="scp-open-window" class="menu_button interactable" style="flex:1">
                             <i class="fa-solid fa-robot"></i> Open Copilot
                         </button>
@@ -21,8 +21,12 @@
                     <summary>Advanced settings</summary>
                     <div class="flex-container flexFlowColumn gap-1">
                 <!-- ── General ─────────────────────────────────── -->
-                <div class="scp-settings-flat-section">
-                    <div class="scp-settings-flat-title"><i class="fa-solid fa-sliders"></i> Common settings</div>
+                <div class="inline-drawer">
+                    <div class="inline-drawer-toggle inline-drawer-header">
+                        <b><i class="fa-solid fa-sliders"></i> Common settings</b>
+                        <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+                    </div>
+                    <div class="inline-drawer-content">
                     <div class="scp-sloth-options">
   <label class="scp-sloth-language"><span>Interface language</span><select data-scp-sloth-setting="slothLanguage" class="text_pole scp-sp-select"><option value="auto">Follow SillyTavern</option><option value="ko">한국어</option><option value="en">English</option></select></label>
   <label class="scp-sloth-option"><input type="checkbox" data-scp-sloth-setting="slothThemeSync"><span>Follow SillyTavern theme</span></label>
@@ -51,9 +55,14 @@
                         <button type="button" class="menu_button interactable scp-start-tutorial" style="flex:1">
                             <i class="fa-solid fa-compass"></i> Start tutorial
                         </button>
+                    </div>
                 </div>
-                <div class="scp-settings-flat-section">
-                    <div class="scp-settings-flat-title"><i class="fa-solid fa-database"></i> Data management</div>
+                <div class="inline-drawer">
+                    <div class="inline-drawer-toggle inline-drawer-header">
+                        <b><i class="fa-solid fa-database"></i> Data management</b>
+                        <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+                    </div>
+                    <div class="inline-drawer-content">
                     <div data-scp-storage-controls></div>
                     <p class="scp-sp-hint">Inspect old files, export diagnostics, or clear conversations in this chat.</p>
                     <div class="scp-sloth-button-row">
@@ -67,11 +76,16 @@
                             <i class="fa-solid fa-bug"></i> Export debug log
                         </button>
                     </div>
+                    </div>
                 </div>
 
                 <!-- ── Shortcuts ───────────────────────────────── -->
-                <div class="scp-settings-flat-section">
-                    <div class="scp-settings-flat-title"><i class="fa-solid fa-keyboard"></i> Shortcuts</div>
+                <div class="inline-drawer">
+                    <div class="inline-drawer-toggle inline-drawer-header">
+                        <b><i class="fa-solid fa-keyboard"></i> Shortcuts</b>
+                        <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+                    </div>
+                    <div class="inline-drawer-content">
                     <div style="display:flex; flex-direction:column; gap:12px;">
                         <div>
                             <label class="checkbox_label">
@@ -99,21 +113,31 @@
                             <input id="scp-ghost-hotkey" type="text" class="text_pole" placeholder="e.g. Alt+Shift+G" style="margin-top:5px" />
                         </div>
                     </div>
+                    </div>
                 </div>
 
                 <!-- ── Completion Sound ────────────────────────── -->
-                <div class="scp-settings-flat-section">
-                    <div class="scp-settings-flat-title"><i class="fa-solid fa-volume-high"></i> Completion Sound</div>
+                <div class="inline-drawer">
+                    <div class="inline-drawer-toggle inline-drawer-header">
+                        <b><i class="fa-solid fa-volume-high"></i> Completion Sound</b>
+                        <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+                    </div>
+                    <div class="inline-drawer-content">
                     <div id="scp-sound-settings"></div>
                     <label class="checkbox_label" style="margin-top:8px">
                         <input id="scp-sound-unfocused" type="checkbox" />
                         <span>Only play when window is not focused</span>
                     </label>
+                    </div>
                 </div>
 
                 <!-- ── Ghost Mode ──────────────────────────────── -->
-                <div class="scp-settings-flat-section">
-                    <div class="scp-settings-flat-title"><i class="fa-solid fa-ghost"></i> Ghost Mode</div>
+                <div class="inline-drawer">
+                    <div class="inline-drawer-toggle inline-drawer-header">
+                        <b><i class="fa-solid fa-ghost"></i> Ghost Mode</b>
+                        <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+                    </div>
+                    <div class="inline-drawer-content">
                     <label style="font-size:11px; color:#888; display:block; margin-bottom:8px">
                         Makes the window transparent and lets clicks through.
                     </label>
@@ -124,12 +148,17 @@
                             <span id="scp-ghost-opacity-val" style="font-size:12px;min-width:34px;text-align:right;color:var(--SmartThemeQuoteColor,#a99bfb)">15%</span>
                         </div>
                     </div>
+                    </div>
                 </div>
 
 
                 <!-- ── Configuration Profiles ─────────────────── -->
-                <div class="scp-settings-flat-section">
-                    <div class="scp-settings-flat-title"><i class="fa-solid fa-bookmark"></i> Configuration Profiles</div>
+                <div class="inline-drawer">
+                    <div class="inline-drawer-toggle inline-drawer-header">
+                        <b><i class="fa-solid fa-bookmark"></i> Configuration Profiles</b>
+                        <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+                    </div>
+                    <div class="inline-drawer-content">
                     <div class="scp-profile-bar">
                         <select id="scp-profile-select"></select>
                         <button class="scp-profile-icon-btn" id="scp-profile-save" title="Save settings to profile"><i class="fa-solid fa-floppy-disk"></i></button>
@@ -143,10 +172,11 @@
                         <button class="scp-bind-btn" id="scp-bind-char"><i class="fa-solid fa-user"></i> Character</button>
                         <button class="scp-bind-btn" id="scp-bind-chat"><i class="fa-solid fa-comments"></i> Chat</button>
                     </div>
+                    </div>
                 </div>
 
                 <!-- ── Connection ──────────────────────────────── -->
-                <div class="inline-drawer scp-settings-drawer">
+                <div class="inline-drawer">
                     <div class="inline-drawer-toggle inline-drawer-header">
                         <b><i class="fa-solid fa-plug" style="margin-right:6px"></i>Connection</b>
                         <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
@@ -185,7 +215,7 @@
                 </div>
 
                 <!-- ── Context Payload ────────────────────────── -->
-                <div class="inline-drawer scp-settings-drawer">
+                <div class="inline-drawer">
                     <div class="inline-drawer-toggle inline-drawer-header">
                         <b><i class="fa-solid fa-box-archive" style="margin-right:6px"></i>Context Payload</b>
                         <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
@@ -224,7 +254,7 @@
                         </div>
                         <div style="margin-top:14px; border-top:1px solid rgba(255,255,255,.06); padding-top:12px; display:flex; flex-direction:column; gap:4px">
                             <b style="font-size:12px; margin-bottom:2px">Third-party Extension Support</b>
-                            <label class="checkbox_label" title="Use ST-Regex Extension to apply regex scripts to context"></label>
+                            <label class="checkbox_label" title="Use ST-Regex Extension to apply regex scripts to context">
                                 <input id="scp-apply-regex" type="checkbox" />
                                 <span>Apply Regex Scripts to context</span>
                             </label>
@@ -241,7 +271,7 @@
                 </div>
 
                 <!-- ── System Prompt ──────────────────────────── -->
-                <div class="inline-drawer scp-settings-drawer">
+                <div class="inline-drawer">
                     <div class="inline-drawer-toggle inline-drawer-header">
                         <b><i class="fa-solid fa-message" style="margin-right:6px"></i>System Prompt</b>
                         <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
@@ -255,7 +285,7 @@
                 </div>
 
                 <!-- ── Character Card AI Edits ────────────────── -->
-                <div class="inline-drawer scp-settings-drawer">
+                <div class="inline-drawer">
                     <div class="inline-drawer-toggle inline-drawer-header">
                         <b><i class="fa-solid fa-user-pen" style="margin-right:6px"></i>Character Card AI Edits</b>
                         <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
@@ -280,7 +310,7 @@
                 </div>
 
                 <!-- ── Lorebook ──────────────────────────────────── -->
-                <div class="inline-drawer scp-settings-drawer">
+                <div class="inline-drawer">
                     <div class="inline-drawer-toggle inline-drawer-header">
                         <b><i class="fa-solid fa-book" style="margin-right:6px"></i>Lorebook AI Edits</b>
                         <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
@@ -315,7 +345,7 @@
                 </div>
 
                 <!-- ── Chat Message AI Edits ──────────────────── -->
-                <div class="inline-drawer scp-settings-drawer">
+                <div class="inline-drawer">
                     <div class="inline-drawer-toggle inline-drawer-header">
                         <b><i class="fa-solid fa-comments" style="margin-right:6px"></i>Chat Message AI Edits</b>
                         <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
@@ -337,7 +367,7 @@
                 </div>
 
 
-                <div class="inline-drawer scp-settings-drawer">
+                <div class="inline-drawer">
                     <div class="inline-drawer-toggle inline-drawer-header">
                         <b><i class="fa-solid fa-layer-group" style="margin-right:6px"></i>Prompt Manager</b>
                         <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
@@ -352,14 +382,14 @@
                 </div>
 
                 <!-- ── Other ──────────────────────────────────── -->
-                <div class="inline-drawer scp-settings-drawer">
+                <div class="inline-drawer">
                     <div class="inline-drawer-toggle inline-drawer-header">
                         <b><i class="fa-solid fa-ellipsis" style="margin-right:6px"></i>Other</b>
                         <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
                     </div>
                     <div class="inline-drawer-content">
                         <!-- Window Background -->
-                        <div class="inline-drawer scp-settings-drawer">
+                        <div class="inline-drawer">
                             <div class="inline-drawer-toggle inline-drawer-header">
                                 <b><i class="fa-solid fa-image" style="margin-right:6px"></i>Window Background</b>
                                 <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
@@ -389,7 +419,7 @@
                 </div>
 
                 <!-- ── Interface Theme ─────────────────────────── -->
-                <div class="inline-drawer scp-settings-drawer">
+                <div class="inline-drawer">
                     <div class="inline-drawer-toggle inline-drawer-header">
                         <b><i class="fa-solid fa-palette" style="margin-right:6px"></i>Interface Theme</b>
                         <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
@@ -398,8 +428,12 @@
                 </div>
 
                 <!-- ── Memory ─────────────────────────────────── -->
-                <div class="scp-settings-flat-section">
-                    <div class="scp-settings-flat-title"><i class="fa-solid fa-brain"></i> Persistent Memory</div>
+                <div class="inline-drawer">
+                    <div class="inline-drawer-toggle inline-drawer-header">
+                        <b><i class="fa-solid fa-brain"></i> Persistent Memory</b>
+                        <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+                    </div>
+                    <div class="inline-drawer-content">
                     <label class="checkbox_label">
                         <input id="scp-memory-enabled" type="checkbox" />
                         <span>Enable persistent memory</span>
@@ -414,11 +448,16 @@
                             <i class="fa-solid fa-brain"></i> Manage Memory
                         </button>
                     </div>
+                    </div>
                 </div>
 
                 <!-- ── Tool Calls ──────────────────────────────── -->
-                <div class="scp-settings-flat-section">
-                    <div class="scp-settings-flat-title"><i class="fa-solid fa-screwdriver-wrench"></i> Tool Calls</div>
+                <div class="inline-drawer">
+                    <div class="inline-drawer-toggle inline-drawer-header">
+                        <b><i class="fa-solid fa-screwdriver-wrench"></i> Tool Calls</b>
+                        <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+                    </div>
+                    <div class="inline-drawer-content">
                     <label class="checkbox_label">
                         <input id="scp-tools-enabled" type="checkbox" />
                         <span>Enable tool calls for Copilot</span>
@@ -427,6 +466,7 @@
                         <button id="scp-open-tools-settings" class="menu_button interactable" style="width:100%">
                             <i class="fa-solid fa-toolbox"></i> Configure Tools
                         </button>
+                    </div>
                     </div>
                 </div>
 
