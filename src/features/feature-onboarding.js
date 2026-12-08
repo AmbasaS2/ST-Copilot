@@ -131,7 +131,7 @@ export async function startTutorial() {
         index = value;
         const step = TUTORIAL_STEPS[index];
         closeTourMenus();
-        if (step.settings) settingsUI.openSettingsPanel('global');
+        if (step.settings) await settingsUI.openSettingsPanel('global');
         else settingsUI.closeSettingsPanel();
         if (step.menu) {
             document.getElementById('scp-menu-panel')?.classList.add('open');

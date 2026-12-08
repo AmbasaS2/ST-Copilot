@@ -363,6 +363,43 @@ const ko = {
   "Pin to Copilot context": "코파일럿 컨텍스트에 고정",
   "Unpin from Copilot context": "코파일럿 컨텍스트 고정 해제"
 };
+Object.assign(ko, {
+  "Search Chat History": "채팅 기록 검색",
+  "Search Lorebook Entries": "로어북 항목 검색",
+  "Get Lorebooks": "로어북 목록 조회",
+  "Ask User": "사용자에게 질문",
+  "Get Character Info": "캐릭터 정보 조회",
+  "Get Chat Statistics": "채팅 통계 조회",
+  "Get Recent Messages": "최근 메시지 조회",
+  "Running": "실행 중",
+  "Error": "오류",
+  "Unavailable": "사용 불가",
+  "Done": "완료",
+  "Input": "입력",
+  "Result": "결과",
+  "Find a tool…": "도구 검색…",
+  "Find an available tool": "사용 가능한 도구 검색",
+  "Needs streaming": "스트리밍 필요",
+  "Enabled": "활성화",
+  "Disabled": "비활성화",
+  "enabled": "활성화",
+  "needs streaming": "스트리밍 필요",
+  "found": "검색됨",
+  "Enable streaming to let Copilot pause and ask you a question.": "코파일럿이 답변을 멈추고 질문하려면 스트리밍을 켜야 해.",
+  "View sent parameters and returned fields": "전송 매개변수 및 반환 필드 보기",
+  "Your answer…": "답변 입력…",
+  "Submit Answer": "답변 제출",
+  "Do you have any additional information?": "추가로 알려줄 내용이 있어?",
+  "Read installed extension documentation locally first, with public GitHub documentation as a fallback.": "설치된 확장 문서를 먼저 읽고, 필요할 때 공개 GitHub 문서를 참고해.",
+  "Read current extension settings, labels, help text and available buttons. Read-only; sensitive fields are redacted. Omit extension to list installed extensions.": "확장 설정, 도움말, 버튼을 읽기 전용으로 확인해. 민감한 필드는 가려지며, 확장을 지정하지 않으면 목록을 조회해.",
+  "Search for messages in the main chat. Supports fuzzy matching and regex. Returns message indices for use in chat edits.": "메인 채팅을 검색해. 유사 검색과 정규식을 지원하고 수정에 필요한 메시지 번호를 반환해.",
+  "Search for entries in active lorebooks by name, keyword, or content. Supports fuzzy matching and regex. Can filter by constant or outlet type.": "활성 로어북의 이름, 키워드, 내용으로 검색해. 유사 검색, 정규식, 상시 발동 및 아웃렛 필터를 지원해.",
+  "Get all active lorebook names. Optionally list entry names and types for each book.": "활성 로어북 목록을 조회해. 필요하면 각 항목 이름과 유형도 확인할 수 있어.",
+  "Pause generation and ask the user a question before continuing. Requires streaming to be enabled.": "생성을 일시 중지하고 사용자에게 질문해. 스트리밍을 켜야 해.",
+  "Retrieve the STORED text of the current character card fields (macros such as {{char}} are NOT expanded, so anchors can be copied verbatim). alternate_greetings are returned as [{id, text}] where id is the 1-based \"index\" to use in edits.": "현재 캐릭터 카드 필드의 저장 원문을 조회해. 매크로는 변환하지 않으며, 대체 인사말에는 수정용 번호와 텍스트가 포함돼.",
+  "Get statistics about the current chat: message count, approximate tokens, character/user distribution.": "현재 채팅의 메시지 수, 예상 토큰, 캐릭터와 사용자 메시지 비율을 조회해.",
+  "Retrieve recent messages with their indices. Useful when you need precise message numbers for edits.": "최근 메시지와 번호를 조회해. 정확한 수정 위치를 찾을 때 유용해."
+});
 const en = { "ST-Copilot": "Copilot (Sloth)", "Enable ST-Copilot": "Enable Copilot (Sloth)", "Find and delete leftover empty Copilot session files in user/files": "Scan for potentially unreferenced session files; never deletes automatically." };
 let locale = 'en';
 export function configureLocale(preference) {

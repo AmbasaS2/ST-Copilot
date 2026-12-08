@@ -1,4 +1,33 @@
-# ST-Copilot
+# Copilot (Sloth) / 게으름뱅이 코파일럿
+
+[English](#sloth-fork) | [한국어](#게으름뱅이-포크)
+
+## 게으름뱅이 포크
+
+원본 [ST-Copilot](https://github.com/Supker/ST-Copilot)을 기반으로 한 경량화 포크야.
+
+- 실리태번 테마를 기본으로 사용해. 기존 커스텀 테마는 설정에서 테마 연동을 끄면 사용할 수 있어.
+- 실리태번 언어 따르기, 한국어, 영어를 선택할 수 있어. 언어 변경 후 새로고침이 필요해.
+- 코파일럿을 열거나 실제 기능을 요청할 때 세션을 불러와. 사용하지 않는 채팅에서는 불필요한 세션 초기화와 토큰 계산을 줄여.
+- 메인 채팅 핀 버튼 및 상세 토큰 계산은 선택 기능이야.
+- 독립적인 조회는 한 번의 모델 응답에서 묶고, 같은 응답 내 중복 로컬 조회를 건너뛰어.
+- 디버그 로그는 메모리에 보관하고 사용자가 요청할 때만 내려받아. 기존 세션 파일을 자동 삭제하지 않아.
+
+**설치:** 이 저장소의 URL을 사용해. 원본과 설정 키, 세션 데이터 및 UI ID를 공유하므로 두 버전을 동시에 설치하지 마. 교체 전 데이터 백업을 권장해.
+
+현재 첫 개발 브랜치에서는 주요 화면과 도구 UI를 한국어화했어. 일부 고급 관리 화면의 동적 문구는 영어로 남을 수 있으며 모델 프롬프트와 사용자 데이터는 번역하지 않아.
+
+## Sloth fork
+
+A lightweight fork of [ST-Copilot](https://github.com/Supker/ST-Copilot), with SillyTavern theme synchronization, Korean/English UI, demand-driven session loading, optional roleplay pins and detailed token estimates, batched tool requests, and duplicate local lookup suppression. Language changes apply after a reload. Original custom themes remain available when synchronization is disabled.
+
+Do not install both versions simultaneously: settings, session storage and UI identifiers are shared. Back up existing data before replacing the original. Existing session files are never automatically deleted. Some advanced dynamic UI strings still fall back to English; prompts and user data remain untouched.
+
+The original documentation and attribution are retained below. Licensed under AGPL-3.0.
+
+---
+
+# Original ST-Copilot documentation
 ![Banner](Assets/Github/Banner.png)
 
 [![SillyTavern Extension](https://img.shields.io/badge/SillyTavern-Extension-blue.svg)](https://docs.sillytavern.app/)
