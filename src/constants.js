@@ -1,5 +1,5 @@
 export const EXT_NAME = 'st_copilot';
-export const EXT_DISPLAY = 'ST-Copilot';
+export const EXT_DISPLAY = 'Copilot (Sloth)';
 export const WIN_ID = 'scp-window';
 export const ICON_ID = 'scp-dock-icon';
 export const MODAL_ID = 'scp-ctx-modal';
@@ -300,9 +300,9 @@ Every entry MUST start with the exact word "Human".
 </output_requirement>`;
 export const MEMORY_FORMAT_BLOCK = `\`\`\`memory-update\n[\n  {"action":"add","scope":"global|character|chat|session","key":"CategoryName","value":"Fact to remember"},\n  {"action":"edit","scope":"exact_existing_scope","key":"exact_existing_key","value":"Updated fact"},\n  {"action":"delete","scope":"exact_existing_scope","key":"exact_existing_key"}\n]\n\`\`\``;
 
-export const DEFAULT_TOOLS_PROMPT = `Imperative: NEVER hallucinate missing context. If chat history, specific lore, or data appears absent, DO NOT assume the chat hasn't started or the data doesn't exist. You MUST proactively use your tools to fetch, verify, and retrieve the actual state before answering.
+export const DEFAULT_TOOLS_PROMPT = `Use the context already provided first. Do not call tools for information already available, conversational replies, or speculative searches. If missing information is necessary to answer accurately, retrieve only what is needed. Never invent unavailable results.
 
-Process: Output \`tool_call\` JSON block -> Receive result -> Finalize response to the Human. You may chain tools sequentially.
+Batch independent calls into one tool_call block containing a JSON array. Use a later round only when a previous result is genuinely required to choose the next call. Avoid repeating successful identical lookups. After receiving results, answer the human directly when the evidence is sufficient.
 
 <available_tools>
 {{tools_list}}
