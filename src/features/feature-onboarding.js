@@ -1,3 +1,4 @@
+import { copilotNotice } from "../utils/sloth-i18n.js";
 import { getSettings, saveSettings } from '../session.js';
 import { el, action, modal } from '../ui/ui-expansion.js';
 import { companionArtwork } from '../ui/ui-artwork.js';
@@ -26,7 +27,7 @@ function companionImage(pose) {
 
 export async function startTutorial() {
     if (getSettings().enabled === false) {
-        globalThis.toastr?.info('Enable ST-Copilot to start the tutorial.', 'ST-Copilot');
+        copilotNotice?.info('Enable ST-Copilot to start the tutorial.', 'ST-Copilot');
         return;
     }
     activeTour?.stop(false);

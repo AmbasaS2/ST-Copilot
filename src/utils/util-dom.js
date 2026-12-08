@@ -1,3 +1,4 @@
+import { copilotNotice } from "./sloth-i18n.js";
 import { EXT_DISPLAY } from '../constants.js';
 import { t } from './sloth-i18n.js';
 
@@ -30,10 +31,10 @@ export async function copyText(text) {
             try { await navigator.clipboard.writeText(String(text)); }
             catch { fallbackCopy(String(text)); }
         } else fallbackCopy(String(text));
-        globalThis.toastr?.success('Copied', EXT_DISPLAY);
+        copilotNotice?.success('Copied', EXT_DISPLAY);
         return true;
     } catch (error) {
-        globalThis.toastr?.error(error.message || 'Copy is unavailable. Select the text and copy it manually.', EXT_DISPLAY);
+        copilotNotice?.error(error.message || 'Copy is unavailable. Select the text and copy it manually.', EXT_DISPLAY);
         return false;
     }
 }

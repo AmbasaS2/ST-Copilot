@@ -1,3 +1,4 @@
+import { copilotNotice } from "../utils/sloth-i18n.js";
 import { LOREBOOK_SETTINGS } from './feature-lorebook-settings.js';
 import { EXT_DISPLAY, EMBEDDED_BOOK_KEY, DEFAULT_LB_MANAGE_PROMPT, LB_FORMAT_BLOCK } from '../constants.js';
 import { getSettings, getActiveSession, saveSettings, expandMacros, expandReadOnlyPromptMacros } from '../session.js';
@@ -196,7 +197,7 @@ export function getEmbeddedCharBook() {
 }
 
 export async function saveWorldInfoBook(name, data) {
-    if (data._embedded) { toastr.warning('Cannot save embedded character books directly.', EXT_DISPLAY); return; }
+    if (data._embedded) { copilotNotice.warning('Cannot save embedded character books directly.', EXT_DISPLAY); return; }
     const ctx = SillyTavern.getContext();
     const payload = { ...data };
     delete payload._ts;

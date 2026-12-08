@@ -1,3 +1,4 @@
+import { copilotNotice, copilotNoticeFormat } from "../utils/sloth-i18n.js";
 import { state } from '../state.js';
 import { _fileToDataUrl, escHtml } from '../utils/util-dom.js';
 import { _dbgAdd } from '../utils/util-debug.js';
@@ -25,7 +26,7 @@ export async function _processAttachmentsBeforeSend(atts, isPreview = false) {
                     _dbgAdd('IMAGE_CAPTIONING_SERVICE_MISSING', { name: a.name });
                     return '';
                 });
-                if (!cap) toastr.warning(`Captioning failed for ${a.name}`, EXT_DISPLAY);
+                if (!cap) copilotNotice.warning(copilotNoticeFormat("Captioning failed for {0}", (a.name)), EXT_DISPLAY);
                 processed.push({
                     ...a,
                     sendAsText: true,

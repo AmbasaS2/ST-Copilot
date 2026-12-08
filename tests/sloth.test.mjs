@@ -137,3 +137,31 @@ test('Copilot keeps its English title and describes every feature in Korean', as
     assert.equal(t('Copilot (Sloth)'), 'Copilot');
     assert.equal(t('View and edit lorebook entries.'), 'View and edit lorebook entries.');
 });
+
+
+test('Copilot notifications and dynamic dialog text follow UI language without replacing host toastr', async () => {
+    const { configureLocale, copilotNotice, copilotNoticeFormat } = await import('../src/utils/sloth-i18n.js');
+    const old = globalThis.toastr;
+    const calls = [];
+    const host = { warning: (...args) => calls.push(args), success: (...args) => calls.push(args), error: (...args) => calls.push(args) };
+    globalThis.toastr = host;
+    try {
+        configureLocale('ko');
+        copilotNotice.warning('Generation failed: AI returned an empty response.', 'ST-Copilot', {timeOut:1000});
+        assert.deepEqual(calls.pop(), ['AI가 빈 응답을 반환해 생성하지 못했습니다.','Copilot',{timeOut:1000}]);
+        copilotNotice.success(copilotNoticeFormat('Theme "{0}" saved','My {1} theme'));
+        assert.equal(calls.pop()[0], '테마 "My {1} theme"를 저장했습니다.');
+        assert.equal(copilotNoticeFormat('Delete "{0}"?', 'English RP'), '"English RP"을 삭제할까요?');
+        copilotNotice.error('HTTP 503: upstream unavailable');
+        assert.equal(calls.pop()[0], '오류 내용: HTTP 503: upstream unavailable');
+        assert.equal(globalThis.toastr,host);
+        configureLocale('en');
+        copilotNotice.success(copilotNoticeFormat('Theme "{0}" saved','My theme'));
+        assert.equal(calls.pop()[0], 'Theme "My theme" saved');
+        copilotNotice.error('HTTP 503: upstream unavailable');
+        assert.equal(calls.pop()[0], 'HTTP 503: upstream unavailable');
+    } finally {
+        configureLocale('en');
+        if(old===undefined)delete globalThis.toastr;else globalThis.toastr=old;
+    }
+});

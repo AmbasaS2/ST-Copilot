@@ -1,3 +1,4 @@
+import { copilotNotice } from "../utils/sloth-i18n.js";
 import { t as auditLabel } from '../utils/sloth-i18n.js';
 import { localizedAction as auditAction, localizedModal as auditModal } from './ui-expansion.js';
 import { getSettings, saveSettings } from '../session.js';
@@ -223,7 +224,7 @@ export function attachPromptDrag(nav, onReorder) {
             await onReorder(ids);
         } catch (error) {
             nav.replaceChildren(...current.original);
-            globalThis.toastr?.error(error.message);
+            copilotNotice?.error(error.message);
         }
     };
     nav.addEventListener('pointerup', (event) => finish(event, false));

@@ -1,3 +1,4 @@
+import { copilotNotice } from "../utils/sloth-i18n.js";
 import { localizedAction, localizedModal } from '../ui/ui-expansion.js';
 import { t as uiText } from '../utils/sloth-i18n.js';
 import { getCopilotData, requireCopilotData, saveCopilotData, ensureCopilotData, isCopilotDataReady } from '../session.js';
@@ -394,5 +395,5 @@ export async function openPinSource(pin) {
         highlight(node);
         return;
     }
-    globalThis.toastr?.info('This pin is a standalone text fragment.');
+    copilotNotice?.info('This pin is a standalone text fragment.');
 }

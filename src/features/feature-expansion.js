@@ -1,3 +1,4 @@
+import { copilotNotice } from "../utils/sloth-i18n.js";
 import { localizedAction } from '../ui/ui-expansion.js';
 import { t as uiText } from '../utils/sloth-i18n.js';
 import { icon } from '../ui/ui-icons.js';
@@ -172,7 +173,7 @@ export function setupExpansion() {
                 '',
                 () => {
                     const pinned = toggleRoleplayPin(Number(message.getAttribute('mesid')));
-                    globalThis.toastr?.success(pinned ? 'Message pinned to Copilot context.' : 'Message unpinned.');
+                    copilotNotice?.success(pinned ? 'Message pinned to Copilot context.' : 'Message unpinned.');
                 },
                 'mes_button scp-rp-pin',
             );

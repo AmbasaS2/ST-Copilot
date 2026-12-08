@@ -1,3 +1,4 @@
+import { copilotNotice, copilotNoticeFormat } from "../utils/sloth-i18n.js";
 import { t as auditLabel } from '../utils/sloth-i18n.js';
 import { localizedAction, localizedModal } from '../ui/ui-expansion.js';
 import { t as uiText } from '../utils/sloth-i18n.js';
@@ -350,7 +351,7 @@ export function renderMemoryList() {
 
         item.querySelector('.scp-memory-item-del').addEventListener('click', async e => {
             e.stopPropagation();
-            const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Memory', message: `Delete memory "${mem.key}"?` });
+            const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Memory', message: copilotNoticeFormat("Delete memory \"{0}\"?", (mem.key)) });
             if (!ok) return;
             deleteMemory(mem.id);
             renderMemoryList();
@@ -546,12 +547,12 @@ export function setupMemorySettingsUI() {
         clear.dataset.scpBound = '1';
         clear.addEventListener('click', async () => {
             const count = Object.keys(getMemories()).length;
-            if (!count) { toastr.info(uiText('No memories to clear.'), EXT_DISPLAY); return; }
+            if (!count) { copilotNotice.info(uiText('No memories to clear.'), EXT_DISPLAY); return; }
             const ok = await showCustomDialog({ type: 'confirm', title: uiText('Clear All Memories'), message: uiText('Delete all stored memories? This cannot be undone.') + ' (' + count + ')', delayConfirm: 2 });
             if (!ok) return;
             clearAllMemories();
             renderMemoryList();
-            toastr.success(uiText('All memories cleared.'), EXT_DISPLAY);
+            copilotNotice.success(uiText('All memories cleared.'), EXT_DISPLAY);
         });
     }
     renderMemoryList();
@@ -590,7 +591,7 @@ export function stageMemoryProposals(changes,sourceMessageId) {
         if(!['add','edit','update','delete'].includes(change?.action)||typeof change.key!=='string')continue;
         const scope=['global','character','chat','session'].includes(change.scope)?change.scope:'character';
         const before=getVisibleMemories().find(memory=>memory.scope===scope&&memory.key===change.key);
-        if(before?.locked){globalThis.toastr?.info('Locked memory preserved: '+before.key);continue;}
+        if(before?.locked){copilotNotice?.info(copilotNoticeFormat("Locked memory preserved: {0}", before.key));continue;}
         if(change.action!=='add'&&!before)continue;
         if(change.action!=='delete'&&(typeof change.value!=='string'||!change.value.trim()))continue;
         const identity=getBindingKey(),id=before?.id||genMemoryId(),key='memory_proposal_'+promptHash(JSON.stringify([session.id,sourceMessageId,change]));
@@ -600,7 +601,7 @@ export function stageMemoryProposals(changes,sourceMessageId) {
         const entry=recordChangeProposalEvent(session,{id:key,source:'memory',sourceMessageId:sourceMessageId||'',target:'Memory / '+change.key,preview:change.reason||change.value||'Delete memory',reversible:true});
         entry.actor='ai';entry.objectId=id;entry.submittedChange=clone(change);entry.undoData={id,before:clone(before||null),after};entry.diffData=clone(entry.undoData);entry.sessionName=session.name;staged.push(entry);
     }
-    if(staged.length){persistLocalJournalNow(session);globalThis.toastr?.info(staged.length+' proposed memory change(s) await approval.');}
+    if(staged.length){persistLocalJournalNow(session);copilotNotice?.info(copilotNoticeFormat("{0} proposed memory change(s) await approval.", staged.length));}
     return staged;
 }
 export function applyMemoryProposal(entry) {

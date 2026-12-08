@@ -1,3 +1,4 @@
+import { copilotNotice } from "./sloth-i18n.js";
 import { EXT_DISPLAY } from '../constants.js';
 import { DBG_STATE, DBG_SKIP } from '../state.js';
 import { getSettings, getActiveSession, hasSessionOverrides } from '../session.js';
@@ -124,5 +125,5 @@ export function dbgDownload() {
     a.download = `copilot-sloth-debug-${Date.now()}.txt`;
     a.click();
     URL.revokeObjectURL(url);
-    toastr.success('Debug log downloaded.', EXT_DISPLAY);
+    copilotNotice.success('Debug log downloaded.', EXT_DISPLAY);
 }

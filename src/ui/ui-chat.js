@@ -1,3 +1,4 @@
+import { copilotNotice, copilotNoticeFormat } from "../utils/sloth-i18n.js";
 import { t as uiText } from '../utils/sloth-i18n.js';
 import { icon } from './ui-icons.js';
 import { openTextDiffModal } from '../utils/util-diff.js';
@@ -6,7 +7,7 @@ import { displayContextDepth } from '../utils/sloth-runtime.js';
 import { branchFromMessage } from '../features/feature-session-organizer.js';
 import { copilotContextPin, pinCopilotMessage, toggleRoleplayPin, roleplayContextPin, syncPinButton, removeCopilotMessagePin } from '../features/feature-context-pins.js';
 import { journalText, journalObjectId } from '../features/feature-local-journal.js';
-import { recordChangeProposalEvent, persistLocalJournalNow, genId, getSessionRecoveryStatus, getCurrentSessionFileId, getChatStorageIdentity, sessionLoadMessage, retryUncertainSessionSave } from '../session.js';
+import { recordChangeProposalEvent, persistLocalJournalNow, genId, getSessionRecoveryStatus, getCurrentSessionFileId, getChatStorageIdentity, sessionLoadMessage, retryUncertainSessionSave, forgetMissingSessionLink } from '../session.js';
 import { readNativePromptProfile } from '../features/feature-native-prompts.js';
 import { captureNativePromptRequest, bindNativePromptReply, stripNativePromptBlocks, renderNativePromptCards, undoNativePrompt } from '../features/feature-prompt-cards.js';
 import { I, EXT_DISPLAY, THEME_PRESETS, WIN_ID, DEFAULT_SYSTEM_PROMPT } from '../constants.js';
@@ -366,7 +367,7 @@ export function postProcessHTMLBlocks(el, inertHTML = false) {
                     button.querySelector('span').textContent = uiText('Copy');
                     button.querySelector('i').className = 'fa-regular fa-copy';
                 }, 1600);
-            } catch (_) { globalThis.toastr?.error('Could not copy code.'); }
+            } catch (_) { copilotNotice?.error('Could not copy code.'); }
         });
     }
     el.querySelectorAll('.scp-html-block-ph').forEach(ph => {
@@ -761,11 +762,11 @@ export function createMsgEl(msg, onCopy, onEdit, onDelete, onRegen) {
     };
 
     actions.appendChild(makeBtn(I.copy, 'Copy', '', () => onCopy(msg)));
-    const pin = makeBtn('', 'Pin to Copilot context', 'scp-x-message-action', () => { const pinned = pinCopilotMessage(msg); syncPin(); globalThis.toastr?.success(pinned ? 'Message pinned to Copilot context.' : 'Message unpinned.'); });
+    const pin = makeBtn('', 'Pin to Copilot context', 'scp-x-message-action', () => { const pinned = pinCopilotMessage(msg); syncPin(); copilotNotice?.success(pinned ? 'Message pinned to Copilot context.' : 'Message unpinned.'); });
     const syncPin = () => syncPinButton(pin, !!copilotContextPin(msg));
     pin.classList.add('scp-copilot-pin'); pin.dataset.messageId = msg.id;
     syncPin(); actions.appendChild(pin);
-    actions.appendChild(makeBtn('<i class="fa-solid fa-code-branch"></i>', 'Branch conversation here', 'scp-x-message-action', () => branchFromMessage(msg.id).catch(error => toastr.error(error.message))));
+    actions.appendChild(makeBtn('<i class="fa-solid fa-code-branch"></i>', 'Branch conversation here', 'scp-x-message-action', () => branchFromMessage(msg.id).catch(error => copilotNotice.error(error.message))));
     actions.appendChild(makeBtn(I.edit, 'Edit', '', () => onEdit(wrap, msg)));
     actions.appendChild(makeBtn(I.refresh, 'Regen', '', () => onRegen(wrap, msg)));
     actions.appendChild(makeBtn(I.trash, 'Delete', 'scp-msg-btn-danger', () => onDelete(wrap, msg)));
@@ -978,12 +979,12 @@ export async function handleDeleteSwipe(wrap, msg) {
     if (!session?.messages.includes(msg) || state.generating || (msg.swipes?.length || 1) < 2) return;
     const swipe = msg.swipes[msg.swipeIndex || 0];
     const confirmed = await showCustomDialog({ type: 'confirm', title: 'Delete current swipe',
-        message: `Delete swipe ${(msg.swipeIndex || 0) + 1} of ${msg.swipes.length}? Other swipes will be kept.` });
+        message: copilotNoticeFormat("Delete swipe {0} of {1}? Other swipes will be kept.", ((msg.swipeIndex || 0) + 1), (msg.swipes.length)) });
     if (!confirmed || getCurrentSession() !== session || getSessionActivationToken() !== activation ||
         msg.swipes[msg.swipeIndex || 0] !== swipe || !deleteCurrentSwipe(session, msg.id)) return;
     _renderMsgBodyContent(wrap, msg);
     updateSwipeBar(wrap, session, msg.id);
-    toastr.success(uiText('Current swipe deleted.'));
+    copilotNotice.success(uiText('Current swipe deleted.'));
 }
 
 export function updateSwipeBar(msgEl, session, msgId) {
@@ -1447,7 +1448,7 @@ export function handleEdit(wrapEl, msg) {
     const commitEdit = (newText, resend = false) => {
         if (getSessionActivationToken() !== activation || getCurrentSession() !== session) return false;
         const sessionObj = session.messages.find(m => m.id === msg.id);
-        if (!sessionObj || sessionObj.content !== original) { toastr.warning(uiText('The message changed while editing. Reopen the editor.')); return false; }
+        if (!sessionObj || sessionObj.content !== original) { copilotNotice.warning(uiText('The message changed while editing. Reopen the editor.')); return false; }
         let receipt;
         if (newText !== original) {
             receipt = recordChangeProposalEvent(session, { id: genId('manual_message'), source: 'copilot-message', sourceMessageId: msg.id,
@@ -1457,7 +1458,7 @@ export function handleEdit(wrapEl, msg) {
             receipt.undoData = { sessionId: session.id, messageId: msg.id, swipeIndex: msg.swipeIndex || 0,
                 swipeId: msg.swipes?.[msg.swipeIndex || 0]?.journalId || 'original', before: original, after: newText };
             receipt.applyPending = true;
-            try { persistLocalJournalNow(session); } catch (error) { toastr.error(error.message); return false; }
+            try { persistLocalJournalNow(session); } catch (error) { copilotNotice.error(error.message); return false; }
         }
         for (const obj of new Set([sessionObj, msg])) {
             if (!obj) continue;
@@ -1630,9 +1631,7 @@ export async function handleDelete(wrapEl, msg) {
     const confirmed = await showCustomDialog({
         type: 'confirm',
         title: 'Delete Message',
-        message: isUser
-            ? 'Delete this message and all subsequent messages?'
-            : 'Delete this assistant message?',
+        message: isUser ? 'Delete this message and all subsequent messages?' : 'Delete this assistant message?',
     });
     if (!confirmed || getSessionActivationToken() !== activation || getCurrentSession() !== session) return;
     if (isUser) {
@@ -1693,6 +1692,25 @@ export function renderSession(session) {
                     } finally { if(retry.isConnected){retry.disabled=false;retry.textContent=t('Retry session load');} }
                 });
                 actions.append(retry);
+            }
+            if (recovery.status === 'load-missing') {
+                const start=document.createElement('button');start.type='button';start.className='scp-action-btn';
+                start.textContent=t('Start a new Copilot conversation');
+                start.addEventListener('click',async()=>{
+                    if(start.disabled)return;
+                    const identity=getChatStorageIdentity(),fileId=getCurrentSessionFileId();
+                    const ok=await showCustomDialog({type:'confirm',title:t('Start a new Copilot conversation'),message:t('Start without the old Copilot link? This does not delete files or change RP messages.')});
+                    if(!ok||getChatStorageIdentity()!==identity||getCurrentSessionFileId()!==fileId)return;
+                    start.disabled=true;
+                    try {
+                        const result=await forgetMissingSessionLink(fileId,{forceDetach:true});
+                        if (['cleared','cleared-unconfirmed'].includes(result.status) && isActiveSessionReady()) {
+                            await import('../index.js').then(m=>m.ensureCopilotChat({refresh:true}));
+                        } else if(box.isConnected) note.textContent=t('Retry did not complete. The original link is kept.');
+                    } catch (_) { if(box.isConnected)note.textContent=t('Retry did not complete. The original link is kept.'); }
+                    finally { if(start.isConnected)start.disabled=false; }
+                });
+                actions.append(start);
             }
             actions.append(manage);box.append(actions);
         }
@@ -2001,7 +2019,7 @@ export function openChangeJournal() {
                 if(event.historical){before=event.historical.before;after=event.historical.after;}
                 if (getCurrentSession() !== session || getSessionActivationToken() !== activationToken) return;
                 openTextDiffModal('Historical change: ' + row.target, journalText(before) ?? '', journalText(after) ?? '');
-            } catch (error) { diff.title = error.message; toastr.warning(error.message, EXT_DISPLAY); }
+            } catch (error) { diff.title = error.message; copilotNotice.warning(error.message, EXT_DISPLAY); }
             finally { diff.disabled = false; }
         });
         actions.appendChild(diff);
@@ -2045,7 +2063,7 @@ export function openChangeJournal() {
         if (row.canUndo) {
             const undo = document.createElement('button'); undo.type = 'button'; undo.textContent = uiText('Undo');
             undo.addEventListener('click', async () => {
-                const approved = await showCustomDialog({ type: 'confirm', title: 'Undo proposed change', message: `Restore the captured prior value for ${row.target}? The value is restored only if the current target still matches the proposal.` });
+                const approved = await showCustomDialog({ type: 'confirm', title: 'Undo proposed change', message: copilotNoticeFormat("Restore the captured prior value for {0}? The value is restored only if the current target still matches the proposal.", (row.target)) });
                 if (!approved || getCurrentSession() !== session || getSessionActivationToken() !== activationToken || generation !== _journalGeneration) return;
                 const current = captureChangeTargetGuard();
                 undo.disabled = true;
@@ -2530,7 +2548,7 @@ export function renderPickerMessages() {
             event.stopPropagation();
             const pinned=toggleRoleplayPin(idx);
             syncPinButton(pin, !!pinned);
-            toastr.success(pinned ? 'Message pinned to Copilot context.' : 'Message unpinned.');
+            copilotNotice.success(pinned ? 'Message pinned to Copilot context.' : 'Message unpinned.');
         });
         row.appendChild(pin);
 
@@ -2715,12 +2733,12 @@ export function showGenerationError(err) {
         htmlMessage: `
             <div class="scp-gen-err-summary">${escHtml(errorSummary)}</div>
             <div class="scp-gen-err-hint">
-                Copy the technical details below and download the Debug Log to report the issue:
+                ${uiText("Copy the technical details below and download the Debug Log to report the issue:")}
             </div>
             <textarea class="scp-gen-err-text" readonly onclick="this.select()">${escHtml(fullError)}</textarea>
             <div class="scp-gen-err-actions">
-                <button type="button" class="scp-gen-err-btn scp-gen-err-copy">${copySvg}<span>Copy Error</span></button>
-                <button type="button" class="scp-gen-err-btn scp-gen-err-dbg">${dlSvg}<span>Download Debug Log</span></button>
+                <button type="button" class="scp-gen-err-btn scp-gen-err-copy">${copySvg}<span>${uiText("Copy Error")}</span></button>
+                <button type="button" class="scp-gen-err-btn scp-gen-err-dbg">${dlSvg}<span>${uiText("Download Debug Log")}</span></button>
             </div>
         `,
         onRender(overlay) {
@@ -2734,7 +2752,7 @@ export function showGenerationError(err) {
                 if (copyTimer) clearTimeout(copyTimer);
                 copyTimer = setTimeout(() => {
                     copyBtn.classList.remove('copied');
-                    copyBtn.innerHTML = `${copySvg}<span>Copy Error</span>`;
+                    copyBtn.innerHTML = `${copySvg}<span>${uiText("Copy Error")}</span>`;
                 }, 1500);
             });
             dbgBtn?.addEventListener('click', () => {

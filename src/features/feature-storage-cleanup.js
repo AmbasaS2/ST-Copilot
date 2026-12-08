@@ -1,3 +1,4 @@
+import { copilotNotice, copilotNoticeFormat, copilotNoticeDetail } from "../utils/sloth-i18n.js";
 ﻿import { EXT_DISPLAY } from '../constants.js';
 import { getCurrentSessionFileId, SESSION_FILE_RE } from '../session.js';
 import { _dbgAdd } from '../utils/util-debug.js';
@@ -57,19 +58,19 @@ async function _collectReferencedIds(ctx) {
 export async function runOrphanCleanup() {
     const ctx = SillyTavern.getContext();
     try {
-        toastr.info('Scanning Copilot session files…', EXT_DISPLAY);
+        copilotNotice.info('Scanning Copilot session files…', EXT_DISPLAY);
         const [onDisk, referenced] = await Promise.all([_listSessionFilesOnDisk(ctx), _collectReferencedIds(ctx)]);
         const candidates = [...onDisk].filter(id => !referenced.has(id));
         _dbgAdd('CLEANUP_SCAN', { onDisk: onDisk.size, referenced: referenced.size, candidates: candidates.length });
         const rows = candidates.slice(0, MAX_LIST_ROWS);
-        const more = candidates.length > rows.length ? `\n…and ${candidates.length - rows.length} more` : '';
+        const more = candidates.length > rows.length ? copilotNoticeFormat("\n…and {0} more", candidates.length-rows.length) : '';
         await showCustomDialog({
             type: 'alert', title: 'Session file scan',
-            message: `${candidates.length} file(s) were not referenced by scanned chats. Some chats may not have been scanned, so no files were deleted.${rows.length ? `\n\n${rows.join('\n')}${more}` : ''}`,
+            message: copilotNoticeFormat("{0} file(s) were not referenced by scanned chats. Some chats may not have been scanned, so no files were deleted.{1}", (candidates.length), (rows.length ? `\n\n${rows.join('\n')}${more}` : '')),
         });
     } catch (e) {
         _dbgAdd('CLEANUP_FAILED', { error: e?.message || String(e) });
         console.error(`[${EXT_DISPLAY}] session file scan failed:`, e);
-        toastr.error(`Session file scan failed: ${e.message}. No files were deleted.`, EXT_DISPLAY, { timeOut: 10000 });
+        copilotNotice.error(copilotNoticeFormat("Session file scan failed: {0}. No files were deleted.", (copilotNoticeDetail(e.message))), EXT_DISPLAY, { timeOut: 10000 });
     }
 }

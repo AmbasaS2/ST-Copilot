@@ -1,3 +1,4 @@
+import { copilotNotice } from "../utils/sloth-i18n.js";
 import { t } from '../utils/sloth-i18n.js';
 import { getCopilotData, requireCopilotData, saveCopilotData, ensureCopilotData, isCopilotDataReady } from '../session.js';
 import { getSettings, saveSettings, getBindingKey } from '../session.js';
@@ -210,7 +211,7 @@ export function renderStatsPane(container) {
         requireCopilotData().stats = { g:{}, c:{}, ch:{} };
         saveCopilotData();
         renderStatsPane(container);
-        toastr.success(t('Statistics cleared.'), EXT_DISPLAY);
+        copilotNotice.success(t('Statistics cleared.'), EXT_DISPLAY);
     });
     danger.appendChild(resetBtn);
     container.appendChild(danger);

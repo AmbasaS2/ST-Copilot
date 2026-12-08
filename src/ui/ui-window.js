@@ -1,3 +1,4 @@
+import { copilotNotice } from "../utils/sloth-i18n.js";
 import { getSettings, saveSettings } from '../session.js';
 import { createWindowModeStore } from '../utils/sloth-runtime.js';
 import { state } from '../state.js';
@@ -683,7 +684,7 @@ export function showWindow() {
     const windowEl = document.getElementById(WIN_ID);
     const iconEl = document.getElementById('scp-dock-icon');
     const s = getSettings();
-    if (!s.enabled) { toastr.warning('ST-Copilot is disabled.', EXT_DISPLAY); return; }
+    if (!s.enabled) { copilotNotice.warning('ST-Copilot is disabled.', EXT_DISPLAY); return; }
     windowMode.set('open');
     if(windowEl) windowEl.style.display = 'flex';
     state.copilotActive = true;
@@ -732,7 +733,7 @@ export function _setupBgUpload(btnId, inputId, onUploadSuccess) {
         inp.onchange = async () => {
             const file = inp.files[0];
             if (!file) return;
-            if (file.size > 25 * 1024 * 1024) { toastr.warning('File is too large (>25MB). Use URL instead.', 'ST-Copilot'); return; }
+            if (file.size > 25 * 1024 * 1024) { copilotNotice.warning('File is too large (>25MB). Use URL instead.', 'ST-Copilot'); return; }
             const url = await _uploadBgToST(file).catch(() => null);
             if (url) {
                 getSettings().windowBgUrl = url;
@@ -742,7 +743,7 @@ export function _setupBgUpload(btnId, inputId, onUploadSuccess) {
                 applyWindowBackground();
                 if (onUploadSuccess) onUploadSuccess();
             } else {
-                toastr.error('Failed to upload background.', 'ST-Copilot');
+                copilotNotice.error('Failed to upload background.', 'ST-Copilot');
             }
         };
         inp.click();

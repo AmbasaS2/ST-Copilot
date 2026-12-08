@@ -1,3 +1,4 @@
+import { copilotNotice } from "../utils/sloth-i18n.js";
 import { localizedAction, localizedModal } from '../ui/ui-expansion.js';
 import { t as uiText } from '../utils/sloth-i18n.js';
 import {
@@ -471,7 +472,7 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
                                     return;
                                 outcome = await recoverJournalReplay(record, { confirmedNative: true });
                             }
-                            if (outcome.status === 'unavailable') globalThis.toastr?.info(outcome.reason);
+                            if (outcome.status === 'unavailable') copilotNotice?.info(outcome.reason);
                             render();
                         }),
                     );

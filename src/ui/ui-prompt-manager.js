@@ -1,3 +1,4 @@
+import { copilotNoticeFormat } from "../utils/sloth-i18n.js";
 import { t as auditLabel } from '../utils/sloth-i18n.js';
 import { t as uiText } from '../utils/sloth-i18n.js';
 import { icon, actionAppearance, decorateAction } from './ui-icons.js';
@@ -118,9 +119,7 @@ export function buildStorageRecoveryRow() {
     if (loadFailure && recovery.status !== 'load-capacity') row.append(localizedButton(recovery.deletedConfirmed ? 'Start fresh after confirmed deletion' : 'Detach link and start fresh', async () => {
         if (!current()) return;
         const ok = await showCustomDialog({ type: 'confirm', title: recovery.deletedConfirmed ? 'Start a fresh session?' : 'Detach link and start fresh?',
-            message: recovery.deletedConfirmed
-                ? 'The old file was deleted. Export the RAM-only draft first if needed, then start a fresh session?'
-                : 'Unlink the old session file from this chat and start a fresh empty session? Any existing file on disk is kept and will NOT be deleted.' });
+            message: recovery.deletedConfirmed ? 'The old file was deleted. Export the RAM-only draft first if needed, then start a fresh session?' : 'Unlink the old session file from this chat and start a fresh empty session? Any existing file on disk is kept and will NOT be deleted.' });
         if (!ok || !current()) return;
         const result = await forgetMissingSessionLink(fileId, { forceDetach: true });
         if ((result.status === 'cleared' || result.status === 'cleared-unconfirmed') && sameChatOwner()) {
@@ -196,7 +195,7 @@ export function buildRecoveryArchiveRows() {
         }));
         row.append(localizedButton('Abandon archived recovery draft', async () => {
             const ok = await showCustomDialog({ type: 'confirm', title: 'Abandon this recovery draft?',
-                message: `This removes the RAM-only recovery copy for ${archive.fileId}. Export it first if you may need it.` });
+                message: copilotNoticeFormat("This removes the RAM-only recovery copy for {0}. Export it first if you may need it.", (archive.fileId)) });
             if (!ok) return;
             if (abandonSessionRecoveryArchive(archive.key, archive.revision)) refreshSessionStorage();
             else note.textContent = uiText('This archived draft changed or belongs to another chat; it was not abandoned.');

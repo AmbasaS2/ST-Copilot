@@ -1,3 +1,4 @@
+import { copilotNotice, copilotNoticeFormat, copilotNoticeDetail } from "../utils/sloth-i18n.js";
 import { t as uiText } from '../utils/sloth-i18n.js';
 import { EXT_DISPLAY, I, THEME_PRESETS } from '../constants.js';
 import { addContextPin } from './feature-context-pins.js';
@@ -260,7 +261,7 @@ function _buildFieldRow(fieldDef, getValueFn, onDirtyFn) {
     input.value = initialVal;
     row.appendChild(input);
     const pin=document.createElement('button');pin.type='button';pin.className='scp-action-btn';pin.textContent=uiText('Pin field to context');
-    pin.addEventListener('click',()=>{const entity=getActiveCharacterEntities().find(item=>item.id===_selectedEntityId);if(!entity){toastr.info('Use a text pin for persona fields.');return;}addContextPin('character',{avatar:entity.avatar,field:fieldDef.key},String(getValueFn()||''),entity.name+' · '+fieldDef.label);toastr.success('Character field pinned.');});labelRow.append(pin);
+    pin.addEventListener('click',()=>{const entity=getActiveCharacterEntities().find(item=>item.id===_selectedEntityId);if(!entity){copilotNotice.info('Use a text pin for persona fields.');return;}addContextPin('character',{avatar:entity.avatar,field:fieldDef.key},String(getValueFn()||''),entity.name+' · '+fieldDef.label);copilotNotice.success('Character field pinned.');});labelRow.append(pin);
 
     const triggerExactCalc = async (text) => {
         try {
@@ -358,11 +359,11 @@ function _buildCurrentInfoTab(entity, saveBtn, revertBtn) {
                 delete dirty[key];
             }
             _currentIsDirty = false;
-            toastr.success(uiText('Saved.'), EXT_DISPLAY);
+            copilotNotice.success(uiText('Saved.'), EXT_DISPLAY);
             _renderCharDetail(entity);
             return true;
         } catch (e) {
-            toastr.error(`Failed: ${e.message}`, EXT_DISPLAY);
+            copilotNotice.error(copilotNoticeFormat("Failed: {0}", (copilotNoticeDetail(e.message))), EXT_DISPLAY);
             saveBtn.innerHTML = origLabel;
             updateBtns();
             return false;

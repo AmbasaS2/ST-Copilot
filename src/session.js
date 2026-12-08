@@ -1,3 +1,4 @@
+import { copilotNotice, copilotNoticeFormat, copilotNoticeDetail } from "./utils/sloth-i18n.js";
 import { createDataStore, readServerData, writeServerData, withDataLock } from './utils/sloth-data-store.js';
 import { t } from './utils/sloth-i18n.js';
 import { createLocalJournalStore } from './features/feature-local-journal.js';
@@ -45,7 +46,7 @@ const copilotDataStore = createDataStore({
         else globalThis.removeEventListener?.('beforeunload', warnUnsavedData);
         if (status.error) {
             _dbgAdd('DATA_STORAGE_ERROR', { error: status.error });
-            globalThis.toastr?.warning(t('Copilot data could not be saved or loaded. Check the storage status in Settings.'), EXT_DISPLAY);
+            copilotNotice?.warning(t('Copilot data could not be saved or loaded. Check the storage status in Settings.'), EXT_DISPLAY);
         }
         globalThis.document?.dispatchEvent(new Event('scp-data-status'));
     }
@@ -1018,7 +1019,7 @@ function _queueFileWrite(fileId, payload, beforeWrite, afterWrite, write = _save
                 bucket: bucketRef || reservation.bucket || resolved.bucket, chatId: resolved.chat_id_reference, owner: _copyPayload(fileOwner),
                 resolution: 'confirmed', status: 'unsaved', capacityBlocked: true });
             if (!_saveQueue.has(fileId)) _saveQueue.set(fileId, { timer: null, payload: resolved, bucketRef: bucketRef || reservation.bucket || resolved.bucket });
-            if (_currentSessionFileId === fileId) toastr.warning('Recovery storage is full. The current RAM draft is preserved; export it or retry after freeing an archived recovery slot.', EXT_DISPLAY, { timeOut: 15000 });
+            if (_currentSessionFileId === fileId) copilotNotice.warning('Recovery storage is full. The current RAM draft is preserved; export it or retry after freeing an archived recovery slot.', EXT_DISPLAY, { timeOut: 15000 });
             return false;
         }
         const base = _trustedBases.get(fileId);
@@ -1029,7 +1030,7 @@ function _queueFileWrite(fileId, payload, beforeWrite, afterWrite, write = _save
             _uncertainWrites.set(fileId, { candidate: resolved, base: base ? { ...base } : null,
                 bucket: latestBucket, chatId: resolved.chat_id_reference, owner: _copyPayload(_fileOwners.get(fileId)), resolution: 'confirmed', status: 'unsaved' });
             if (!_saveQueue.has(fileId)) _saveQueue.set(fileId, { timer: null, payload: resolved, bucketRef: latestBucket });
-            if (_currentSessionFileId === fileId) toastr.warning('Session changes are not saved. Retry or export them in Sessions → Session files. This RAM-only draft may be lost on reload or tab close.', EXT_DISPLAY, { timeOut: 15000 });
+            if (_currentSessionFileId === fileId) copilotNotice.warning('Session changes are not saved. Retry or export them in Sessions → Session files. This RAM-only draft may be lost on reload or tab close.', EXT_DISPLAY, { timeOut: 15000 });
         }
         let published = false;
         if (success === true) {
@@ -1260,6 +1261,25 @@ export async function readSessionFile(fileId, { legacy = false, expectedOwner = 
 }
 
 // Legacy callers can distinguish a missing file from any unsafe read.
+async function readOptionalSessionFile(fileId, options = {}) {
+    const result = await readSessionFile(fileId, options);
+    if (result.kind !== 'unavailable') return result;
+    try {
+        if (typeof fileId !== 'string' || !SESSION_FILE_RE.test(fileId) || /[\\/]/.test(fileId)) return result;
+        const url = _sessionFileUrl(fileId);
+        const ctx = SillyTavern.getContext();
+        const response = await fetch('/api/files/verify', {
+            method: 'POST', cache: 'no-store',
+            headers: { ...ctx.getRequestHeaders(), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ urls: [url] }),
+        });
+        if (!response.ok || response.redirected) return result;
+        const verified = await response.json();
+        if (Object.hasOwn(verified || {}, url) && verified[url] === false) return { kind: 'missing' };
+    } catch (_) {}
+    return result;
+}
+
 export async function loadSessionFile(fileId) {
     const result = await readSessionFile(fileId, { legacy: true });
     return result.kind === 'file' ? result.payload : result.kind === 'missing' ? null : false;
@@ -1574,7 +1594,7 @@ function _retryUncertainSessionSave(fileId) {
                 record.status = 'unsaved';
                 const old = _saveQueue.get(fileId); if (old) clearTimeout(old.timer);
                 _saveQueue.set(fileId, { timer: null, payload: latest, bucketRef: record.bucket });
-                if (_currentSessionFileId === fileId) toastr.warning('The latest session changes are not saved. Retry or export this RAM-only draft before reload or tab close, when it may be lost.', EXT_DISPLAY, { timeOut: 15000 });
+                if (_currentSessionFileId === fileId) copilotNotice.warning('The latest session changes are not saved. Retry or export this RAM-only draft before reload or tab close, when it may be lost.', EXT_DISPLAY, { timeOut: 15000 });
                 return { status: 'unsaved' };
             }
             trusted = await _trustedFile(latest);
@@ -2196,7 +2216,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
         // One short warning per blocked chat/file/reason. The window itself
         // retains the specific explanation and recovery controls.
         if ((notify || capacityDenied) && previous?.kind !== kind) {
-            toastr.warning(t(sessionLoadMessage('load-' + kind)), EXT_DISPLAY, { timeOut: 4500 });
+            copilotNotice.warning(t(sessionLoadMessage('load-' + kind)), EXT_DISPLAY, { timeOut: 4500 });
         }
     };
     // Merely visiting a branch or old chat must never create a new session file.
@@ -2253,7 +2273,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
             const retainedBucket = conflict?.draft?.bucket || conflict?.bucket || uncertainConflict?.bucket ||
                 queuedConflict?.bucketRef || holdConflict?.bucket || _reservations.get(protectedConflictId)?.bucket || null;
             if (retainedBucket && !_archiveRecoveryDraft(_owner(ctx), chatId, protectedConflictId, _snapshotBucket(retainedBucket), conflict?.identity || identity)) {
-                toastr.warning('Recovery storage is full. Start fresh was stopped; export or abandon an archived recovery draft first.', EXT_DISPLAY, { timeOut: 15000 });
+                copilotNotice.warning('Recovery storage is full. Start fresh was stopped; export or abandon an archived recovery draft first.', EXT_DISPLAY, { timeOut: 15000 });
                 return { status: 'capacity' };
             }
             if (retainedBucket && conflict) conflict.draft = { _version: 4, chat_id_reference: chatId, bucket: _snapshotBucket(retainedBucket) };
@@ -2281,7 +2301,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
         if (!noChat) {
             replacementFileId = _newFileId();
             if (!_hasRecoveryCapacity(_owner(ctx), chatId, replacementFileId)) {
-                toastr.warning('Recovery storage is full. Clear All was stopped; export or abandon an archived draft first.', EXT_DISPLAY, { timeOut: 15000 });
+                copilotNotice.warning('Recovery storage is full. Clear All was stopped; export or abandon an archived draft first.', EXT_DISPLAY, { timeOut: 15000 });
                 return { status: 'capacity' };
             }
             replacementReservation = { identity, chatId, onDisk: false, bucket: _emptyBucket(), pendingActivation: true };
@@ -2309,7 +2329,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
                 // Otherwise the server delete could remove the only recoverable copy.
                 if (!_bucketHasContent(deletingHold.bucket)) _pendingLinkHolds.delete(deletingHoldKey);
                 else if (!_archivePendingLinkHold(deletingHoldKey) && _pendingLinkHolds.has(deletingHoldKey)) {
-                    toastr.warning('The RAM recovery draft could not be archived safely. Clear All was stopped; export it before retrying.', EXT_DISPLAY, { timeOut: 15000 });
+                    copilotNotice.warning('The RAM recovery draft could not be archived safely. Clear All was stopped; export it before retrying.', EXT_DISPLAY, { timeOut: 15000 });
                     releaseReplacement();
                     return { status: 'unconfirmed' };
                 }
@@ -2317,7 +2337,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
             const deleted = !_hasAmbiguousWrite(oldFileId) && await deleteSessionFile(oldFileId);
             if (!deleted) {
                 _dbgAdd('SESSION_FILE_DELETE_FAILED', { oldFileId });
-                toastr.warning('Could not confirm deletion of the old session file. The existing session is preserved and saving is paused.', EXT_DISPLAY, { timeOut: 15000 });
+                copilotNotice.warning('Could not confirm deletion of the old session file. The existing session is preserved and saving is paused.', EXT_DISPLAY, { timeOut: 15000 });
                 if (pending) _saveQueue.set(oldFileId, { ...pending, timer: null });
                 releaseReplacement();
                 return { status: 'unconfirmed' };
@@ -2407,7 +2427,8 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
         JSON.stringify(_fileOwners.get(_currentSessionFileId)) === JSON.stringify(_owner(ctx));
     const reservationMetadataAligned = meta?.format === 'cleared' ||
         (meta?.format === 'v4' && meta.file_id === _currentSessionFileId && meta.chat_id === chatId) ||
-        (!meta?.file_id && !activeReservation?.copyDestination);
+        (!meta?.file_id && !activeReservation?.copyDestination) ||
+        (activeReservation?.missingParentId === meta?.file_id && meta?.chat_id !== chatId);
     if (!_blockedLoad && identity === _loadedChatIdentity && reservationBindingCurrent && reservationMetadataAligned) return;
 
     // Flush the previous file in the background; another chat must not wait for a stalled upload.
@@ -2478,7 +2499,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
             blockLoad(ackedLink.sourceId, 'copy', copyFailure.draft || null, null, false);
             const restored = await copyRecoverySession(ackedLink.sourceId);
             if (!restored?.bodyInstalled && !superseded()) {
-                toastr.warning('Could not automatically finish copying parent sessions into this branch. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
+                copilotNotice.warning('Could not automatically finish copying parent sessions into this branch. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
             }
             return restored;
         }
@@ -2626,7 +2647,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
         if (failure?.acked) {
             const restored = await copyRecoverySession(reservation.sourceId);
             if (!restored?.bodyInstalled && !superseded()) {
-                toastr.warning('Could not automatically finish copying parent sessions into this branch. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
+                copilotNotice.warning('Could not automatically finish copying parent sessions into this branch. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
             }
             return restored;
         }
@@ -2685,7 +2706,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
             blockLoad(sourceId, 'copy', prior.draft || null, null, false);
             const restored = await copyRecoverySession(sourceId);
             if (!restored?.bodyInstalled && !superseded()) {
-                toastr.warning('Could not automatically finish copying parent sessions into this branch. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
+                copilotNotice.warning('Could not automatically finish copying parent sessions into this branch. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
             }
             return restored;
         }
@@ -2710,7 +2731,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
             if (priorCopy.kind === 'copy' && priorCopy.acked) {
                 const restored = await copyRecoverySession(meta.file_id);
                 if (!restored?.bodyInstalled && !superseded()) {
-                    toastr.warning('Could not automatically finish copying parent sessions into this branch. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
+                    copilotNotice.warning('Could not automatically finish copying parent sessions into this branch. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
                 }
                 return restored;
             }
@@ -2719,7 +2740,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
         const closedDraft = _closedDrafts.get(meta.file_id);
         if (_closedFiles.has(meta.file_id) && _recordMatches(closedDraft, meta.file_id, ctx)) {
             _applyLoadedState({ fileId: meta.file_id, bucket: closedDraft.bucket, onDisk: true, chatId, identity });
-            toastr.warning('Session deletion was not confirmed. Saving is paused; export the draft or retry Clear All.', EXT_DISPLAY, { timeOut: 15000 });
+            copilotNotice.warning('Session deletion was not confirmed. Saving is paused; export the draft or retry Clear All.', EXT_DISPLAY, { timeOut: 15000 });
             return;
         }
         // Never attach or flush another owner or chat's unresolved draft.
@@ -2740,7 +2761,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
             const recovery = await retryUncertainSessionSave(meta.file_id);
             if (superseded()) return;
             _applyLoadedState({ fileId: meta.file_id, bucket: recoveryRecord.bucket, onDisk: recovery.status === 'confirmed' || recoveryRecord.base?.kind === 'file', chatId, identity });
-            if (_uncertainWrites.has(meta.file_id)) toastr.warning('Session changes are not yet saved. Open the proposal to retry the save check.', EXT_DISPLAY, { timeOut: 15000 });
+            if (_uncertainWrites.has(meta.file_id)) copilotNotice.warning('Session changes are not yet saved. Open the proposal to retry the save check.', EXT_DISPLAY, { timeOut: 15000 });
             return;
         }
         if (meta.chat_id === chatId) {
@@ -2781,11 +2802,20 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
             onDisk = !!payload;
         } else {
             // An inherited parent pointer is read-only until an explicit copy or detach.
-            const parent = await readSessionFile(meta.file_id, { expectedOwner: _owner(ctx), expectedChatId: meta.chat_id });
+            const parent = await readOptionalSessionFile(meta.file_id, { expectedOwner: _owner(ctx), expectedChatId: meta.chat_id });
             if (superseded()) return;
             if (parent.kind === 'missing') {
-                reportMissingLink(meta.file_id, 'branch-parent-missing');
-                return;
+                const owner = _owner(ctx), freshId = _newFileId();
+                if (!_hasRecoveryCapacity(owner, chatId, freshId)) {
+                    blockLoad(meta.file_id, 'capacity'); return { status: 'capacity', fileId: meta.file_id };
+                }
+                _fileOwners.set(freshId, owner);
+                _trustedBases.set(freshId, { kind: 'missing' });
+                const bucket = _emptyBucket();
+                _reservations.set(freshId, { identity, chatId, onDisk: false, bucket, missingParentId: meta.file_id });
+                _applyLoadedState({ fileId: freshId, bucket, onDisk: false, chatId, identity });
+                _dbgAdd('STORAGE_IMPORTED_PARENT_ABSENT', { fileId: meta.file_id, chatId });
+                return { status: 'ready-empty', fileId: freshId };
             }
             if ((parent.kind === 'file' || parent.kind === 'conflict') && parent.payload) {
                 offerSessionCopy(meta.file_id, parent.payload, null, 'branch-auto-fork');
@@ -2826,9 +2856,12 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
             offerSessionCopy(meta.file_id, explicit.payload, null, 'legacy-v3-auto-fork');
             return;
         } else {
-            payload = meta?.format === 'cleared' ? null : await loadSessionFile(legacyId);
+            const legacy = meta?.format === 'cleared' ? { kind: 'missing' } : await readOptionalSessionFile(legacyId, { legacy: true });
             if (superseded()) return;
-            if (payload === false) { _trustedBases.delete(targetFileId); blockLoad(legacyId, 'unavailable', null, null, true, 'legacy-unavailable'); return; }
+            if (legacy.kind !== 'missing' && legacy.kind !== 'file') {
+                _trustedBases.delete(targetFileId); blockLoad(legacyId, legacy.kind, null, null, true, 'legacy-' + legacy.kind); return;
+            }
+            payload = legacy.kind === 'file' ? legacy.payload : null;
         }
 
         if (!payload && meta?.format !== 'cleared') {
@@ -3544,7 +3577,7 @@ export async function commitSessionPromptProposal(session, proposal, target, rep
         if (!_saveQueue.has(id)) _saveQueue.set(id, { timer: null, payload: pending?.payload || {
             _version: 4, chat_id_reference: value.chat_id_reference, updated_at: Date.now(), bucket: _snapshotBucket(originalBucket),
         } });
-        if (_currentSessionFileId === id) toastr.warning('Session save could not be confirmed. Writes are paused; retry from the proposal editor.', EXT_DISPLAY, { timeOut: 15000 });
+        if (_currentSessionFileId === id) copilotNotice.warning('Session save could not be confirmed. Writes are paused; retry from the proposal editor.', EXT_DISPLAY, { timeOut: 15000 });
         return null;
     });
     if (success === null) return null;
@@ -3875,9 +3908,9 @@ export function exportCurrentSession() {
         a.download = `st-copilot-session-${safeName}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        toastr.success('Session exported.', EXT_DISPLAY);
+        copilotNotice.success('Session exported.', EXT_DISPLAY);
     } catch (e) {
-        toastr.error(`Export failed: ${e.message}`, EXT_DISPLAY);
+        copilotNotice.error(copilotNoticeFormat("Export failed: {0}", (copilotNoticeDetail(e.message))), EXT_DISPLAY);
     }
 }
 
@@ -3898,12 +3931,12 @@ export function importSession(onSuccessCallback) {
                 return ids.some(id => typeof id !== 'string' || !id.trim()) || new Set(ids).size !== ids.length;
             });
             if (!data.session || hasTransientRows || invalidAttachmentIds || !_validBucket({ activeSessionId: data.session.id, sessions: [data.session] })) {
-                toastr.error('Invalid session file.', EXT_DISPLAY); return;
+                copilotNotice.error('Invalid session file.', EXT_DISPLAY); return;
             }
             const ok = await showCustomDialog({
                 type: 'confirm',
                 title: 'Import Session',
-                message: `Import session "${data.session.name || 'unnamed'}"${data.charName ? ` (from ${data.charName})` : ''}? It will be added to the current chat metadata.`,
+                message: copilotNoticeFormat("Import session \"{0}\"{1}? It will be added to the current chat metadata.", ((data.session.name || copilotNoticeDetail('unnamed'))), (data.charName ? copilotNoticeFormat(" (from {0})", (data.charName)) : '')),
             });
             if (!ok || !isChatStorageBindingCurrent(binding)) return;
             const bucket = getChatBucket();
@@ -3924,16 +3957,16 @@ export function importSession(onSuccessCallback) {
                     entry.reason = 'Imported character undo data is unsupported. No character write is allowed.';
                 }
             }
-            if (!_validBucket({ ...bucket, activeSessionId: imported.id, sessions: [...bucket.sessions, imported] })) { toastr.error('Invalid session file.', EXT_DISPLAY); return; }
+            if (!_validBucket({ ...bucket, activeSessionId: imported.id, sessions: [...bucket.sessions, imported] })) { copilotNotice.error('Invalid session file.', EXT_DISPLAY); return; }
             bucket.sessions.push(imported);
             _knownSessions.add(imported);
             bucket.activeSessionId = imported.id;
             _activationGeneration++;
             saveSessionsToMetadata();
-            toastr.success(`Session "${escHtml(imported.name)}" imported.`, EXT_DISPLAY);
+            copilotNotice.success(copilotNoticeFormat("Session \"{0}\" imported.", (escHtml(imported.name))), EXT_DISPLAY);
             if (onSuccessCallback) onSuccessCallback();
         } catch (e) {
-            toastr.error(`Import failed: ${e.message}`, EXT_DISPLAY);
+            copilotNotice.error(copilotNoticeFormat("Import failed: {0}", (copilotNoticeDetail(e.message))), EXT_DISPLAY);
         }
     };
     inp.click();

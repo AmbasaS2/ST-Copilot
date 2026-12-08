@@ -1,3 +1,4 @@
+import { copilotNotice } from "./sloth-i18n.js";
 import { t } from './sloth-i18n.js';
 import { showCustomDialog } from './util-dom.js';
 
@@ -115,7 +116,7 @@ export function setupPersonaSettings(getSettings,saveSettings) {
         selectPreset(id);
     });
     const bind=(key,handler)=>root.querySelector('[data-scp-persona-action="'+key+'"]').addEventListener('click',async()=>{
-        try{await handler();}catch(error){globalThis.toastr?.error(error.message||String(error));}
+        try{await handler();}catch(error){copilotNotice?.error(error.message||String(error));}
     });
     bind('apply-profile',()=>{
         const draft=read(), current=active(), id=activeId();

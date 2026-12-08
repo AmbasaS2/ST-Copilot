@@ -1,3 +1,4 @@
+import { copilotNotice, copilotNoticeFormat, copilotNoticeDetail } from "../utils/sloth-i18n.js";
 import { EXT_DISPLAY, I } from '../constants.js';
 import { getSettings, saveSettings, getCurrentSession, getActiveSession, addMessage, saveSessionsToMetadata, genId, releaseChangeProposalOperation, isChangeProposalOperationLive, getProposalSwipeIdentity, getAcknowledgedChangeJournal, getChangeJournal, recordChangeProposalEvent, prepareChangeProposalEvent, transitionChangeProposalEvent, captureChangeTargetGuard, isValidCharacterUndoData, isChangeProposalIdUnique } from '../session.js';
 import { escHtml } from '../utils/util-dom.js';
@@ -129,7 +130,7 @@ export function refreshAltGreetingsPickers() {
 }
 
 export async function applyCharChanges(changes, char, afterMsgId = null, writeOptions = {}) {
-    if (!char) { toastr.error('[CharEdit] No active character.', EXT_DISPLAY); return []; }
+    if (!char) { copilotNotice.error('[CharEdit] No active character.', EXT_DISPLAY); return []; }
     const successLog = [];
 
     for (const change of changes) {
@@ -144,7 +145,7 @@ export async function applyCharChanges(changes, char, afterMsgId = null, writeOp
                     successLog.push(change);
                 } else {
                     const idx = (change.index || 1) - 1;
-                    if (idx < 0 || idx >= greetings.length) { toastr.warning(`[CharEdit] Greeting index ${change.index} out of range.`, EXT_DISPLAY); continue; }
+                    if (idx < 0 || idx >= greetings.length) { copilotNotice.warning(copilotNoticeFormat("[CharEdit] Greeting index {0} out of range.", (change.index)), EXT_DISPLAY); continue; }
 
                     if (action === 'overwrite') {
                         greetings[idx] = change.value || '';
@@ -157,7 +158,7 @@ export async function applyCharChanges(changes, char, afterMsgId = null, writeOp
                         let allMatched = true;
                         for (const patch of (change.patches || [])) {
                             const { result, matched, reason } = applySearchReplaceToField(current, patch.search || '', patch.replace || '');
-                            if (!matched) { toastr.warning(`[CharEdit] SEARCH ${reason === 'ambiguous' ? 'is ambiguous (matches several places)' : 'not found'} in greeting #${change.index}.`, EXT_DISPLAY); allMatched = false; break; }
+                            if (!matched) { copilotNotice.warning(copilotNoticeFormat("[CharEdit] SEARCH {0} in greeting #{1}.", (copilotNoticeDetail(reason === 'ambiguous' ? 'is ambiguous (matches several places)' : 'not found')), (change.index)), EXT_DISPLAY); allMatched = false; break; }
                             current = result;
                         }
                         if (!allMatched) continue;
@@ -183,7 +184,7 @@ export async function applyCharChanges(changes, char, afterMsgId = null, writeOp
                 let allMatched = true;
                 for (const patch of (change.patches || [])) {
                     const { result, matched, reason } = applySearchReplaceToField(current, patch.search || '', patch.replace || '');
-                    if (!matched) { toastr.warning(`[CharEdit] SEARCH ${reason === 'ambiguous' ? 'is ambiguous (matches several places)' : 'not found'} in field "${field}": "${(patch.search || '').slice(0, 60)}…"`, EXT_DISPLAY, { timeOut: 8000 }); allMatched = false; break; }
+                    if (!matched) { copilotNotice.warning(copilotNoticeFormat("[CharEdit] SEARCH {0} in field \"{1}\": \"{2}…\"", (copilotNoticeDetail(reason === 'ambiguous' ? 'is ambiguous (matches several places)' : 'not found')), (field), ((patch.search || '').slice(0, 60))), EXT_DISPLAY, { timeOut: 8000 }); allMatched = false; break; }
                     current = result;
                 }
                 if (!allMatched) continue;
@@ -193,7 +194,7 @@ export async function applyCharChanges(changes, char, afterMsgId = null, writeOp
         } catch (e) {
             if (e?.code === 'JOURNAL_HOST_UNAVAILABLE') throw e;
             console.error(`[ST-Copilot-Debug] Failed on char field "${field}":`, e);
-            toastr.error(`[CharEdit] Failed on "${field}": ${e.message}`, EXT_DISPLAY, { timeOut: 10000 });
+            copilotNotice.error(copilotNoticeFormat("[CharEdit] Failed on \"{0}\": {1}", (field), (copilotNoticeDetail(e.message))), EXT_DISPLAY, { timeOut: 10000 });
         }
     }
 
@@ -526,7 +527,7 @@ export function renderCharCreationCard(creationData, msgEl) {
     createBtn.addEventListener('click', async () => {
         if (!currentCard() || createBtn.disabled) return;
         if (!editableData.name?.trim()) {
-            toastr.warning('Character name is required.', EXT_DISPLAY);
+            copilotNotice.warning('Character name is required.', EXT_DISPLAY);
             inputs.name.focus();
             return;
         }
@@ -539,13 +540,13 @@ export function renderCharCreationCard(creationData, msgEl) {
             await createCharacterProposalWithIntent(journalSession, proposalId, proposal, creationData, sourceCurrent);
             if (!sourceCurrent()) return;
             logCharCreationHistory(proposal, 'Applied', card.dataset.for, journalSession);
-            toastr.success(`Character "${escHtml(proposal.name)}" created!`, EXT_DISPLAY);
+            copilotNotice.success(copilotNoticeFormat("Character \"{0}\" created!", (escHtml(proposal.name))), EXT_DISPLAY);
             stripAndRemove();
         } catch (e) {
             if (!sourceCurrent()) return;
             await transitionChangeProposalEvent(journalSession, proposalId, 'failed', { reason: `Outcome uncertain: ${e.message}` });
             console.error('[ST-Copilot-Debug] Character creation UI error:', e);
-            toastr.error(`Failed: ${e.message}`, EXT_DISPLAY, { timeOut: 10000 });
+            copilotNotice.error(copilotNoticeFormat("Failed: {0}", (copilotNoticeDetail(e.message))), EXT_DISPLAY, { timeOut: 10000 });
             if (e?.code === 'JOURNAL_HOST_UNAVAILABLE') {
                 createBtn.disabled = true;
                 createBtn.title = e.message;
@@ -746,10 +747,10 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         const edited = editableChanges.some(change => getProposalItemVersion(change) !== change.sourceItemVersion);
         if (!edited) return false;
         if (!_syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource)) {
-            toastr.warning('[CharEdit] The edited source could not be verified and saved. No rejection was recorded.', EXT_DISPLAY);
+            copilotNotice.warning('[CharEdit] The edited source could not be verified and saved. No rejection was recorded.', EXT_DISPLAY);
             return true;
         }
-        toastr.info('[CharEdit] The edited text is now a separate pending proposal. Review it again before rejecting.', EXT_DISPLAY);
+        copilotNotice.info('[CharEdit] The edited text is now a separate pending proposal. Review it again before rejecting.', EXT_DISPLAY);
         refreshJournalItems();
         return true;
     };
@@ -897,18 +898,18 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
                 if (!savedChanges.includes(change)) {
                     const journalFailed = await transitionChangeProposalEvent(journalSession, change.proposalId, 'failed', { reason: 'The character save failed or its target could not be resolved.' });
                     if (journalFailed) { itemStates[ci] = 'failed'; _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource); }
-                    toastr.error('[CharEdit] Change was not saved; the journal records failure only after its save is confirmed.', EXT_DISPLAY);
+                    copilotNotice.error('[CharEdit] Change was not saved; the journal records failure only after its save is confirmed.', EXT_DISPLAY);
                     applyBtn.disabled = false; applyBtn.textContent = '\u2713';
                     return;
                 }
                 if (!await transitionChangeProposalEvent(journalSession, change.proposalId, 'applied')) {
-                    toastr.warning('[CharEdit] Character saved, but the journal status could not be confirmed. It remains pending in the journal.', EXT_DISPLAY);
+                    copilotNotice.warning('[CharEdit] Character saved, but the journal status could not be confirmed. It remains pending in the journal.', EXT_DISPLAY);
                     applyBtn.disabled = false; applyBtn.textContent = '\u2713';
                     return;
                 }
                 if (!currentCard()) return;
                 logCharEditHistory([change], 'Applied', msgId, char.name, journalSession);
-                toastr.success(`[CharEdit] Change applied to ${char.name}.`, EXT_DISPLAY);
+                copilotNotice.success(copilotNoticeFormat("[CharEdit] Change applied to {0}.", (char.name)), EXT_DISPLAY);
                 itemStates[ci] = 'applied'; _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
 
                 item.classList.add('scp-lb-item-applied');
@@ -918,8 +919,8 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             } catch (err) {
                 if (!currentCard()) return;
                 const lateEditPersisted = _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
-                if (!lateEditPersisted) toastr.warning('[CharEdit] A later editor value could not be confirmed in the proposal source; it remains visible for recovery.', EXT_DISPLAY);
-                toastr.error(`Failed: ${err.message}`, EXT_DISPLAY);
+                if (!lateEditPersisted) copilotNotice.warning('[CharEdit] A later editor value could not be confirmed in the proposal source; it remains visible for recovery.', EXT_DISPLAY);
+                copilotNotice.error(copilotNoticeFormat("Failed: {0}", (copilotNoticeDetail(err.message))), EXT_DISPLAY);
                 applyBtn.disabled = false; applyBtn.textContent = '\u2713';
             } finally {
                 refreshJournalItems();
@@ -934,7 +935,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             if (getProposalItemVersion(editableChanges[ci]) !== editableChanges[ci].sourceItemVersion) { persistEditedSourceBeforeDecision(); return; }
             if (isProposalSourceIdentityBlocked(journalSession, editableChanges[ci]) || itemStates[ci] !== 'pending' || isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === editableChanges[ci].proposalId))) return;
             if (isProposalSourceIdentityBlocked(journalSession, editableChanges[ci]) || !await transitionChangeProposalEvent(journalSession, editableChanges[ci].proposalId, 'rejected')) {
-                toastr.warning('[CharEdit] Rejection was not confirmed in the session journal.', EXT_DISPLAY);
+                copilotNotice.warning('[CharEdit] Rejection was not confirmed in the session journal.', EXT_DISPLAY);
                 return;
             }
             if (!currentCard()) return;
@@ -1082,7 +1083,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
     applyAllBtn.addEventListener('click', async () => {
         if (!currentCard()) return;
         if (editableChanges.some(change => getProposalItemVersion(change) !== change.sourceItemVersion) && !_syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource)) {
-            toastr.error('Edited character source could not be durably preserved; Apply All is blocked.', EXT_DISPLAY);
+            copilotNotice.error('Edited character source could not be durably preserved; Apply All is blocked.', EXT_DISPLAY);
             return;
         }
         const pendingIndices = [];
@@ -1112,7 +1113,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
                 const confirmed = await transitionChangeProposalEvent(journalSession, change.proposalId, status,
                     applied ? {} : { reason: 'The character save failed or its target could not be resolved.' });
                 if (!confirmed) {
-                    toastr.warning('[CharEdit] A character outcome could not be confirmed in the session journal.', EXT_DISPLAY);
+                    copilotNotice.warning('[CharEdit] A character outcome could not be confirmed in the session journal.', EXT_DISPLAY);
                     continue;
                 }
                 if (!currentCard()) return;
@@ -1125,7 +1126,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             }
             if (accepted.length) {
                 logCharEditHistory(accepted, 'Applied', msgId, char.name, journalSession);
-                toastr.success(`[CharEdit] ${accepted.length} change(s) applied to ${char.name}.`, EXT_DISPLAY);
+                copilotNotice.success(copilotNoticeFormat("[CharEdit] {0} change(s) applied to {1}.", (accepted.length), (char.name)), EXT_DISPLAY);
             }
             _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
             countBadge.textContent = `${getPending()} pending`; updateFooter();
@@ -1134,8 +1135,8 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             if (!currentCard()) return;
             if (!hostApplyStarted) for (const change of prepared) await prepareChangeProposalEvent(journalSession, change.proposalId, { applyPending: undefined, operationOwner: change });
             const lateEditPersisted = _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
-            if (!lateEditPersisted) toastr.warning('[CharEdit] A later editor value could not be confirmed in the proposal source; it remains visible for recovery.', EXT_DISPLAY);
-            toastr.error(`Failed: ${e.message}`, EXT_DISPLAY);
+            if (!lateEditPersisted) copilotNotice.warning('[CharEdit] A later editor value could not be confirmed in the proposal source; it remains visible for recovery.', EXT_DISPLAY);
+            copilotNotice.error(copilotNoticeFormat("Failed: {0}", (copilotNoticeDetail(e.message))), EXT_DISPLAY);
             applyAllBtn.disabled = false; applyAllBtn.textContent = 'Apply All';
         } finally {
             refreshJournalItems();
@@ -1149,7 +1150,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         for (const { change, i } of pending) {
             if (!currentCard()) return;
             if (!await transitionChangeProposalEvent(journalSession, change.proposalId, 'rejected')) {
-                toastr.warning('[CharEdit] Rejection was not confirmed in the session journal.', EXT_DISPLAY);
+                copilotNotice.warning('[CharEdit] Rejection was not confirmed in the session journal.', EXT_DISPLAY);
                 continue;
             }
             if (!currentCard()) return;

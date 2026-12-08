@@ -1,3 +1,4 @@
+import { copilotNotice } from "../utils/sloth-i18n.js";
 import { t as uiText } from '../utils/sloth-i18n.js';
 import { actionAppearance, decorateAction, icon } from './ui-icons.js';
 export function setCopilotMenuOpen(open) {
@@ -30,7 +31,7 @@ export function action(label, handler, className = 'scp-action-btn', localize = 
             if (!node.classList.contains('scp-hbtn-close')) assertCurrentContext(node);
             await handler(event);
         } catch (error) {
-            globalThis.toastr?.error(error.message || String(error), uiText('Copilot (Sloth)'));
+            copilotNotice?.error(error.message || String(error), uiText('Copilot (Sloth)'));
         }
     });
     return node;
@@ -72,7 +73,7 @@ export function toggle(label, checked, handler) {
             await handler(box.checked);
         } catch (error) {
             box.checked = !box.checked;
-            globalThis.toastr?.error(error.message);
+            copilotNotice?.error(error.message);
         }
     });
     return wrap;

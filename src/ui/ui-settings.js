@@ -1,3 +1,4 @@
+import { copilotNotice, copilotNoticeFormat, copilotNoticeDetail } from "../utils/sloth-i18n.js";
 import { t as auditLabel } from '../utils/sloth-i18n.js';
 import { localizedAction as auditAction } from './ui-expansion.js';
 import { t as uiText } from '../utils/sloth-i18n.js';
@@ -504,15 +505,15 @@ export function buildThemeEditor(containerOverride) {
         if (val.startsWith('__preset__') || val === '__current__') {
             const name = await showCustomDialog({ type: 'prompt', title: 'Save as Custom Theme', message: 'Name for your custom theme:', placeholder: 'My Theme' });
             if (!name?.trim()) return;
-            const s2 = getSettings(); s2.savedThemes[name.trim()] = { ...s2.customTheme }; s2.activeThemeProfile = name.trim(); saveSettings(); buildThemeEditor(containerOverride); toastr.success(`Theme "${name.trim()}" saved`, EXT_DISPLAY); _clearDirty('theme');
+            const s2 = getSettings(); s2.savedThemes[name.trim()] = { ...s2.customTheme }; s2.activeThemeProfile = name.trim(); saveSettings(); buildThemeEditor(containerOverride); copilotNotice.success(copilotNoticeFormat("Theme \"{0}\" saved", (name.trim())), EXT_DISPLAY); _clearDirty('theme');
         } else if (val) {
-            const s2 = getSettings(); s2.savedThemes[val] = { ...s2.customTheme }; saveSettings(); toastr.success(`Theme "${val}" updated`, EXT_DISPLAY); _clearDirty('theme');
+            const s2 = getSettings(); s2.savedThemes[val] = { ...s2.customTheme }; saveSettings(); copilotNotice.success(copilotNoticeFormat("Theme \"{0}\" updated", (val)), EXT_DISPLAY); _clearDirty('theme');
         }
     });
     profileRow.querySelector('#scp-theme-create').addEventListener('click', async () => {
         const name = await showCustomDialog({ type: 'prompt', title: 'New Theme', message: 'Enter name for new theme:', placeholder: 'My New Theme' });
         if (!name?.trim()) return;
-        const s2 = getSettings(); s2.savedThemes[name.trim()] = { ...s2.customTheme }; s2.activeThemeProfile = name.trim(); saveSettings(); buildThemeEditor(containerOverride); toastr.success(`Created theme "${name.trim()}"`, EXT_DISPLAY);
+        const s2 = getSettings(); s2.savedThemes[name.trim()] = { ...s2.customTheme }; s2.activeThemeProfile = name.trim(); saveSettings(); buildThemeEditor(containerOverride); copilotNotice.success(copilotNoticeFormat("Created theme \"{0}\"", (name.trim())), EXT_DISPLAY);
     });
     profileRow.querySelector('#scp-theme-duplicate').addEventListener('click', async () => {
         const val = sel.value; if (!val) return;
@@ -521,20 +522,20 @@ export function buildThemeEditor(containerOverride) {
         const name = await showCustomDialog({ type: 'prompt', title: 'Duplicate Theme', message: 'Name for the duplicated theme:', defaultValue: defaultName });
         if (!name?.trim()) return;
         const s2 = getSettings(); s2.savedThemes[name.trim()] = JSON.parse(JSON.stringify(baseTheme)); s2.activeThemeProfile = name.trim(); s2.customTheme = { ...s2.savedThemes[name.trim()] };
-        saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride); toastr.success(`Theme duplicated as "${name.trim()}"`, EXT_DISPLAY);
+        saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride); copilotNotice.success(copilotNoticeFormat("Theme duplicated as \"{0}\"", (name.trim())), EXT_DISPLAY);
     });
     profileRow.querySelector('#scp-theme-rename').addEventListener('click', async () => {
-        const val = sel.value; if (!val || !getSettings().savedThemes[val]) { toastr.info(t('Select a custom theme to rename.'), EXT_DISPLAY); return; }
+        const val = sel.value; if (!val || !getSettings().savedThemes[val]) { copilotNotice.info(t('Select a custom theme to rename.'), EXT_DISPLAY); return; }
         const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Theme', message: 'Enter new name:', defaultValue: val });
         if (!newName?.trim() || newName.trim() === val) return;
-        const s2 = getSettings(); s2.savedThemes[newName.trim()] = s2.savedThemes[val]; delete s2.savedThemes[val]; s2.activeThemeProfile = newName.trim(); saveSettings(); buildThemeEditor(containerOverride); toastr.success('Theme renamed.', EXT_DISPLAY);
+        const s2 = getSettings(); s2.savedThemes[newName.trim()] = s2.savedThemes[val]; delete s2.savedThemes[val]; s2.activeThemeProfile = newName.trim(); saveSettings(); buildThemeEditor(containerOverride); copilotNotice.success('Theme renamed.', EXT_DISPLAY);
     });
     profileRow.querySelector('#scp-theme-delete').addEventListener('click', async () => {
-        const val = sel.value; if (!val || !getSettings().savedThemes[val]) { toastr.info(t('Select a custom theme to delete.'), EXT_DISPLAY); return; }
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Theme', message: `Delete "${val}"?` }); if (!ok) return;
+        const val = sel.value; if (!val || !getSettings().savedThemes[val]) { copilotNotice.info(t('Select a custom theme to delete.'), EXT_DISPLAY); return; }
+        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Theme', message: copilotNoticeFormat("Delete \"{0}\"?", (val)) }); if (!ok) return;
         const s2 = getSettings(); delete s2.savedThemes[val]; s2.activeThemeProfile = Object.keys(s2.savedThemes)[0] || '';
         s2.customTheme = s2.activeThemeProfile ? { ...s2.savedThemes[s2.activeThemeProfile] } : { ...THEME_PRESETS.default };
-        saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride); toastr.success('Deleted.', EXT_DISPLAY);
+        saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride); copilotNotice.success('Deleted.', EXT_DISPLAY);
     });
     profileRow.querySelector('#scp-theme-export').addEventListener('click', () => {
         const s2 = getSettings(); const val = sel.value;
@@ -551,8 +552,8 @@ export function buildThemeEditor(containerOverride) {
                 if (typeof imported !== 'object' || Array.isArray(imported)) throw new Error('Invalid format');
                 const themeName = (data.name && typeof data.name === 'string') ? data.name : file.name.replace(/\.json$/i, '');
                 const s2 = getSettings(); s2.savedThemes[themeName] = { ...THEME_PRESETS.default, ...imported }; s2.activeThemeProfile = themeName; s2.customTheme = { ...s2.savedThemes[themeName] };
-                saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride); toastr.success(`Theme "${escHtml(themeName)}" imported.`, EXT_DISPLAY);
-            } catch (e) { toastr.error('Invalid theme file.', EXT_DISPLAY); }
+                saveSettings(); applyCustomTheme(s2.customTheme); buildThemeEditor(containerOverride); copilotNotice.success(copilotNoticeFormat("Theme \"{0}\" imported.", (escHtml(themeName))), EXT_DISPLAY);
+            } catch (e) { copilotNotice.error('Invalid theme file.', EXT_DISPLAY); }
         };
         inp.click();
     });
@@ -1232,19 +1233,19 @@ export async function clearCurrentChatSessions(source, confirm = showCustomDialo
     if (!ok) return { status: 'cancelled' };
     const { charId, chatId } = binding;
     if (!isChatStorageBindingCurrent(binding)) {
-        toastr.warning('The chat changed before confirmation. No sessions were cleared.', EXT_DISPLAY);
+        copilotNotice.warning('The chat changed before confirmation. No sessions were cleared.', EXT_DISPLAY);
         return { status: 'stale' };
     }
     _dbgAdd('SESSION_CLEAR_REQUESTED', { source, charId, chatId });
     try {
         const result = await initChatBucket({ forceReset: true, expectedStorage: binding });
         if (result?.status === 'stale') {
-            toastr.warning('The chat changed before confirmation. No sessions were cleared.', EXT_DISPLAY);
+            copilotNotice.warning('The chat changed before confirmation. No sessions were cleared.', EXT_DISPLAY);
             return result;
         }
         if (result?.status !== 'cleared' && result?.status !== 'cleared-unconfirmed') {
             _dbgAdd('SESSION_CLEAR_UNCONFIRMED', { source, charId, chatId });
-            toastr.warning('Session deletion could not be confirmed. The current chat was preserved.', EXT_DISPLAY);
+            copilotNotice.warning('Session deletion could not be confirmed. The current chat was preserved.', EXT_DISPLAY);
             return { status: 'unconfirmed' };
         }
         _dbgAdd('SESSION_CLEAR_DONE', { source, charId, chatId });
@@ -1253,12 +1254,12 @@ export async function clearCurrentChatSessions(source, confirm = showCustomDialo
             if (activation !== getSessionActivationToken() || !isActiveSessionReady()) return;
             chat.renderSession?.(getCurrentSession()); app.refreshSessionDropdown?.();
         });
-        if (result.status === 'cleared-unconfirmed') toastr.warning('Sessions were cleared locally, but the chat link save was not confirmed. A missing-link recovery may be needed after reload.', EXT_DISPLAY);
-        else toastr.success('Sessions cleared.', EXT_DISPLAY);
+        if (result.status === 'cleared-unconfirmed') copilotNotice.warning('Sessions were cleared locally, but the chat link save was not confirmed. A missing-link recovery may be needed after reload.', EXT_DISPLAY);
+        else copilotNotice.success('Sessions cleared.', EXT_DISPLAY);
         return result;
     } catch (e) {
         _dbgAdd('SESSION_CLEAR_FAILED', { source, charId, chatId, error: e?.message || String(e), stack: e?.stack });
-        toastr.error(`Failed to clear sessions: ${e.message}`, EXT_DISPLAY);
+        copilotNotice.error(copilotNoticeFormat("Failed to clear sessions: {0}", (copilotNoticeDetail(e.message))), EXT_DISPLAY);
         return { status: 'failed' };
     }
 }
@@ -1279,32 +1280,32 @@ export function setupSettingsHandlers() {
 
     // ── Reset buttons ──
     const _resetPrompt = async (key, defaultVal, stId, spId, label) => {
-        const ok = await showCustomDialog({ type: 'confirm', title: `Reset ${label}`, message: `Reset to default?` }); if (!ok) return;
+        const ok = await showCustomDialog({ type: 'confirm', title: copilotNoticeFormat("Reset {0}", (copilotNoticeDetail(label))), message: `Reset to default?` }); if (!ok) return;
         getSettings()[key] = '';   // '' = use the built-in default
         saveSettings(); _markDirty('config');
         const displayVal = defaultVal || (key === 'charEditPrompt' ? DEFAULT_CHAR_EDIT_DIRECTIVE.trim() : key === 'chatEditPrompt' ? DEFAULT_CHAT_EDIT_DIRECTIVE.trim() : key === 'lorebookManagePrompt' ? DEFAULT_LB_MANAGE_PROMPT : key === 'memoryManagePrompt' ? DEFAULT_MEMORY_PROMPT : DEFAULT_SYSTEM_PROMPT);
         [stId, spId].forEach(id => { const el = document.getElementById(id); if (el) el.value = displayVal; });
         import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession()));
-        toastr.success(`${label} reset.`, EXT_DISPLAY);
+        copilotNotice.success(copilotNoticeFormat("{0} reset.", (copilotNoticeDetail(label))), EXT_DISPLAY);
     };
     document.getElementById('scp-reset-prompt')?.addEventListener('click', () => _resetPrompt('systemPrompt', DEFAULT_SYSTEM_PROMPT, 'scp-sysprompt', 'scp-sp-sysprompt', 'System Prompt'));
     document.getElementById('scp-reset-char-edit-prompt')?.addEventListener('click', async () => {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Char Edit Prompt', message: 'Reset to built-in default?' }); if (!ok) return;
         getSettings().charEditPrompt = ''; saveSettings(); _markDirty('config');
         ['scp-char-edit-prompt', 'scp-sp-char-edit-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_CHAR_EDIT_DIRECTIVE.trim(); });
-        import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession())); toastr.success('Char edit prompt reset.', EXT_DISPLAY);
+        import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession())); copilotNotice.success('Char edit prompt reset.', EXT_DISPLAY);
     });
     document.getElementById('scp-reset-lb-prompt')?.addEventListener('click', async () => {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Lorebook Prompt', message: 'Reset to default?' }); if (!ok) return;
         getSettings().lorebookManagePrompt = ''; saveSettings();
         ['scp-lb-manage-prompt', 'scp-sp-lb-manage-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_LB_MANAGE_PROMPT; });
-        toastr.success('Lorebook prompt reset.', EXT_DISPLAY);
+        copilotNotice.success('Lorebook prompt reset.', EXT_DISPLAY);
     });
     document.getElementById('scp-reset-memory-prompt')?.addEventListener('click', async () => {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Prompt', message: 'Reset memory prompt to default?' }); if (!ok) return;
         getSettings().memoryManagePrompt = ''; saveSettings();
         ['scp-memory-prompt', 'scp-sp-memory-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_MEMORY_PROMPT; });
-        import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession())); toastr.success(uiText('Prompt reset.'), EXT_DISPLAY);
+        import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession())); copilotNotice.success(uiText('Prompt reset.'), EXT_DISPLAY);
     });
 
     // ── Profile management (ST drawer) ──
@@ -1320,7 +1321,7 @@ export function setupSettingsHandlers() {
         const sel = document.getElementById('scp-profile-select'); let name = sel?.value;
         if (!name) { name = await showCustomDialog({ type: 'prompt', title: 'Save Configuration', message: 'Enter a name for this configuration:', placeholder: 'My Config' }); if (!name?.trim()) return; name = name.trim(); }
         saveProfile(name); refreshProfilesDropdown(); if (sel) sel.value = name;
-        updateBindingSection(); toastr.success(`Saved "${name}"`, EXT_DISPLAY); _clearDirty('config');
+        updateBindingSection(); copilotNotice.success(copilotNoticeFormat("Saved \"{0}\"", (name)), EXT_DISPLAY); _clearDirty('config');
     });
     document.getElementById('scp-profile-create-new')?.addEventListener('click', async () => {
         const name = await showCustomDialog({ type: 'prompt', title: 'New Configuration', message: 'Enter a name for the new default profile:', placeholder: 'New Config' }); if (!name?.trim()) return;
@@ -1328,18 +1329,18 @@ export function setupSettingsHandlers() {
         s.profiles[n] = { systemPrompt: '', includeSystemPrompt: true, includeAuthorsNote: true, includeCharacterCard: true, includeUserPersonality: true, contextDepth: 15, localHistoryLimit: 50, connectionSource: 'default', connectionProfileId: '', maxTokens: 8200 };
         saveSettings(); refreshProfilesDropdown(); loadProfile(n);
         const sel = document.getElementById('scp-profile-select'); if (sel) sel.value = n;
-        updateBindingSection(); toastr.success(`Created "${n}"`, EXT_DISPLAY);
+        updateBindingSection(); copilotNotice.success(copilotNoticeFormat("Created \"{0}\"", (n)), EXT_DISPLAY);
     });
     document.getElementById('scp-profile-duplicate')?.addEventListener('click', async () => {
-        const sel = document.getElementById('scp-profile-select'); if (!sel?.value) return toastr.info('No configuration selected.', EXT_DISPLAY);
+        const sel = document.getElementById('scp-profile-select'); if (!sel?.value) return copilotNotice.info('No configuration selected.', EXT_DISPLAY);
         const newName = await showCustomDialog({ type: 'prompt', title: 'Duplicate Configuration', message: 'Name for the new profile:', defaultValue: sel.value + ' (Copy)' }); if (!newName?.trim()) return;
         const n = newName.trim(); const s = getSettings(); const p = s.profiles[sel.value]; if (!p) return;
         s.profiles[n] = JSON.parse(JSON.stringify(p)); saveSettings(); refreshProfilesDropdown(); refreshSPProfilesDropdown(); loadProfile(n);
         const newSel = document.getElementById('scp-profile-select'); if (newSel) newSel.value = n;
-        updateBindingSection(); toastr.success(`Duplicated as "${n}"`, EXT_DISPLAY);
+        updateBindingSection(); copilotNotice.success(copilotNoticeFormat("Duplicated as \"{0}\"", (n)), EXT_DISPLAY);
     });
     document.getElementById('scp-profile-rename')?.addEventListener('click', async () => {
-        const sel = document.getElementById('scp-profile-select'); if (!sel?.value) return toastr.info('No configuration selected.', EXT_DISPLAY);
+        const sel = document.getElementById('scp-profile-select'); if (!sel?.value) return copilotNotice.info('No configuration selected.', EXT_DISPLAY);
         const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Configuration', message: 'New name:', defaultValue: sel.value }); if (!newName?.trim() || newName.trim() === sel.value) return;
         const s = getSettings(); const p = s.profiles[sel.value]; if (!p) return;
         s.profiles[newName.trim()] = p; delete s.profiles[sel.value];
@@ -1347,13 +1348,13 @@ export function setupSettingsHandlers() {
         for (const k in s.profileBindings) { if (s.profileBindings[k] === sel.value) s.profileBindings[k] = newName.trim(); }
         saveSettings(); refreshProfilesDropdown();
         const newSel = document.getElementById('scp-profile-select'); if (newSel) newSel.value = newName.trim();
-        updateBindingSection(); toastr.success('Renamed.', EXT_DISPLAY);
+        updateBindingSection(); copilotNotice.success('Renamed.', EXT_DISPLAY);
     });
     document.getElementById('scp-profile-delete')?.addEventListener('click', async () => {
         const sel = document.getElementById('scp-profile-select'); if (!sel?.value) return;
-        const s = getSettings(); if (Object.keys(s.profiles).length <= 1) { toastr.warning('Cannot delete the last remaining configuration profile.', EXT_DISPLAY); return; }
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Configuration', message: `Delete "${sel.value}"?` }); if (!ok) return;
-        deleteProfile(sel.value); refreshProfilesDropdown(); updateBindingSection(); toastr.success('Deleted.', EXT_DISPLAY);
+        const s = getSettings(); if (Object.keys(s.profiles).length <= 1) { copilotNotice.warning('Cannot delete the last remaining configuration profile.', EXT_DISPLAY); return; }
+        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Configuration', message: copilotNoticeFormat("Delete \"{0}\"?", (sel.value)) }); if (!ok) return;
+        deleteProfile(sel.value); refreshProfilesDropdown(); updateBindingSection(); copilotNotice.success('Deleted.', EXT_DISPLAY);
     });
     document.getElementById('scp-bind-char')?.addEventListener('click', () => {
         const sel = document.getElementById('scp-profile-select'); if (!sel?.value) return;
@@ -1440,7 +1441,7 @@ export function setupSettingsPanelListeners() {
         const sel = document.getElementById('scp-sp-profile-select'); let name = sel?.value;
         if (!name) { name = await showCustomDialog({ type: 'prompt', title: 'Save Configuration', message: 'Profile name:', placeholder: 'My Config' }); if (!name?.trim()) return; name = name.trim(); }
         saveProfile(name); refreshSPProfilesDropdown(); refreshProfilesDropdown(); if (sel) sel.value = name;
-        updateSPBindingSection(); toastr.success(`Saved "${name}"`, EXT_DISPLAY); _clearDirty('config');
+        updateSPBindingSection(); copilotNotice.success(copilotNoticeFormat("Saved \"{0}\"", (name)), EXT_DISPLAY); _clearDirty('config');
     });
     document.getElementById('scp-sp-profile-create')?.addEventListener('click', async () => {
         const name = await showCustomDialog({ type: 'prompt', title: 'New Configuration', message: 'Name:', placeholder: 'New Config' }); if (!name?.trim()) return;
@@ -1448,15 +1449,15 @@ export function setupSettingsPanelListeners() {
         s.profiles[n] = { systemPrompt: '', includeSystemPrompt: true, includeAuthorsNote: true, includeCharacterCard: true, includeUserPersonality: true, contextDepth: 15, localHistoryLimit: 50, connectionSource: 'default', connectionProfileId: '', maxTokens: 8200, applyRegexToContext: true };
         saveSettings(); refreshSPProfilesDropdown(); refreshProfilesDropdown(); loadProfile(n); syncSPFromSettings(); updateSettingsUI();
         const sel = document.getElementById('scp-sp-profile-select'); if (sel) sel.value = n;
-        updateSPBindingSection(); toastr.success(`Created "${n}"`, EXT_DISPLAY);
+        updateSPBindingSection(); copilotNotice.success(copilotNoticeFormat("Created \"{0}\"", (n)), EXT_DISPLAY);
     });
     document.getElementById('scp-sp-profile-duplicate')?.addEventListener('click', async () => {
-        const sel = document.getElementById('scp-sp-profile-select'); if (!sel?.value) return toastr.info('No configuration selected.', EXT_DISPLAY);
+        const sel = document.getElementById('scp-sp-profile-select'); if (!sel?.value) return copilotNotice.info('No configuration selected.', EXT_DISPLAY);
         const newName = await showCustomDialog({ type: 'prompt', title: 'Duplicate Configuration', message: 'Name for the new profile:', defaultValue: sel.value + ' (Copy)' }); if (!newName?.trim()) return;
         const n = newName.trim(); const s = getSettings(); const p = s.profiles[sel.value]; if (!p) return;
         s.profiles[n] = JSON.parse(JSON.stringify(p)); saveSettings(); refreshSPProfilesDropdown(); refreshProfilesDropdown(); loadProfile(n); syncSPFromSettings(); updateSettingsUI();
         const newSel = document.getElementById('scp-sp-profile-select'); if (newSel) newSel.value = n;
-        updateSPBindingSection(); toastr.success(`Duplicated as "${n}"`, EXT_DISPLAY);
+        updateSPBindingSection(); copilotNotice.success(copilotNoticeFormat("Duplicated as \"{0}\"", (n)), EXT_DISPLAY);
     });
     document.getElementById('scp-sp-profile-rename')?.addEventListener('click', async () => {
         const sel = document.getElementById('scp-sp-profile-select'); if (!sel?.value) return;
@@ -1467,13 +1468,13 @@ export function setupSettingsPanelListeners() {
         for (const k in s.profileBindings) { if (s.profileBindings[k] === sel.value) s.profileBindings[k] = newName.trim(); }
         saveSettings(); refreshSPProfilesDropdown(); refreshProfilesDropdown();
         const newSel = document.getElementById('scp-sp-profile-select'); if (newSel) newSel.value = newName.trim();
-        updateSPBindingSection(); toastr.success('Renamed.', EXT_DISPLAY);
+        updateSPBindingSection(); copilotNotice.success('Renamed.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-profile-delete')?.addEventListener('click', async () => {
         const sel = document.getElementById('scp-sp-profile-select'); if (!sel?.value) return;
-        const s = getSettings(); if (Object.keys(s.profiles).length <= 1) { toastr.warning('Cannot delete the last profile.', EXT_DISPLAY); return; }
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Profile', message: `Delete "${sel.value}"?` }); if (!ok) return;
-        deleteProfile(sel.value); refreshSPProfilesDropdown(); refreshProfilesDropdown(); updateSPBindingSection(); toastr.success('Deleted.', EXT_DISPLAY);
+        const s = getSettings(); if (Object.keys(s.profiles).length <= 1) { copilotNotice.warning('Cannot delete the last profile.', EXT_DISPLAY); return; }
+        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Profile', message: copilotNoticeFormat("Delete \"{0}\"?", (sel.value)) }); if (!ok) return;
+        deleteProfile(sel.value); refreshSPProfilesDropdown(); refreshProfilesDropdown(); updateSPBindingSection(); copilotNotice.success('Deleted.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-bind-char')?.addEventListener('click', () => {
         const sel = document.getElementById('scp-sp-profile-select'); if (!sel?.value) return;
@@ -1506,37 +1507,37 @@ export function setupSettingsPanelListeners() {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset System Prompt', message: 'Reset to default?' }); if (!ok) return;
         getSettings().systemPrompt = ''; saveSettings(); _markDirty('config');
         ['scp-sp-sysprompt', 'scp-sysprompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_SYSTEM_PROMPT; });
-        import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession())); toastr.success('System prompt reset.', EXT_DISPLAY);
+        import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession())); copilotNotice.success('System prompt reset.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-reset-lb-prompt')?.addEventListener('click', async () => {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset LB Prompt', message: 'Reset to default?' }); if (!ok) return;
         getSettings().lorebookManagePrompt = ''; saveSettings(); _markDirty('config');
         ['scp-sp-lb-manage-prompt', 'scp-lb-manage-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_LB_MANAGE_PROMPT; });
-        toastr.success('Lorebook prompt reset.', EXT_DISPLAY);
+        copilotNotice.success('Lorebook prompt reset.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-reset-char-edit-prompt')?.addEventListener('click', async () => {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Char Edit Prompt', message: 'Reset to built-in default?' }); if (!ok) return;
         getSettings().charEditPrompt = ''; saveSettings(); _markDirty('config');
         ['scp-sp-char-edit-prompt', 'scp-char-edit-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_CHAR_EDIT_DIRECTIVE.trim(); });
-        import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession())); toastr.success('Char edit prompt reset.', EXT_DISPLAY);
+        import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession())); copilotNotice.success('Char edit prompt reset.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-reset-chat-edit-prompt')?.addEventListener('click', async () => {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Chat Edit Prompt', message: 'Reset to default?' }); if (!ok) return;
         getSettings().chatEditPrompt = ''; saveSettings(); _markDirty('config');
         ['scp-sp-chat-edit-prompt', 'scp-chat-edit-prompt-st'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_CHAT_EDIT_DIRECTIVE.trim(); });
-        import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession())); toastr.success('Chat edit prompt reset.', EXT_DISPLAY);
+        import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession())); copilotNotice.success('Chat edit prompt reset.', EXT_DISPLAY);
     });
     document.getElementById('scp-sp-reset-memory-prompt')?.addEventListener('click', async () => {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Prompt', message: 'Reset memory prompt to default?' }); if (!ok) return;
         getSettings().memoryManagePrompt = ''; saveSettings();
         ['scp-sp-memory-prompt', 'scp-memory-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_MEMORY_PROMPT; });
-        toastr.success(uiText('Prompt reset.'), EXT_DISPLAY);
+        copilotNotice.success(uiText('Prompt reset.'), EXT_DISPLAY);
     });
     document.getElementById('scp-sp-tools-reset')?.addEventListener('click', async () => {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Prompt', message: 'Reset tools prompt to default?' }); if (!ok) return;
         getSettings().toolsSystemPrompt = ''; saveSettings();
         const ta = document.getElementById('scp-sp-tools-prompt'); if (ta) ta.value = DEFAULT_TOOLS_PROMPT;
-        toastr.success('Tools prompt reset.', EXT_DISPLAY);
+        copilotNotice.success('Tools prompt reset.', EXT_DISPLAY);
     });
 
     // ── Misc SP ──
@@ -1545,10 +1546,10 @@ export function setupSettingsPanelListeners() {
     document.getElementById('scp-sp-download-debug')?.addEventListener('click', () => import('../utils/util-debug.js').then(m => m.dbgDownload()));
     document.getElementById('scp-sp-clear-sessions')?.addEventListener('click', () => clearCurrentChatSessions('settings-overlay'));
     document.getElementById('scp-sp-reset-all-overrides')?.addEventListener('click', async () => {
-        if (!hasSessionOverrides()) { toastr.info('No session overrides active.', EXT_DISPLAY); return; }
+        if (!hasSessionOverrides()) { copilotNotice.info('No session overrides active.', EXT_DISPLAY); return; }
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Session Overrides', message: 'Clear all session overrides for this session?' }); if (!ok) return;
         clearAllSessionOverrides(); syncSPFromSettings();
-        import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession())); toastr.success('Session overrides cleared.', EXT_DISPLAY);
+        import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession())); copilotNotice.success('Session overrides cleared.', EXT_DISPLAY);
     });
 
     // ── Session Override bindings ──
@@ -1672,7 +1673,7 @@ export function buildBackgroundSettingsUI(container) {
         const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,video/mp4,video/webm';
         inp.onchange = async () => {
             const file = inp.files?.[0]; if (!file) return;
-            if (file.size > 25 * 1024 * 1024) { toastr.warning('File too large (>25MB).', EXT_DISPLAY); return; }
+            if (file.size > 25 * 1024 * 1024) { copilotNotice.warning('File too large (>25MB).', EXT_DISPLAY); return; }
             const dataUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(null); r.readAsDataURL(file); });
             if (!dataUrl) return;
             const s2 = getSettings(); const id = 'bg_' + Date.now();
@@ -1764,7 +1765,7 @@ export function buildQPSettingsUI(container) {
             const moveDnBtn = document.createElement('button'); moveDnBtn.className = 'scp-qp-settings-move'; moveDnBtn.textContent = '↓'; moveDnBtn.title = 'Move down'; moveDnBtn.disabled = idx === prompts.length - 1;
             moveDnBtn.addEventListener('click', () => { const arr = getSettings().quickPrompts; if (idx >= arr.length - 1) return; [arr[idx], arr[idx+1]] = [arr[idx+1], arr[idx]]; saveSettings(); renderList(); import('./ui-widgets.js').then(m => m.renderQuickPromptsBar()); });
             const delBtn = document.createElement('button'); delBtn.className = 'scp-qp-settings-del'; delBtn.innerHTML = I.trash; delBtn.title = uiText('Delete');
-            delBtn.addEventListener('click', async () => { const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Prompt', message: `Delete "${qp.label || 'this prompt'}"?` }); if (!ok) return; getSettings().quickPrompts.splice(idx, 1); saveSettings(); renderList(); import('./ui-widgets.js').then(m => m.renderQuickPromptsBar()); });
+            delBtn.addEventListener('click', async () => { const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Prompt', message: copilotNoticeFormat("Delete \"{0}\"?", ((qp.label || copilotNoticeDetail('this prompt')))) }); if (!ok) return; getSettings().quickPrompts.splice(idx, 1); saveSettings(); renderList(); import('./ui-widgets.js').then(m => m.renderQuickPromptsBar()); });
             const textArea = document.createElement('textarea'); textArea.className = 'scp-qp-settings-text scp-sp-textarea'; textArea.placeholder = 'Prompt text… (supports {{user}}, {{char}} macros)'; textArea.rows = 2; textArea.value = qp.text || '';
             textArea.addEventListener('input', () => { getSettings().quickPrompts[idx].text = textArea.value; saveSettings(); });
             const controls = document.createElement('div'); controls.className = 'scp-qp-settings-controls'; controls.appendChild(moveUpBtn); controls.appendChild(moveDnBtn); controls.appendChild(delBtn);

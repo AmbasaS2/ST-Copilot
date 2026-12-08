@@ -1,3 +1,4 @@
+import { copilotNotice } from "./utils/sloth-i18n.js";
 import { icon } from './ui/ui-icons.js';
 import { setupSlothDataControls } from './utils/sloth-data-ui.js';
 import { setupSlothLayout } from './ui/sloth-layout.js';
@@ -226,7 +227,7 @@ function attachWindowListeners() {
     // Session dropdown
     document.getElementById('scp-sess-trigger')?.addEventListener('click', e => {
         e.stopPropagation();
-        if (state.generating) { toastr.warning('Please wait for generation to finish.', EXT_DISPLAY); return; }
+        if (state.generating) { copilotNotice.warning('Please wait for generation to finish.', EXT_DISPLAY); return; }
         const panel = document.getElementById('scp-sess-panel'); const trigger = document.getElementById('scp-sess-trigger');
         const isOpen = panel.classList.contains('open');
         panel.classList.toggle('open', !isOpen); trigger.classList.toggle('open', !isOpen);
@@ -254,7 +255,7 @@ function attachWindowListeners() {
             const ctx = SillyTavern.getContext();
             const activeChatId = (typeof ctx.getCurrentChatId === 'function' ? ctx.getCurrentChatId() : null) || ctx.chatId;
             if (activeChatId && activeChatId !== 'default') {
-                toastr.warning(t('Resolve the existing conversation link before creating a new one.'), EXT_DISPLAY);
+                copilotNotice.warning(t('Resolve the existing conversation link before creating a new one.'), EXT_DISPLAY);
                 import('./ui/ui-prompt-manager.js').then(m => m.openSessionStorageModal?.());
                 return;
             }

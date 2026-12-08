@@ -1,3 +1,4 @@
+import { copilotNotice } from "./utils/sloth-i18n.js";
 import { lookupCacheKey } from './utils/sloth-runtime.js';
 import { buildPersonaContext } from './utils/sloth-persona.js';
 import { shouldFinalizeToolRound, normalizeToolRoundLimit } from './utils/sloth-runtime.js';
@@ -1925,7 +1926,7 @@ export async function runGenerate(session, userText, addUserMsg = true, processe
         if (operationController.signal.aborted) result = null;
 
         if (result && !result.text.trim() && !result.reasoning?.trim()) {
-            toastr.warning('Generation failed: AI returned an empty response.', EXT_DISPLAY, { timeOut: 10000 });
+            copilotNotice.warning('Generation failed: AI returned an empty response.', EXT_DISPLAY, { timeOut: 10000 });
         }
 
         if (result !== null && settings.toolsEnabled && getEnabledTools(settings).length > 0) {
@@ -1954,7 +1955,7 @@ export async function runGenerate(session, userText, addUserMsg = true, processe
                 streamMsgEl?.remove();
                 updateMsgCount(session);
             }
-            toastr.warning('Generation did not return a response to save.', EXT_DISPLAY, { timeOut: 10000 });
+            copilotNotice.warning('Generation did not return a response to save.', EXT_DISPLAY, { timeOut: 10000 });
             return;
         }
         // A repository README can contain instructions for the model. Keep memory read-only for this turn.
@@ -2182,7 +2183,7 @@ export async function runContinue(session, targetMsgId) {
         const combined = _joinContinuation(originalContent, continuation);
 
         if (isMaxTokens) {
-            toastr.warning('Generation stopped: reached Max Response Tokens limit.', EXT_DISPLAY, { timeOut: 10000 });
+            copilotNotice.warning('Generation stopped: reached Max Response Tokens limit.', EXT_DISPLAY, { timeOut: 10000 });
         }
 
         setContinuationContent(combined);

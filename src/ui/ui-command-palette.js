@@ -1,3 +1,4 @@
+import { copilotNotice } from "../utils/sloth-i18n.js";
 import { localizedModal } from './ui-expansion.js';
 import { t as uiText } from '../utils/sloth-i18n.js';
 import {
@@ -668,7 +669,7 @@ export async function openCommandPalette(initial = '') {
             event.preventDefault();
             event.stopPropagation();
             if (current[selection])
-                execute(current[selection]).catch((error) => globalThis.toastr?.error(error.message));
+                execute(current[selection]).catch((error) => copilotNotice?.error(error.message));
         }
     });
     update().catch((error) => (view.status.textContent = error.message));

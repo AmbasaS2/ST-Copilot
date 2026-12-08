@@ -1,3 +1,4 @@
+import { copilotNotice, copilotNoticeFormat, copilotNoticeDetail } from "../utils/sloth-i18n.js";
 import { t as auditLabel } from '../utils/sloth-i18n.js';
 import { t as uiText } from '../utils/sloth-i18n.js';
 import { patchLorebookSettings, lorebookSettingsControls } from './feature-lorebook-settings.js';
@@ -210,16 +211,16 @@ async function _applyLBChanges(changes, afterMsgId = null, { beforeSave, journal
 
         if (!data) {
             const msg = `Lorebook not found: "${change.worldName || '(empty)'}" — is it active in this chat?`;
-            toastr.error(`[LB] ${msg}`, EXT_DISPLAY, { timeOut: 10000 });
+            copilotNotice.error(copilotNoticeFormat("[LB] {0}", (copilotNoticeDetail(msg))), EXT_DISPLAY, { timeOut: 10000 });
             console.error(`[${EXT_DISPLAY}] applyLBChanges: ${msg}`, change);
             continue;
         }
         if (!bookName) {
-            toastr.error(`[LB] Could not resolve book name for change: "${change.name || change.uid || '?'}"`, EXT_DISPLAY, { timeOut: 10000 });
+            copilotNotice.error(copilotNoticeFormat("[LB] Could not resolve book name for change: \"{0}\"", (change.name || change.uid || '?')), EXT_DISPLAY, { timeOut: 10000 });
             continue;
         }
         if (data._embedded) {
-            toastr.warning(uiText('Cannot save embedded character books directly.'), EXT_DISPLAY);
+            copilotNotice.warning(uiText('Cannot save embedded character books directly.'), EXT_DISPLAY);
             continue;
         }
 
@@ -239,7 +240,7 @@ async function _applyLBChanges(changes, afterMsgId = null, { beforeSave, journal
     }
 
     if (!Object.keys(bookCache).length) {
-        if (changes.length > 0) toastr.warning('[LB] No changes were applied — see browser console (F12) for details', EXT_DISPLAY, { timeOut: 10000 });
+        if (changes.length > 0) copilotNotice.warning('[LB] No changes were applied — see browser console (F12) for details', EXT_DISPLAY, { timeOut: 10000 });
         return [];
     }
 
@@ -266,7 +267,7 @@ async function _applyLBChanges(changes, afterMsgId = null, { beforeSave, journal
             savedBooks.add(name);
         } catch (e) {
             delete wiCache[name];   // never keep a stale/half-applied copy around
-            toastr.error(`[LB] Save failed for "${name}": ${e.message}`, EXT_DISPLAY, { timeOut: 12000 });
+            copilotNotice.error(copilotNoticeFormat("[LB] Save failed for \"{0}\": {1}", (name), (copilotNoticeDetail(e.message))), EXT_DISPLAY, { timeOut: 12000 });
         }
     }
 
@@ -326,7 +327,7 @@ function stageLorebookChange(work, change, origEntry, bookName, manual = false) 
         return { bookName, uid: newUid, targetKey: String(newUid), beforeEntry: null, afterEntry: structuredClone(work.entries[newUid]) };
     } else if (change.action === 'edit') {
         if (!origEntry) {
-            toastr.error(`[LB] Entry not found for edit: "${change.name || change.uid || '?'}" in "${bookName}"`, EXT_DISPLAY, { timeOut: 10000 });
+            copilotNotice.error(copilotNoticeFormat("[LB] Entry not found for edit: \"{0}\" in \"{1}\"", (change.name || change.uid || '?'), (bookName)), EXT_DISPLAY, { timeOut: 10000 });
             return null;
         }
         const beforeEntry = structuredClone(origEntry);
@@ -360,7 +361,7 @@ function stageLorebookChange(work, change, origEntry, bookName, manual = false) 
         return { bookName, uid: origEntry.uid, targetKey, beforeEntry, afterEntry: structuredClone(origEntry) };
     } else if (change.action === 'patch') {
         if (!origEntry) {
-            toastr.error(`[LB] Entry not found for patch: "${change.name || change.uid || '?'}" in "${bookName}"`, EXT_DISPLAY, { timeOut: 10000 });
+            copilotNotice.error(copilotNoticeFormat("[LB] Entry not found for patch: \"{0}\" in \"{1}\"", (change.name || change.uid || '?'), (bookName)), EXT_DISPLAY, { timeOut: 10000 });
             return null;
         }
         const beforeEntry = structuredClone(origEntry);
@@ -370,7 +371,7 @@ function stageLorebookChange(work, change, origEntry, bookName, manual = false) 
         for (const patch of (change.patches || [])) {
             const { result, matched, reason } = applySearchReplaceToField(current, patch.search || '', patch.replace || '');
             if (!matched) {
-                toastr.warning(`[LB] SEARCH ${anchorWhy(reason)} in "${origEntry.comment}": "${(patch.search || '').slice(0, 60)}"`, EXT_DISPLAY, { timeOut: 8000 });
+                copilotNotice.warning(copilotNoticeFormat("[LB] SEARCH {0} in \"{1}\": \"{2}\"", (copilotNoticeDetail(anchorWhy(reason))), (origEntry.comment), ((patch.search || '').slice(0, 60))), EXT_DISPLAY, { timeOut: 8000 });
                 allMatched = false;
                 break;
             }
@@ -924,11 +925,11 @@ export function renderProposalCard(changes, msgEl) {
         const candidates = changes.filter(manualEligible);
         if (!candidates.length) return;
         if (!getManualLorebookHost()) {
-            toastr.warning(uiText('SillyTavern public lorebook load and save functions are unavailable.'), EXT_DISPLAY);
+            copilotNotice.warning(uiText('SillyTavern public lorebook load and save functions are unavailable.'), EXT_DISPLAY);
             return;
         }
         if (!syncBlockToMessage({ preserveSource: true, manualItems: candidates })) {
-            toastr.warning(uiText('The selected lorebook source could not be preserved. No save was requested.'), EXT_DISPLAY);
+            copilotNotice.warning(uiText('The selected lorebook source could not be preserved. No save was requested.'), EXT_DISPLAY);
             return;
         }
         const selected = candidates.filter(manualEligible);
@@ -947,16 +948,16 @@ export function renderProposalCard(changes, msgEl) {
             refreshJournalItems();
             const result = await pending;
             if (!currentCard() || !result) return;
-            if (result.requests && !result.error) toastr.success(uiText('Lorebook updated. Undo is available in Change Journal.'), EXT_DISPLAY);
-            if (result.error) toastr.warning(uiText('A SillyTavern save request reported an error. Check the lorebook before making another change.'), EXT_DISPLAY);
-            if (result.interrupted) toastr.warning(uiText('A manual lorebook request stopped before contacting the host. Verify the journal and the lorebook.'), EXT_DISPLAY);
-            if (result.unavailable) toastr.warning(uiText('SillyTavern public lorebook load and save functions are unavailable.'), EXT_DISPLAY);
+            if (result.requests && !result.error) copilotNotice.success(uiText('Lorebook updated. Undo is available in Change Journal.'), EXT_DISPLAY);
+            if (result.error) copilotNotice.warning(uiText('A SillyTavern save request reported an error. Check the lorebook before making another change.'), EXT_DISPLAY);
+            if (result.interrupted) copilotNotice.warning(uiText('A manual lorebook request stopped before contacting the host. Verify the journal and the lorebook.'), EXT_DISPLAY);
+            if (result.unavailable) copilotNotice.warning(uiText('SillyTavern public lorebook load and save functions are unavailable.'), EXT_DISPLAY);
             else if (result.consumed < submitted.length && !result.interrupted) {
-                toastr.warning(result.requests ? 'Some proposals had no safe change to send.' : 'No lorebook save was requested. Check the target and the proposed changes.', EXT_DISPLAY);
+                copilotNotice.warning(result.requests ? 'Some proposals had no safe change to send.' : 'No lorebook save was requested. Check the target and the proposed changes.', EXT_DISPLAY);
             }
         } catch (error) {
             console.error('[' + EXT_DISPLAY + '] Manual lorebook request interrupted:', error);
-            if (currentCard()) toastr.warning(uiText('The manual apply could not finish. Check the session journal and verify the lorebook.'), EXT_DISPLAY);
+            if (currentCard()) copilotNotice.warning(uiText('The manual apply could not finish. Check the session journal and verify the lorebook.'), EXT_DISPLAY);
         } finally {
             manualBusy = false;
             if (currentCard()) {
@@ -975,7 +976,7 @@ export function renderProposalCard(changes, msgEl) {
     dismissBtn.addEventListener('click', async () => {
         if (!currentCard()) return;
         if (editableChanges.some((change, index) => getProposalItemVersion(change) !== initialItemVersions[index]) && !syncBlockToMessage()) {
-            toastr.warning('[LB] Edited source could not be preserved, so Dismiss was not recorded.', EXT_DISPLAY); return;
+            copilotNotice.warning('[LB] Edited source could not be preserved, so Dismiss was not recorded.', EXT_DISPLAY); return;
         }
         const dismissed = [];
         for (let i = 0; i < editableChanges.length; i++) {
@@ -1109,7 +1110,7 @@ export function renderProposalCard(changes, msgEl) {
                 _selectedBook = resolved.bookName;
                 worldPanel.querySelectorAll('.scp-lb-proposal-world-item').forEach(el => el.classList.toggle('active', el.dataset.value === resolved.bookName));
                 worldTriggerText.textContent = `in ${getDisplayName(resolved.bookName)}`;
-                toastr.info(`Entry found in "<b>${escHtml(getDisplayName(resolved.bookName))}</b>" instead — lorebook switched automatically.`, EXT_DISPLAY, { escapeHtml: false });
+                copilotNotice.info(copilotNoticeFormat("Entry found in \"<b>{0}</b>\" instead — lorebook switched automatically.", (escHtml(getDisplayName(resolved.bookName)))), EXT_DISPLAY, { escapeHtml: false });
             } else {
                 worldTriggerText.textContent = found ? `in ${getDisplayName(bookName)}` : `in ${getDisplayName(bookName)} (unavailable)`;
             }
@@ -1181,7 +1182,7 @@ export function renderProposalCard(changes, msgEl) {
                 const change = editableChanges[ci];
                 const host = getManualLorebookHost();
                 const { origEntry } = host ? await resolveLBChangeTarget(change, false, { loadBook: host.load }) : {};
-                if (!origEntry) { toastr.warning('Could not find original entry to compare against.', EXT_DISPLAY); return; }
+                if (!origEntry) { copilotNotice.warning('Could not find original entry to compare against.', EXT_DISPLAY); return; }
                 openDiffModal(change, origEntry);
             });
             itemBtns.appendChild(diffBtn);
@@ -1204,11 +1205,11 @@ export function renderProposalCard(changes, msgEl) {
             e.stopPropagation();
             if (!currentCard() || isProposalSourceIdentityBlocked(journalSession, editableChanges[ci])) return;
             if (itemStates[ci] !== 'pending' || isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === editableChanges[ci].proposalId))) return;
-            if (getProposalItemVersion(editableChanges[ci]) !== initialItemVersions[ci] && !syncBlockToMessage()) { toastr.warning('[LB] Edited source could not be preserved, so Reject was not recorded.', EXT_DISPLAY); return; }
+            if (getProposalItemVersion(editableChanges[ci]) !== initialItemVersions[ci] && !syncBlockToMessage()) { copilotNotice.warning('[LB] Edited source could not be preserved, so Reject was not recorded.', EXT_DISPLAY); return; }
             if (isProposalSourceIdentityBlocked(journalSession, editableChanges[ci]) || itemStates[ci] !== 'pending') return;
             closeEditPanel();
             if (!await transitionChangeProposalEvent(journalSession, editableChanges[ci].proposalId, 'rejected')) {
-                toastr.warning('[LB] Rejection was not confirmed in the session journal.', EXT_DISPLAY);
+                copilotNotice.warning('[LB] Rejection was not confirmed in the session journal.', EXT_DISPLAY);
                 return;
             }
             if (!currentCard()) return;
@@ -1368,7 +1369,7 @@ export function renderProposalCard(changes, msgEl) {
     rejectAllBtn.addEventListener('click', async () => {
         if (!currentCard()) return;
         if (editableChanges.some((change, index) => getProposalItemVersion(change) !== initialItemVersions[index]) && !syncBlockToMessage()) {
-            toastr.warning('[LB] Edited source could not be preserved, so Reject All was not recorded.', EXT_DISPLAY); return;
+            copilotNotice.warning('[LB] Edited source could not be preserved, so Reject All was not recorded.', EXT_DISPLAY); return;
         }
         const rejectedChanges = [];
         for (let i = 0; i < itemStates.length; i++) {
@@ -1376,7 +1377,7 @@ export function renderProposalCard(changes, msgEl) {
             const s = itemStates[i];
             if (s === 'pending' && !isProposalSourceIdentityBlocked(journalSession, editableChanges[i]) && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === editableChanges[i].proposalId))) {
                 if (!await transitionChangeProposalEvent(journalSession, editableChanges[i].proposalId, 'rejected')) {
-                    toastr.warning('[LB] Rejection was not confirmed in the session journal.', EXT_DISPLAY);
+                    copilotNotice.warning('[LB] Rejection was not confirmed in the session journal.', EXT_DISPLAY);
                     continue;
                 }
                 if (!currentCard()) return;
@@ -1712,7 +1713,7 @@ export function showEntryDetail(entry, bookName) {
     document.getElementById('scp-lb-settings-controls')?.remove();
     const settingsControls=lorebookSettingsControls(entry,state.lbEntrySettingsPatch);settingsControls.id='scp-lb-settings-controls';
     document.getElementById('scp-lb-detail-content')?.parentElement.append(settingsControls);
-    settingsControls.append(Object.assign(document.createElement('button'),{type:'button',className:'scp-action-btn',textContent:'Pin entry to context',onclick:()=>{addContextPin('lorebook',{book:bookName,uid:entry.uid},entry.content,entry.comment||'Lorebook entry');toastr.success('Entry pinned.');}}));
+    settingsControls.append(Object.assign(document.createElement('button'),{type:'button',className:'scp-action-btn',textContent:'Pin entry to context',onclick:()=>{addContextPin('lorebook',{book:bookName,uid:entry.uid},entry.content,entry.comment||'Lorebook entry');copilotNotice.success('Entry pinned.');}}));
     state.lbEntryDetailBook = bookName;
     document.getElementById('scp-lb-entry-detail').style.display = 'flex';
     document.getElementById('scp-lb-entries').style.display = 'none';
@@ -1730,7 +1731,7 @@ export function showEntryDetail(entry, bookName) {
         };
         updateStatus();
         lbStatus.onclick = async () => {
-            try{const next=await saveManualLorebookEntry(bookName,entry.uid,{disable:!entry.disable},state.lbOpenedEntrySnapshot);Object.assign(entry,next);state.lbOpenedEntrySnapshot=structuredClone(next);updateStatus();toastr.success('Status updated',EXT_DISPLAY);renderEntryList(bookName,state.lbSearchQuery);}catch(error){toastr.warning(error.message,EXT_DISPLAY);}
+            try{const next=await saveManualLorebookEntry(bookName,entry.uid,{disable:!entry.disable},state.lbOpenedEntrySnapshot);Object.assign(entry,next);state.lbOpenedEntrySnapshot=structuredClone(next);updateStatus();copilotNotice.success('Status updated',EXT_DISPLAY);renderEntryList(bookName,state.lbSearchQuery);}catch(error){copilotNotice.warning(error.message,EXT_DISPLAY);}
         };
     }
 
@@ -1761,7 +1762,7 @@ async function saveManualLorebookEntry(bookName,uid,patch,expected,settingsPatch
 
 export async function saveEntryDetail() {
     if (!state.lbEntryDetailEntry || !state.lbEntryDetailBook) return;
-    if (state.lbEntryDetailBook === EMBEDDED_BOOK_KEY) { toastr.warning('Cannot save embedded character book entries.', EXT_DISPLAY); return; }
+    if (state.lbEntryDetailBook === EMBEDDED_BOOK_KEY) { copilotNotice.warning('Cannot save embedded character book entries.', EXT_DISPLAY); return; }
     const target=state.lbEntryDetailEntry,bookName=state.lbEntryDetailBook,current=captureChangeTargetGuard();
     const patch={comment:document.getElementById('scp-lb-detail-name')?.value||'',key:(document.getElementById('scp-lb-detail-triggers')?.value||'').split(',').map(t=>t.trim()).filter(Boolean),content:document.getElementById('scp-lb-detail-content')?.value||''};
     const settingsPatch=structuredClone(state.lbEntrySettingsPatch||{});
@@ -1770,7 +1771,7 @@ export async function saveEntryDetail() {
     Object.assign(target, entry);
     state.lbOpenedEntrySnapshot=structuredClone(entry);
 
-    toastr.success('Entry saved', EXT_DISPLAY);
+    copilotNotice.success('Entry saved', EXT_DISPLAY);
     document.getElementById('scp-lb-detail-title').textContent = entry.comment || `Entry #${entry.uid}`;
     renderEntryList(state.lbEntryDetailBook, state.lbSearchQuery);
     updateMsgCount(getCurrentSession());
@@ -1779,13 +1780,13 @@ export async function saveEntryDetail() {
 export async function deleteEntryDetail() {
     if (!state.lbEntryDetailEntry || !state.lbEntryDetailBook) return;
     const target=state.lbEntryDetailEntry,bookName=state.lbEntryDetailBook,before=structuredClone(state.lbOpenedEntrySnapshot),current=captureChangeTargetGuard();
-    const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Entry', message: `Delete "${target.comment || 'this entry'}"?` });
+    const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Entry', message: copilotNoticeFormat("Delete \"{0}\"?", ((target.comment || copilotNoticeDetail('this entry')))) });
     if (!ok) return;
     if(!current()||state.lbEntryDetailEntry!==target||state.lbEntryDetailBook!==bookName)return;
     await saveManualLorebookEntry(bookName,target.uid,null,before);
     if(!current()||state.lbEntryDetailEntry!==target||state.lbEntryDetailBook!==bookName)return;
 
-    toastr.success('Entry deleted', EXT_DISPLAY);
+    copilotNotice.success('Entry deleted', EXT_DISPLAY);
     document.getElementById('scp-lb-entry-detail').style.display = 'none';
     document.getElementById('scp-lb-entries').style.display = '';
     renderEntryList(state.lbEntryDetailBook, state.lbSearchQuery);
@@ -1793,8 +1794,8 @@ export async function deleteEntryDetail() {
 }
 
 export async function addNewEntry() {
-    if (!state.lbActiveBook) { toastr.warning('Select a lorebook first', EXT_DISPLAY); return; }
-    if (state.lbActiveBook === EMBEDDED_BOOK_KEY) { toastr.warning('Cannot add entries to embedded character books.', EXT_DISPLAY); return; }
+    if (!state.lbActiveBook) { copilotNotice.warning('Select a lorebook first', EXT_DISPLAY); return; }
+    if (state.lbActiveBook === EMBEDDED_BOOK_KEY) { copilotNotice.warning('Cannot add entries to embedded character books.', EXT_DISPLAY); return; }
     const bookName=state.lbActiveBook,current=captureChangeTargetGuard();
     const name = await showCustomDialog({ type: 'prompt', title: 'New Entry', message: 'Entry name:', placeholder: 'New Entry' });
     if (name === null) return;
@@ -1811,7 +1812,7 @@ export async function addNewEntry() {
 
     await saveManualLorebookEntry(bookName,newUid,newEntry,null);
     if(!current()||state.lbActiveBook!==bookName)return;
-    toastr.success('Entry created', EXT_DISPLAY);
+    copilotNotice.success('Entry created', EXT_DISPLAY);
     await renderEntryList(state.lbActiveBook, state.lbSearchQuery);
     showEntryDetail(newEntry, state.lbActiveBook);
     updateMsgCount(getCurrentSession());
@@ -1869,7 +1870,7 @@ export function setupLorebookManagerListeners() {
 
     document.getElementById('scp-lb-reset-overrides')?.addEventListener('click', async () => {
         if (!state.lbActiveBook) return;
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Overrides', message: `Reset all copilot injection overrides for "${state.lbActiveBook}"?` });
+        const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Overrides', message: copilotNoticeFormat("Reset all copilot injection overrides for \"{0}\"?", (state.lbActiveBook)) });
         if (!ok) return;
         const s = getSettings();
         if (wiCache[state.lbActiveBook]) Object.values(wiCache[state.lbActiveBook].entries).forEach(e => { delete s.lorebookEntryOverrides[getEntryOverrideKey(state.lbActiveBook, e)]; });

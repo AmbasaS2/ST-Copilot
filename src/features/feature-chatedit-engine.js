@@ -1,3 +1,4 @@
+import { copilotNotice, copilotNoticeFormat, copilotNoticeDetail } from "../utils/sloth-i18n.js";
 import { EXT_DISPLAY, CHAT_EDIT_FORMAT_BLOCK, DEFAULT_CHAT_EDIT_DIRECTIVE } from '../constants.js';
 import { getSettings, getCurrentSession, addMessage, captureChangeTargetGuard, getChatStorageIdentity, prepareChangeProposalEvent, expandReadOnlyPromptMacros } from '../session.js';
 import { applySearchReplaceToField, applyBulkReplacement, _repairJSON } from '../utils/util-text.js';
@@ -496,7 +497,7 @@ export async function applyChatChanges(changes, afterMsgId = null, { deferReport
     }
     const ctx = SillyTavern.getContext();
     const msgs = ctx.chat;
-    if (!msgs) { toastr.error('[ChatEdit] No active chat.', EXT_DISPLAY); return []; }
+    if (!msgs) { copilotNotice.error('[ChatEdit] No active chat.', EXT_DISPLAY); return []; }
     const successLog = [];
     const current = captureChangeTargetGuard();
     const assertCurrent = () => { if (!current()) throw new Error('The active chat changed. Remaining targets were left untouched.'); };
@@ -542,7 +543,7 @@ export async function applyChatChanges(changes, afterMsgId = null, { deferReport
                     console.error('[ChatEdit] Error renaming chat', e);
                     if (writeProgress.attempted) {
                         successLog.push({ ...change, outcome: 'uncertain', knownAffected: writeProgress.persisted, error: e.message });
-                        toastr.warning('[ChatEdit] Chat rename outcome is uncertain; verify the chat name before retrying.', EXT_DISPLAY, { timeOut: 10000 });
+                        copilotNotice.warning('[ChatEdit] Chat rename outcome is uncertain; verify the chat name before retrying.', EXT_DISPLAY, { timeOut: 10000 });
                     }
                 }
                 continue;
@@ -645,7 +646,7 @@ export async function applyChatChanges(changes, afterMsgId = null, { deferReport
                                 content = content.replace(re, change.replace || '');
                                 changed = true;
                             }
-                        } catch(e) { toastr.error(`[ChatEdit] Invalid regex: ${change.regex}`, EXT_DISPLAY); }
+                        } catch(e) { copilotNotice.error(copilotNoticeFormat("[ChatEdit] Invalid regex: {0}", (change.regex)), EXT_DISPLAY); }
                     }
 
                     if (changed) {
@@ -677,7 +678,7 @@ export async function applyChatChanges(changes, afterMsgId = null, { deferReport
                     const expected = targets.get(idx);
                     if (msgs[idx] !== expected.msg || msgs[idx]?.mes !== expected.content) throw new Error('A message target moved or changed. Remaining messages were left untouched.');
                     if (idx < 0 || idx >= msgs.length) {
-                        toastr.warning(`[ChatEdit] Message #${idx} not found`, EXT_DISPLAY, { timeOut: 6000 });
+                        copilotNotice.warning(copilotNoticeFormat("[ChatEdit] Message #{0} not found", (idx)), EXT_DISPLAY, { timeOut: 6000 });
                         allSuccess = false; continue;
                     }
                     const msg = msgs[idx];
@@ -703,7 +704,7 @@ export async function applyChatChanges(changes, afterMsgId = null, { deferReport
                         let matched = true;
                         for (const patch of (change.patches || [])) {
                             const { result, matched: m, reason } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
-                            if (!m) { toastr.warning(`[ChatEdit] ANCHOR ${reason === 'ambiguous' ? 'is ambiguous (matches several places)' : 'not found'} in #${idx}: "${(patch.search || patch.anchor || '').slice(0, 60)}"`, EXT_DISPLAY, { timeOut: 8000 }); matched = false; break; }
+                            if (!m) { copilotNotice.warning(copilotNoticeFormat("[ChatEdit] ANCHOR {0} in #{1}: \"{2}\"", (copilotNoticeDetail(reason === 'ambiguous' ? 'is ambiguous (matches several places)' : 'not found')), (idx), ((patch.search || patch.anchor || '').slice(0, 60))), EXT_DISPLAY, { timeOut: 8000 }); matched = false; break; }
                             content = result;
                         }
                         if (!matched) { allSuccess = false; continue; }
@@ -725,7 +726,7 @@ export async function applyChatChanges(changes, afterMsgId = null, { deferReport
 
             const resolved = _resolveStMsgByIndexOrId(change);
             if (!resolved) {
-                toastr.warning(`[ChatEdit] Message not found: Index ${change.msg_index ?? change.msg_id}`, EXT_DISPLAY, { timeOut: 6000 });
+                copilotNotice.warning(copilotNoticeFormat("[ChatEdit] Message not found: Index {0}", (change.msg_index ?? change.msg_id)), EXT_DISPLAY, { timeOut: 6000 });
                 continue;
             }
             const { idx, msg } = resolved;
@@ -757,7 +758,7 @@ export async function applyChatChanges(changes, afterMsgId = null, { deferReport
                 for (const patch of (change.patches || [])) {
                     const { result, matched, reason } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
                     if (!matched) {
-                        toastr.warning(`[ChatEdit] ANCHOR ${reason === 'ambiguous' ? 'is ambiguous (matches several places)' : 'not found'} in message ${change.msg_index ?? change.msg_id}: "${(patch.search || patch.anchor || '').slice(0, 60)}"`, EXT_DISPLAY, { timeOut: 8000 });
+                        copilotNotice.warning(copilotNoticeFormat("[ChatEdit] ANCHOR {0} in message {1}: \"{2}\"", (copilotNoticeDetail(reason === 'ambiguous' ? 'is ambiguous (matches several places)' : 'not found')), (change.msg_index ?? change.msg_id), ((patch.search || patch.anchor || '').slice(0, 60))), EXT_DISPLAY, { timeOut: 8000 });
                         allMatched = false; break;
                     }
                     content = result;
@@ -779,8 +780,8 @@ export async function applyChatChanges(changes, afterMsgId = null, { deferReport
             console.error(`[ST-Copilot-Debug] ChatEdit Failed:`, e);
             if (writeProgress.attempted) {
                 successLog.push({ ...change, outcome: 'uncertain', knownAffected: writeProgress.persisted, error: e.message });
-                toastr.warning(`[ChatEdit] Outcome uncertain: ${writeProgress.persisted} earlier message(s) saved; the last save may also have reached storage.`, EXT_DISPLAY, { timeOut: 10000 });
-            } else toastr.error(`[ChatEdit] Failed on change: ${e.message}`, EXT_DISPLAY, { timeOut: 10000 });
+                copilotNotice.warning(copilotNoticeFormat("[ChatEdit] Outcome uncertain: {0} earlier message(s) saved; the last save may also have reached storage.", (writeProgress.persisted)), EXT_DISPLAY, { timeOut: 10000 });
+            } else copilotNotice.error(copilotNoticeFormat("[ChatEdit] Failed on change: {0}", (copilotNoticeDetail(e.message))), EXT_DISPLAY, { timeOut: 10000 });
         } finally {
             if (undoData && current()) {
                 undoData.after = readChatJournalValue();
@@ -795,7 +796,7 @@ export async function applyChatChanges(changes, afterMsgId = null, { deferReport
     if (successLog.length && current()) _refreshSTChatDOM(ctx);
     if (confirmedSuccesses.length > 0 && !deferReport && current()) {
         await logChatEditHistory(confirmedSuccesses, 'Applied', afterMsgId);
-        toastr.success(`[ChatEdit] ${confirmedSuccesses.length} change(s) applied.`, EXT_DISPLAY);
+        copilotNotice.success(copilotNoticeFormat("[ChatEdit] {0} change(s) applied.", (confirmedSuccesses.length)), EXT_DISPLAY);
     }
     return successLog;
 }

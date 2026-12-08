@@ -1,3 +1,4 @@
+import { copilotNotice, copilotNoticeFormat } from "../utils/sloth-i18n.js";
 import { EXT_DISPLAY, CHAR_EDIT_FORMAT_BLOCK, CHAR_CREATE_FORMAT_BLOCK, DEFAULT_CHAR_EDIT_DIRECTIVE } from '../constants.js';
 import { getSettings, getCurrentSession, saveSettings, expandReadOnlyPromptMacros } from '../session.js';
 import { _dbgAdd } from '../utils/util-debug.js';
@@ -238,9 +239,7 @@ export function groupChangesByCharacter(changes) {
             // In a group chat never guess which card an edit belongs to (user_persona is not tied to a card).
             if (isGroup && (change.char || change.field !== 'user_persona')) {
                 _dbgAdd('CHAR_ROUTE_UNRESOLVED', { char: change.char || null, field: change.field, action: change.action });
-                toastr.warning(change.char
-                    ? `[CharEdit] Character "${change.char}" is not a unique active group member \u2014 edit to "${change.field}" skipped.`
-                    : `[CharEdit] Edit to "${change.field}" has no target character in a group chat \u2014 skipped.`, EXT_DISPLAY, { timeOut: 8000 });
+                copilotNotice.warning(change.char ? copilotNoticeFormat("[CharEdit] Character \"{0}\" is not a unique active group member — edit to \"{1}\" skipped.", (change.char), (change.field)) : copilotNoticeFormat("[CharEdit] Edit to \"{0}\" has no target character in a group chat — skipped.", (change.field)), EXT_DISPLAY, { timeOut: 8000 });
                 continue;
             }
             if (!isGroup && entities.length === 1) resolvedChar = entities[0].char;

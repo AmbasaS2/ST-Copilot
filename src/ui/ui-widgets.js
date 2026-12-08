@@ -1,3 +1,4 @@
+import { copilotNotice, copilotNoticeFormat } from "../utils/sloth-i18n.js";
 import { t as uiText } from '../utils/sloth-i18n.js';
 import { CHANGELOG, EXT_DISPLAY, I, DEFAULT_CHAR_EDIT_DIRECTIVE, DEFAULT_LB_MANAGE_PROMPT, DEFAULT_CHAT_EDIT_DIRECTIVE, QP_ICON_GROUPS, getQPIconId, getQPIconLabel, renderQPIcon } from '../constants.js';
 import { getSettings, saveSettings, getCurrentSession, getActiveSession, isActiveSessionReady, getEffectiveSettings, getBindingKey, isMessageStarred, toggleStarMessage, getStarredMessages } from '../session.js';
@@ -360,19 +361,19 @@ export function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dict
         if (_activeName && _activeSource === 'custom') {
             s[dictKey][_activeName] = getTextFn();
             saveSettings();
-            toastr.success(`Saved preset "${escHtml(_activeName)}"`, EXT_DISPLAY);
+            copilotNotice.success(copilotNoticeFormat("Saved preset \"{0}\"", (escHtml(_activeName))), EXT_DISPLAY);
         } else {
             const name = await showCustomDialog({ type: 'prompt', title: 'Save Prompt Preset', message: 'Preset name:', placeholder: 'My Preset' });
             if (!name?.trim()) return;
             s[dictKey][name.trim()] = getTextFn();
             saveSettings();
             setActive(name.trim(), 'custom');
-            toastr.success(`Saved preset "${escHtml(name.trim())}"`, EXT_DISPLAY);
+            copilotNotice.success(copilotNoticeFormat("Saved preset \"{0}\"", (escHtml(name.trim()))), EXT_DISPLAY);
         }
     });
 
     const renameBtn = mkBtn('pen', 'Rename selected custom preset', '', async () => {
-        if (!_activeName || _activeSource !== 'custom') { toastr.info(uiText('Select a custom preset first.'), EXT_DISPLAY); return; }
+        if (!_activeName || _activeSource !== 'custom') { copilotNotice.info(uiText('Select a custom preset first.'), EXT_DISPLAY); return; }
         const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Preset', message: 'New name:', defaultValue: _activeName });
         if (!newName?.trim() || newName.trim() === _activeName) return;
         s[dictKey][newName.trim()] = s[dictKey][_activeName];
@@ -382,8 +383,8 @@ export function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dict
     });
 
     const deleteBtn = mkBtn('trash', 'Delete selected custom preset', 'danger', async () => {
-        if (!_activeName || _activeSource !== 'custom') { toastr.info(uiText('Only custom presets can be deleted.'), EXT_DISPLAY); return; }
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Preset', message: `Delete "${_activeName}"?` });
+        if (!_activeName || _activeSource !== 'custom') { copilotNotice.info(uiText('Only custom presets can be deleted.'), EXT_DISPLAY); return; }
+        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Preset', message: copilotNoticeFormat("Delete \"{0}\"?", (_activeName)) });
         if (!ok) return;
         delete s[dictKey][_activeName];
         saveSettings();
@@ -456,7 +457,7 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
             setActive(value);
             renderQuickPromptsBar();
             if (onSetLoaded) onSetLoaded();
-            toastr.success(`Loaded set "${escHtml(value)}"`, EXT_DISPLAY);
+            copilotNotice.success(copilotNoticeFormat("Loaded set \"{0}\"", (escHtml(value))), EXT_DISPLAY);
         }, { placeholder: 'Search sets…', width: 340, emptyText: 'No sets saved yet. Save one below.' });
     });
 
@@ -481,7 +482,7 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
         s.activeQuickPromptSet = name;
         saveSettings();
         setActive(name);
-        toastr.success(`Saved set "${escHtml(name)}"`, EXT_DISPLAY);
+        copilotNotice.success(copilotNoticeFormat("Saved set \"{0}\"", (escHtml(name))), EXT_DISPLAY);
     });
 
     const saveAsBtn = mkBtn('plus', 'Save current prompts as a new set', '', async () => {
@@ -492,11 +493,11 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
         s.activeQuickPromptSet = n;
         saveSettings();
         setActive(n);
-        toastr.success(`Created set "${escHtml(n)}"`, EXT_DISPLAY);
+        copilotNotice.success(copilotNoticeFormat("Created set \"{0}\"", (escHtml(n))), EXT_DISPLAY);
     });
 
     const renameBtn = mkBtn('pen', 'Rename selected set', '', async () => {
-        if (!_activeName) { toastr.info(uiText('Select a set first.'), EXT_DISPLAY); return; }
+        if (!_activeName) { copilotNotice.info(uiText('Select a set first.'), EXT_DISPLAY); return; }
         const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Set', message: 'New name:', defaultValue: _activeName });
         if (!newName?.trim() || newName.trim() === _activeName) return;
         const n = newName.trim();
@@ -508,8 +509,8 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
     });
 
     const deleteBtn = mkBtn('trash', 'Delete selected set', 'danger', async () => {
-        if (!_activeName) { toastr.info(uiText('Select a set first.'), EXT_DISPLAY); return; }
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Set', message: `Delete set "${_activeName}"?` });
+        if (!_activeName) { copilotNotice.info(uiText('Select a set first.'), EXT_DISPLAY); return; }
+        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Set', message: copilotNoticeFormat("Delete set \"{0}\"?", (_activeName)) });
         if (!ok) return;
         delete s.quickPromptSets[_activeName];
         if (s.activeQuickPromptSet === _activeName) s.activeQuickPromptSet = '';
@@ -1244,11 +1245,11 @@ export function buildSoundSettingsUI(container) {
         inp.type = 'file'; inp.accept = 'audio/*';
         inp.onchange = async () => {
             const file = inp.files?.[0]; if (!file) return;
-            if (file.size > 5 * 1024 * 1024) { toastr.warning(uiText('Audio file too large (>5MB).'), EXT_DISPLAY); return; }
+            if (file.size > 5 * 1024 * 1024) { copilotNotice.warning(uiText('Audio file too large (>5MB).'), EXT_DISPLAY); return; }
 
             const { _fileToDataUrl } = await import('../utils/util-dom.js');
             const dataUrl = await _fileToDataUrl(file).catch(() => null);
-            if (!dataUrl) { toastr.error(uiText('Failed to load audio'), EXT_DISPLAY); return; }
+            if (!dataUrl) { copilotNotice.error(uiText('Failed to load audio'), EXT_DISPLAY); return; }
 
             const s2 = getSettings();
             const id = 'snd_' + Date.now();

@@ -1,3 +1,4 @@
+import { copilotNotice, copilotNoticeFormat, copilotNoticeDetail } from "../utils/sloth-i18n.js";
 import { EXT_DISPLAY, I } from '../constants.js';
 import { getSettings, saveSettings, getCurrentSession, addMessage, saveSessionsToMetadata, genId, claimChangeProposalOperations, releaseChangeProposalOperation, isChangeProposalOperationLive, getProposalSwipeIdentity, getAcknowledgedChangeJournal, getChangeJournal, recordChangeProposalEvent, prepareChangeProposalEvent, transitionChangeProposalEvent, captureChangeTargetGuard, isChangeProposalIdUnique } from '../session.js';
 import { bindProposalItemVersion, isProposalSourceIdentityBlocked } from './feature-lorebook-ui.js';
@@ -284,7 +285,7 @@ export function renderChatProposalCard(changes, msgEl) {
     dismissBtn.addEventListener('click', async () => {
         if (!currentCard()) return;
         if (editableChanges.some((change, index) => getProposalItemVersion(change) !== initialItemVersions[index]) && !syncBlockToMessage()) {
-            toastr.warning('[ChatEdit] Edited source could not be preserved, so Dismiss was not recorded.', EXT_DISPLAY); return;
+            copilotNotice.warning('[ChatEdit] Edited source could not be preserved, so Dismiss was not recorded.', EXT_DISPLAY); return;
         }
         const dismissed = [];
         for (let i = 0; i < editableChanges.length; i++) {
@@ -367,11 +368,11 @@ export function renderChatProposalCard(changes, msgEl) {
                 } else {
                     let startIdx = change.msg_index !== undefined ? change.msg_index : (change.msg_range ? change.msg_range[0] : null);
                     let endIdx = change.msg_index !== undefined ? change.msg_index : (change.msg_range ? change.msg_range[1] : null);
-                    if (startIdx === null || endIdx === null) { toastr.warning('Message index not specified.', EXT_DISPLAY); return; }
+                    if (startIdx === null || endIdx === null) { copilotNotice.warning('Message index not specified.', EXT_DISPLAY); return; }
                     for (let i = Math.max(0, startIdx); i <= Math.min(stMsgs.length - 1, endIdx); i++) { if (stMsgs[i]) targetIdxList.push(i); }
                 }
 
-                if (!targetIdxList.length) { toastr.warning(`Message(s) not found — chat may have changed since this proposal was generated.`, EXT_DISPLAY, { timeOut: 7000 }); return; }
+                if (!targetIdxList.length) { copilotNotice.warning(`Message(s) not found — chat may have changed since this proposal was generated.`, EXT_DISPLAY, { timeOut: 7000 }); return; }
 
                 let origCombined = [];
                 let newCombined = [];
@@ -390,7 +391,7 @@ export function renderChatProposalCard(changes, msgEl) {
                 }
 
                 if (changesFound === 0) {
-                    toastr.info('No changes would be made to these messages.', EXT_DISPLAY);
+                    copilotNotice.info('No changes would be made to these messages.', EXT_DISPLAY);
                     return;
                 }
 
@@ -483,7 +484,7 @@ export function renderChatProposalCard(changes, msgEl) {
                         itemStates[ci] = 'pending';
                         item.classList.remove('scp-lb-item-applied');
                         btns.querySelectorAll('button').forEach(b => { b.disabled = false; });
-                        toastr.warning('[ChatEdit] The chat outcome could not be confirmed in the session journal.', EXT_DISPLAY);
+                        copilotNotice.warning('[ChatEdit] The chat outcome could not be confirmed in the session journal.', EXT_DISPLAY);
                         return;
                     }
                     const editedWhileApplying = preserveLateEditAsNewProposal(ci, change);
@@ -491,12 +492,10 @@ export function renderChatProposalCard(changes, msgEl) {
                     if (applied) {
                         item.classList.toggle('scp-lb-item-applied', !editedWhileApplying);
                         logChatEditHistory([change], 'Applied', card.dataset.for, journalSession);
-                        toastr.success('[ChatEdit] Change applied.', EXT_DISPLAY);
+                        copilotNotice.success('[ChatEdit] Change applied.', EXT_DISPLAY);
                     } else {
                         item.classList.remove('scp-lb-item-applied');
-                        toastr[uncertain ? 'warning' : 'error'](uncertain
-                            ? `[ChatEdit] Outcome uncertain: ${outcome.knownAffected} earlier message(s) saved; the last write may have persisted. Check the chat before retrying.`
-                            : `[ChatEdit] ${liveValidation.valid ? 'Change was not saved.' : liveValidation.reason}`, EXT_DISPLAY);
+                        copilotNotice[uncertain ? 'warning' : 'error'](uncertain ? copilotNoticeFormat("[ChatEdit] Outcome uncertain: {0} earlier message(s) saved; the last write may have persisted. Check the chat before retrying.", (outcome.knownAffected)) : copilotNoticeFormat("[ChatEdit] {0}", (copilotNoticeDetail(liveValidation.valid ? 'Change was not saved.' : liveValidation.reason))), EXT_DISPLAY);
                     }
                     syncBlockToMessage();
                     checkAllResolved();
@@ -516,7 +515,7 @@ export function renderChatProposalCard(changes, msgEl) {
                     updateFooterBtns();
                     syncBlockToMessage();
 
-                    toastr.error(`Failed: ${err.message}`, EXT_DISPLAY);
+                    copilotNotice.error(copilotNoticeFormat("Failed: {0}", (copilotNoticeDetail(err.message))), EXT_DISPLAY);
                     applyBtn.disabled = blocked;
                     applyBtn.textContent = '✓';
                 } finally {
@@ -530,11 +529,11 @@ export function renderChatProposalCard(changes, msgEl) {
         rejectBtn.addEventListener('click', async e => {
             e.stopPropagation();
             if (!currentCard() || isProposalSourceIdentityBlocked(journalSession, editableChanges[ci]) || isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === editableChanges[ci].proposalId))) return;
-            if (getProposalItemVersion(editableChanges[ci]) !== initialItemVersions[ci] && !syncBlockToMessage()) { toastr.warning('[ChatEdit] Edited source could not be preserved, so Reject was not recorded.', EXT_DISPLAY); return; }
+            if (getProposalItemVersion(editableChanges[ci]) !== initialItemVersions[ci] && !syncBlockToMessage()) { copilotNotice.warning('[ChatEdit] Edited source could not be preserved, so Reject was not recorded.', EXT_DISPLAY); return; }
             if (itemStates[ci] !== 'pending' || isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === editableChanges[ci].proposalId))) return;
             if (isProposalSourceIdentityBlocked(journalSession, editableChanges[ci])) return;
             if (!await transitionChangeProposalEvent(journalSession, editableChanges[ci].proposalId, 'rejected')) {
-                toastr.warning('[ChatEdit] Rejection was not confirmed in the session journal.', EXT_DISPLAY);
+                copilotNotice.warning('[ChatEdit] Rejection was not confirmed in the session journal.', EXT_DISPLAY);
                 return;
             }
             if (!currentCard()) return;
@@ -889,7 +888,7 @@ export function renderChatProposalCard(changes, msgEl) {
         applyAllBtn.addEventListener('click', async () => {
         if (!currentCard()) return;
             if (editableChanges.some((change, index) => getProposalItemVersion(change) !== initialItemVersions[index]) && !syncBlockToMessage()) {
-                toastr.error('[ChatEdit] Edited source could not be durably preserved; Apply All is blocked.', EXT_DISPLAY);
+                copilotNotice.error('[ChatEdit] Edited source could not be durably preserved; Apply All is blocked.', EXT_DISPLAY);
                 return;
             }
             const pendingIndices = [];
@@ -946,7 +945,7 @@ export function renderChatProposalCard(changes, msgEl) {
                         itemStates[i] = 'pending';
                         itemEls[i]?.classList.remove('scp-lb-item-applied');
                         itemEls[i]?.querySelectorAll('button').forEach(b => { b.disabled = false; });
-                        toastr.warning('[ChatEdit] A chat outcome could not be confirmed in the session journal.', EXT_DISPLAY);
+                        copilotNotice.warning('[ChatEdit] A chat outcome could not be confirmed in the session journal.', EXT_DISPLAY);
                         continue;
                     }
                     itemStates[i] = applied ? 'applied' : 'failed';
@@ -954,12 +953,12 @@ export function renderChatProposalCard(changes, msgEl) {
                     if (applied) accepted.push(change);
                     else {
                         itemEls[i]?.classList.remove('scp-lb-item-applied');
-                        if (uncertain) toastr.warning(`[ChatEdit] Outcome uncertain: ${outcome.knownAffected} earlier message(s) saved; the last write may have persisted. Check the chat before retrying.`, EXT_DISPLAY);
+                        if (uncertain) copilotNotice.warning(copilotNoticeFormat("[ChatEdit] Outcome uncertain: {0} earlier message(s) saved; the last write may have persisted. Check the chat before retrying.", (outcome.knownAffected)), EXT_DISPLAY);
                     }
                 }
                 if (accepted.length) {
                     logChatEditHistory(accepted, 'Applied', card.dataset.for, journalSession);
-                    toastr.success(`[ChatEdit] ${accepted.length} change(s) applied.`, EXT_DISPLAY);
+                    copilotNotice.success(copilotNoticeFormat("[ChatEdit] {0} change(s) applied.", (accepted.length)), EXT_DISPLAY);
                 }
                 for (let submittedIndex = 0; submittedIndex < pending.length; submittedIndex++) preserveLateEditAsNewProposal(pendingIndices[submittedIndex], pending[submittedIndex]);
                 syncBlockToMessage();
@@ -993,7 +992,7 @@ export function renderChatProposalCard(changes, msgEl) {
                 updateFooterBtns();
                 syncBlockToMessage();
 
-                toastr.error(`Failed: ${e.message}`, EXT_DISPLAY);
+                copilotNotice.error(copilotNoticeFormat("Failed: {0}", (copilotNoticeDetail(e.message))), EXT_DISPLAY);
                 applyAllBtn.disabled = false;
                 applyAllBtn.textContent = 'Apply All';
             } finally {
@@ -1007,14 +1006,14 @@ export function renderChatProposalCard(changes, msgEl) {
     rejectAllBtn.addEventListener('click', async () => {
         if (!currentCard()) return;
         if (editableChanges.some((change, index) => getProposalItemVersion(change) !== initialItemVersions[index]) && !syncBlockToMessage()) {
-            toastr.warning('[ChatEdit] Edited source could not be preserved, so Reject All was not recorded.', EXT_DISPLAY); return;
+            copilotNotice.warning('[ChatEdit] Edited source could not be preserved, so Reject All was not recorded.', EXT_DISPLAY); return;
         }
         const pending = editableChanges.map((change, i) => ({ change, i })).filter(({ change, i }) => !isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)));
         const rejected = [];
         for (const { change, i } of pending) {
             if (!currentCard()) return;
             if (!await transitionChangeProposalEvent(journalSession, change.proposalId, 'rejected')) {
-                toastr.warning('[ChatEdit] Rejection was not confirmed in the session journal.', EXT_DISPLAY);
+                copilotNotice.warning('[ChatEdit] Rejection was not confirmed in the session journal.', EXT_DISPLAY);
                 continue;
             }
             if (!currentCard()) return;
