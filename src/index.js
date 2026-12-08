@@ -1,10 +1,13 @@
 import { icon } from './ui/ui-icons.js';
+import { setupSlothDataControls } from './utils/sloth-data-ui.js';
+import { setupPersonaSettings } from './utils/sloth-persona.js';
+import { configureLocale, localizeTemplate, setupSlothSettings, t } from './utils/sloth-i18n.js';
 import { setupOnboarding } from './features/feature-onboarding.js';
 import { EXT_NAME, EXT_DISPLAY, CHANGELOG, I, WIN_ID, ICON_ID, MODAL_ID, ICON_STORAGE_KEY } from './constants.js';
 import { state } from './state.js';
 import { setupExpansion } from './features/feature-expansion.js';
 import { sortSessions, sessionTagBadges, openSessionOrganizer } from './features/feature-session-organizer.js';
-import { getSettings, saveSettings, isActiveSessionReady, getChatBucket, setActiveSession, confirmDeleteCurrentSession, getCurrentSession, exportCurrentSession, importSession, showSessionDialog } from './session.js';
+import { getSettings, saveSettings, ensureCopilotData, isActiveSessionReady, isBucketForCurrentChat, getChatStorageIdentity, getChatBucket, setActiveSession, confirmDeleteCurrentSession, getCurrentSession, exportCurrentSession, importSession, showSessionDialog } from './session.js';
 import { _dbgSetupGlobalErrorHandlers, _dbgAdd, dbgDownload, _dbgSnapshotSettings } from './utils/util-debug.js';
 import { showCustomDialog, escHtml, autoResize, copyText } from './utils/util-dom.js';
 import { setupExternalWIChangeListener } from './features/feature-lorebook-engine.js';
@@ -53,6 +56,7 @@ async function injectUI() {
         if (html) {
             const wrapper = document.createElement('div');
             wrapper.innerHTML = parseTemplate(html);
+            localizeTemplate(wrapper);
             while (wrapper.firstChild) document.body.appendChild(wrapper.firstChild);
         } else {
             console.error(`[${EXT_DISPLAY}] Couldn't load HTML: ${templateName}.html`);
@@ -73,13 +77,13 @@ export function refreshSessionDropdown() {
     const listEl = document.getElementById('scp-sess-list');
     if (!nameEl || !listEl) return;
     const activeSess = bucket.sessions.find(s => s.id === bucket.activeSessionId);
-    nameEl.textContent = activeSess?.name || 'No Sessions';
+    nameEl.textContent = activeSess?.name || t('No Sessions');
     listEl.innerHTML = '';
 
     if (!bucket.sessions.length) {
         listEl.innerHTML = !isActiveSessionReady()
-            ? `<div class="scp-sess-empty-label">Session storage needs attention — open Session files</div>`
-            : `<div class="scp-sess-empty-label">No sessions — create one below</div>`;
+            ? `<div class="scp-sess-empty-label">${t('Session storage needs attention — open Session files')}</div>`
+            : `<div class="scp-sess-empty-label">${t('No sessions — create one below')}</div>`;
     } else {
         for (const sess of sortSessions(bucket.sessions)) {
             const item = document.createElement('div');
@@ -141,7 +145,7 @@ function addWandButton() {
     const btn = document.createElement('div');
     btn.id = 'scp-wand-btn';
     btn.classList.add('list-group-item', 'flex-container', 'flexGap5');
-    btn.innerHTML = `<div class="fa-solid fa-robot extensionsMenuExtensionButton"></div><span>${EXT_DISPLAY}</span>`;
+    btn.innerHTML = `<div class="fa-solid fa-robot extensionsMenuExtensionButton"></div><span>${t(EXT_DISPLAY)}</span>`;
     btn.style.display = getSettings().enabled ? '' : 'none';
     btn.addEventListener('click', () => toggleVisibility());
     menu.appendChild(btn);
@@ -192,7 +196,7 @@ function attachWindowListeners() {
         if (iconEl && iconEl.style.display !== 'none') {
             const vw = window.innerWidth;
             const vh = window.innerHeight;
-            const iconSize = 46;
+            const iconSize = iconEl.offsetWidth || 30;
             const savedIconPos = localStorage.getItem(ICON_STORAGE_KEY);
             if (savedIconPos) {
                 try {
@@ -416,13 +420,16 @@ function attachWindowListeners() {
         });
     }
     const sendDraft = apiMod.createDraftSendHandler({
+        onSessionCreated: () => { refreshSessionDropdown(); renderSession(getCurrentSession()); },
         readInput: () => inputEl?.value || '',
         onDraftConsumed: input => {
             if (inputEl?.value === input) { inputEl.value = ''; autoResize(inputEl); }
             _renderAttachmentPreviews();
         },
     });
-    document.getElementById('scp-send-btn')?.addEventListener('click', () => sendDraft().catch(console.error));
+    document.getElementById('scp-send-btn')?.addEventListener('click', async () => {
+        try { const requested = JSON.parse(getChatStorageIdentity()).slice(0, 3); await ensureCopilotChat(); if (JSON.stringify(requested) === JSON.stringify(JSON.parse(getChatStorageIdentity()).slice(0, 3))) await sendDraft(); } catch (error) { console.error(error); }
+    });
 
     // Modals
     document.getElementById('scp-modal-close')?.addEventListener('click', closeInspector);
@@ -491,7 +498,51 @@ function attachWindowListeners() {
     setupDepthClickEdit();
 }
 
+let bootStarted = false;
+let pendingChatLoad = null;
+let pendingChatIdentity = null;
+let renderedChatIdentity = null;
+let refreshPromptManagerOnDemand = () => {};
+
+function windowIsVisible() {
+    return document.getElementById(WIN_ID)?.style.display === 'flex';
+}
+function sessionUIIsVisible() {
+    return windowIsVisible() || !!document.querySelector('.scp-x-overlay:not([hidden])') || ['scp-settings-overlay','scp-pm-modal','scp-storage-modal','scp-lb-overlay','scp-char-overlay','scp-journal-modal','scp-command-palette'].some(id => {
+        const el = document.getElementById(id);
+        return !!el && el.style.display === 'flex' && !el.hidden;
+    });
+}
+
+// The host may emit two events for one chat selection. Do work only on demand.
+export async function ensureCopilotChat({ refresh = false } = {}) {
+    const identity = getChatStorageIdentity();
+    await ensureCopilotData();
+    if (getChatStorageIdentity() !== identity) return;
+    if (pendingChatLoad && pendingChatIdentity === identity) return pendingChatLoad;
+    const ready = isActiveSessionReady();
+    if (ready && !refresh && (!windowIsVisible() || renderedChatIdentity === identity)) return;
+    const job = (async () => {
+        if (!ready) await onChatChanged();
+        else if (refresh && windowIsVisible()) updateDepthSlidersMax();
+        const current = getChatStorageIdentity();
+        if (windowIsVisible()) {
+            const session = isActiveSessionReady() ? getCurrentSession() : null;
+            if (refresh || renderedChatIdentity !== current || !session) {
+                renderSession(session);
+                refreshSessionDropdown();
+                renderedChatIdentity = isActiveSessionReady() ? current : null;
+            }
+        }
+        refreshPromptManagerOnDemand();
+    })();
+    pendingChatLoad = job; pendingChatIdentity = identity;
+    try { await job; } finally { if (pendingChatLoad === job) { pendingChatLoad = null; pendingChatIdentity = null; } }
+}
+
 async function init() {
+    if (bootStarted || document.getElementById(WIN_ID)) return;
+    bootStarted = true;
     _dbgSetupGlobalErrorHandlers();
 
     try { ST_WorldInfo = await import('/scripts/world-info.js'); } catch(e) { console.warn('ST-Copilot: Could not import world-info.js'); }
@@ -499,7 +550,7 @@ async function init() {
 
     await loadManifestVersion();
 
-    getSettings();
+    configureLocale(getSettings().slothLanguage);
     _dbgSnapshotSettings();
     await injectUI();
 
@@ -508,7 +559,12 @@ async function init() {
     if (container) {
         try {
             const html = await ctx.renderExtensionTemplateAsync(__extPath, 'settings');
-            if (html) container.insertAdjacentHTML('beforeend', html);
+            if (html) {
+                const wrapper = document.createElement('div');
+                wrapper.innerHTML = html;
+                localizeTemplate(wrapper);
+                while (wrapper.firstChild) container.appendChild(wrapper.firstChild);
+            }
         } catch (e) {}
     }
 
@@ -517,7 +573,11 @@ async function init() {
     setupSettingsHandlers();
     updateSettingsUI();
     setupSettingsPanelListeners();
+    setupSlothSettings(getSettings, saveSettings, applyCustomTheme);
+    setupPersonaSettings(getSettings, saveSettings);
+    setupSlothDataControls();
     const { refreshPromptManager, setupPromptManagerListeners } = await import('./ui/ui-prompt-manager.js');
+    refreshPromptManagerOnDemand = refreshPromptManager;
     setupPromptManagerListeners();
     setupLorebookManagerListeners();
     setupCharacterManagerListeners();
@@ -544,15 +604,17 @@ async function init() {
     updateIconVisibility(document.getElementById(ICON_ID));
     bringWindowToFront();
 
-    async function loadActiveChat() {
-        if (!isActiveSessionReady()) refreshPromptManager();
-        await onChatChanged();
-        // Resolve from the current binding, even if a newer selection won.
-        const session = getCurrentSession();
-        renderSession(session);
-        refreshSessionDropdown();
-        refreshPromptManager();
-    }
+    const loadActiveChat = () => {
+        if (!getSettings().enabled || (!sessionUIIsVisible() && !state.generating)) {
+            renderedChatIdentity = null;
+            return;
+        }
+        if (isBucketForCurrentChat() && isActiveSessionReady() && renderedChatIdentity === getChatStorageIdentity()) return;
+        return ensureCopilotChat().catch(error => console.error('[Copilot (Sloth)] chat refresh failed', error));
+    };
+    document.addEventListener('scp-window-opened', () => {
+        ensureCopilotChat({ refresh: true }).catch(error => console.error('[Copilot (Sloth)] chat open failed', error));
+    });
     const es = ctx.eventSource || window.eventSource;
     const et = ctx.event_types || window.event_types || {};
 
@@ -587,17 +649,19 @@ async function init() {
 
         dynEvents.forEach(e => {
             if (e) es.on(e, () => {
-                updateDepthSlidersMax();
+                if (!getSettings().enabled || !sessionUIIsVisible()) return;
+                if (windowIsVisible()) updateDepthSlidersMax();
                 refreshPromptManager();
             });
         });
         new Set([et.PRESET_CHANGED, et.MAIN_API_CHANGED, et.OAI_PRESET_CHANGED].filter(Boolean))
-            .forEach(event => es.on(event, () => refreshPromptManager()));
+            .forEach(event => es.on(event, () => { if (sessionUIIsVisible()) refreshPromptManager(); }));
     }
 
-    await loadActiveChat();
+    if (windowIsVisible()) await ensureCopilotChat({ refresh: true }).catch(error => console.warn('[Copilot (Sloth)] data not loaded', error));
     addWandButton();
-    if (!setupOnboarding()) checkChangelogAutoShow();
+    setupOnboarding();
+    if (getSettings().changelogAutoShow) checkChangelogAutoShow();
     _takeProfileSnapshot();
     updateMemoryDot();
 

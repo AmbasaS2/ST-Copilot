@@ -55,8 +55,36 @@
       <!-- ══ GLOBAL TAB ══ -->
       <div class="scp-sp-tab-pane" id="scp-sp-pane-global">
 
+        <div class="scp-sp-group" id="scp-sloth-persona-settings">
+          <div class="scp-sp-group-title"><i class="fa-solid fa-user"></i> Copilot personality</div>
+          <p class="scp-sp-hint">Copilot talks to the real person using SillyTavern, not the roleplay persona. These preferences change its voice, not the editing or tool protocols.</p>
+          <label class="scp-sp-field"><span class="scp-sp-label">Copilot name</span><input type="text" class="scp-sp-input" data-scp-persona-field="name" maxlength="80"></label>
+          <label class="scp-sp-field"><span class="scp-sp-label">Name to call you</span><input type="text" class="scp-sp-input" data-scp-persona-field="humanName" maxlength="80" placeholder="Optional"></label>
+          <label class="scp-sp-field"><span class="scp-sp-label">Personality and speaking style</span><textarea class="scp-sp-textarea" data-scp-persona-field="personality" rows="4" maxlength="4000"></textarea></label>
+          <label class="scp-sp-field"><span class="scp-sp-label">About the real user (optional)</span><textarea class="scp-sp-textarea" data-scp-persona-field="humanInfo" rows="3" maxlength="4000" placeholder="Preferences, creative interests, and conversation style. Not your RP persona."></textarea></label>
+          <div class="scp-sp-row" style="flex-wrap:wrap">
+            <button type="button" class="scp-action-btn" data-scp-persona-action="apply">Apply personality</button>
+            <button type="button" class="scp-action-btn" data-scp-persona-action="reset">Restore default personality</button>
+          </div>
+          <label class="scp-sp-field"><span class="scp-sp-label">Personality presets</span><select class="scp-sp-select" data-scp-persona-presets></select></label>
+          <div class="scp-sp-row" style="flex-wrap:wrap">
+            <button type="button" class="scp-action-btn" data-scp-persona-action="save">Save personality preset</button>
+            <button type="button" class="scp-action-btn" data-scp-persona-action="load">Apply preset</button>
+            <button type="button" class="scp-action-btn" data-scp-persona-action="delete">Delete preset</button>
+          </div>
+          <div class="scp-sp-hint" data-scp-persona-status role="status"></div>
+        </div>
+
+        
+
         <div class="scp-sp-group">
           <div class="scp-sp-group-title"><i class="fa-solid fa-sliders"></i> General</div>
+          <div class="scp-sloth-options">
+  <label class="scp-sloth-language"><span>Interface language</span><select data-scp-sloth-setting="slothLanguage" class="text_pole scp-sp-select"><option value="auto">Follow SillyTavern</option><option value="ko">한국어</option><option value="en">English</option></select></label>
+  <label class="scp-sloth-option"><input type="checkbox" data-scp-sloth-setting="slothThemeSync"><span>Follow SillyTavern theme</span></label>
+  <label class="scp-sloth-option" title="Show Copilot pin buttons in the main roleplay chat."><input type="checkbox" data-scp-sloth-setting="slothRoleplayPins"><span>Show roleplay pin buttons</span></label>
+  <label class="scp-sloth-option" title="Assemble the full context for a more accurate token estimate. Off uses a lightweight estimate."><input type="checkbox" data-scp-sloth-setting="slothExactTokenCount"><span>Detailed token estimate (slower)</span></label>
+</div>
           <label class="scp-sp-check"><input type="checkbox" id="scp-sp-enabled"><span>Enable ST-Copilot</span></label>
           <label class="scp-sp-check"><input type="checkbox" id="scp-sp-icon-persistent"><span>Always show floating icon</span></label>
           <label class="scp-sp-check"><input type="checkbox" id="scp-sp-wobble-window"><span>Wobbly window drag <span class="scp-sp-hint">(jelly physics on move)</span></span></label>

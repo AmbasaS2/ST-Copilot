@@ -1,3 +1,5 @@
+import { createDataStore, readServerData, writeServerData, withDataLock } from './utils/sloth-data-store.js';
+import { t } from './utils/sloth-i18n.js';
 import { createLocalJournalStore } from './features/feature-local-journal.js';
 import { activeEditablePromptNames } from './features/feature-native-prompts.js';
 import { DEFAULT_PROMPT_EDITING_INSTRUCTIONS, migratePromptEditingInstructions } from './features/feature-prompt-defaults.js';
@@ -29,6 +31,32 @@ function restoreUiPreferences(settings) {
 export const DEFAULT_CONTEXT_ACKNOWLEDGEMENT = 'Understood. I have reviewed the current roleplay context. How can I help?';
 
 // ─── Settings ───────────────────────────────────────────────────────────────
+function warnUnsavedData(event) { event.preventDefault(); event.returnValue = ''; }
+const copilotDataStore = createDataStore({
+    source: getSettings, read: readServerData, write: writeServerData, withLock: withDataLock,
+    saveHost: () => SillyTavern.getContext().saveSettingsDebounced(),
+    onStatus: status => {
+        if (status.unsaved) globalThis.addEventListener?.('beforeunload', warnUnsavedData);
+        else globalThis.removeEventListener?.('beforeunload', warnUnsavedData);
+        if (status.error) {
+            _dbgAdd('DATA_STORAGE_ERROR', { error: status.error });
+            globalThis.toastr?.warning(t('Copilot data could not be saved or loaded. Check the storage status in Settings.'), EXT_DISPLAY);
+        }
+        globalThis.document?.dispatchEvent(new Event('scp-data-status'));
+    }
+});
+export const ensureCopilotData = () => copilotDataStore.ensure();
+export const getCopilotData = () => copilotDataStore.get();
+export const isCopilotDataReady = () => copilotDataStore.isReady();
+export const getCopilotDataStatus = () => copilotDataStore.status();
+export const retryCopilotData = () => copilotDataStore.retry();
+export const exportCopilotDataDraft = () => copilotDataStore.exportDraft();
+export function requireCopilotData() {
+    if (!isCopilotDataReady()) throw new Error(t('Copilot data is not loaded.'));
+    return getCopilotData();
+}
+export function saveCopilotData() { copilotDataStore.markDirty(); }
+
 export function getSettings() {
     const ctx = SillyTavern.getContext();
     const { extensionSettings } = ctx;
@@ -38,6 +66,12 @@ export function getSettings() {
     const defaults = {
         enabled: true,
         performanceMode: false,
+        slothLanguage: 'auto',
+        slothThemeSync: true,
+        slothRoleplayPins: false,
+        slothExactTokenCount: false,
+        slothPersona: null,
+        slothPersonaPresets: [],
         windowVisible: false,
         minimized: false,
         windowX: null, windowY: null,
@@ -51,8 +85,6 @@ export function getSettings() {
         commandPaletteHotkey: 'Alt+Shift+P',
         commandPaletteHotkeyEnabled: true,
         requireMemoryApproval: false,
-        contextPins: [],
-        sessionTags: {},
         contextDepth: 15,
         contextAcknowledgementEnabled: true,
         contextAcknowledgementText: DEFAULT_CONTEXT_ACKNOWLEDGEMENT,
@@ -79,7 +111,6 @@ export function getSettings() {
         customTheme: { ...THEME_PRESETS.default },
         savedThemes: {},
         activeThemeProfile: '',
-        sessions: {},
         lorebookEnabled: true,
         lorebookAutoKeyword: true,
         lorebookSelectedBooks: [],
@@ -104,10 +135,8 @@ export function getSettings() {
         quickPromptSets: {},
         activeQuickPromptSet: '',
         promptPresets: {},
-        stats: { g:{}, c:{}, ch:{} },
-        changelogAutoShow: true,
+        changelogAutoShow: false,
         lastSeenVersion: '',
-        starredMessages: {},
         forceStreaming: 'auto',
         applyRegexToContext: true,
         charEditAIEnabled: true,
@@ -138,7 +167,6 @@ export function getSettings() {
         memoryScope: 'global',
         memoryTag: 'memory-update',
         memoryNotify: true,
-        memories: {},
         toolsEnabled: true,
         toolsThinking: false,
         toolsMaxRounds: 5,
@@ -318,7 +346,7 @@ export function updateStPromptControl(id, patch, scope = 'global') {
 
 export function setSessionOverride(key, value) {
     try {
-        const sess = getCurrentSession();
+        const sess = getActiveSession(value !== undefined && value !== null);
         if (!sess) return;
         if (!sess.overrides) sess.overrides = {};
         if (value === undefined || value === null) delete sess.overrides[key];
@@ -889,7 +917,7 @@ export function _bucketHasContent(bucket) {
     const sessions = bucket?.sessions;
     if (!Array.isArray(sessions)) return false;
     if (sessions.length > 1) return true;
-    return sessions.some(s => (Array.isArray(s?.messages) && s.messages.length > 0)
+    return sessions.some(s => s?.explicitlyCreated === true || (Array.isArray(s?.pickedChatIndices) && s.pickedChatIndices.length > 0) || (Array.isArray(s?.messages) && s.messages.length > 0)
         || (Array.isArray(s?.promptProposalEvents) && s.promptProposalEvents.length > 0)
         || (Array.isArray(s?.changeJournal) && s.changeJournal.length > 0)
         || (s?.overrides && Object.keys(s.overrides).length > 0));
@@ -921,10 +949,7 @@ async function _saveSessionFileOutcome(file_id, payload, useKeepalive = false, i
         if (!res.ok || res.redirected) return false;
         let acknowledgement;
         try { acknowledgement = await res.json(); } catch (_) {}
-        const path = acknowledgement?.path;
-        if (path === _sessionFileUrl(file_id) || path === _sessionFileUrl(file_id).slice(1) ||
-            path === `/user/files/${file_id}` || path === `user/files/${file_id}`) return true;
-        const readback = await readSessionFile(file_id);
+        const readback = await readSessionFile(file_id, { expectedOwner: owner, expectedChatId: payload.chat_id_reference, requireExactIdentity: true });
         if (readback.kind === 'file' && JSON.stringify(readback.payload) === JSON.stringify(payload)) return true;
         if (!_ambiguousWrites.has(file_id)) _ambiguousWrites.set(file_id, new Map());
         _ambiguousWrites.get(file_id).set(operationId, immutable ? payload : _copyPayload(payload));
@@ -1961,7 +1986,7 @@ export async function readPendingLinkSource(fileId = _currentSessionFileId) {
     if (!record?.sourceId || record.sourceId !== fileId || record.expectedIdentity !== identity ||
         JSON.stringify(record.owner) !== JSON.stringify(_owner())) return null;
     const source = record.sourceKind === 'settings'
-        ? { kind: 'file', payload: { bucket: getSettings().sessions?.[record.sourceKey]?.[record.sourceSlot] } }
+        ? { kind: 'file', payload: { bucket: getCopilotData().sessions?.[record.sourceKey]?.[record.sourceSlot] } }
         : await readSessionFile(fileId, { legacy: true });
     if (_currentPendingLink() !== record || getChatStorageIdentity() !== identity || source.kind !== 'file' || !_validBucket(source.payload.bucket)) return null;
     const payload = source.payload;
@@ -2105,6 +2130,9 @@ async function hasDirectLegacyLink(ctx, owner, chatId, fileId) {
 }
 
 export async function initChatBucket({ forceReset = false, expectedStorage = null, allowPublishedPointerRetry = false } = {}) {
+    const requestedIdentity = getChatStorageIdentity();
+    await ensureCopilotData();
+    if (getChatStorageIdentity() !== requestedIdentity) return { status: 'stale' };
     if (expectedStorage && !isChatStorageBindingCurrent(expectedStorage)) return { status: 'stale' };
     const gen = ++_initGeneration;
     const ctx = SillyTavern.getContext();
@@ -2801,7 +2829,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
         }
 
         if (!payload && meta?.format !== 'cleared') {
-            const s = getSettings();
+            const s = getCopilotData();
             if (s.sessions && s.sessions[charId]) {
                 if (s.sessions[charId][chatId] && s.sessions[charId][chatId].sessions?.length > 0) {
                     payload = { bucket: _copyPayload(s.sessions[charId][chatId]) };
@@ -2870,6 +2898,7 @@ export async function commitBucketChanges(force = false) {
     if (!fileName || _closedFiles.has(fileName)) return;
 
     const bucketRef = _inMemoryBucket;
+    if (!_fileOnDisk && !_bucketHasContent(bucketRef)) return;
     const snapshot = _snapshotBucket(_inMemoryBucket);
     // Lazy creation: never write a file for an untouched, empty bucket.
     if (!_fileOnDisk && !_bucketHasContent(snapshot)) return;
@@ -3545,7 +3574,7 @@ export function createSession(name, isTemporary = false, recordStats = true) {
     }
     const bucket = getChatBucket();
     const id = genId('sess');
-    const sess = { id, name: name || `Session ${bucket.sessions.length + 1}`, created: Date.now(), messages: [], isTemporary };
+    const sess = { id, name: name || `Session ${bucket.sessions.length + 1}`, created: Date.now(), messages: [], isTemporary, ...(recordStats ? { explicitlyCreated: true } : {}) };
 
     if (recordStats) {
         const prev = bucket.sessions.find(s => s.id === bucket.activeSessionId);
@@ -3587,8 +3616,9 @@ export function branchSessionAtMessage(source, messageId) {
     return branch;
 }
 
-export function getActiveSession(autoCreate = true) {
+export function getActiveSession(autoCreate = false) {
     if (!isActiveSessionReady()) {
+        if (!autoCreate) return null;
         const ctx = SillyTavern.getContext();
         const id = _currentChatId(ctx);
         if (id && id !== 'default') return null;
@@ -3619,14 +3649,14 @@ export function setActiveSession(sessionId) {
 
 export function deleteCurrentSession() {
     const bucket = getChatBucket();
-    if (!bucket.sessions.length) return createSession();
+    if (!bucket.sessions.length) return null;
     const deletedId = bucket.activeSessionId;
     bucket.sessions = bucket.sessions.filter(s => s.id !== bucket.activeSessionId);
     bucket.activeSessionId = bucket.sessions.length ? bucket.sessions[bucket.sessions.length - 1].id : null;
     _activationGeneration++;
     saveSessionsToMetadata();
     _dbgAdd('SESSION_DELETED', { id: deletedId });
-    return getActiveSession(true);
+    return getActiveSession(false);
 }
 
 export async function confirmDeleteCurrentSession(confirm) {
@@ -3638,8 +3668,9 @@ export async function confirmDeleteCurrentSession(confirm) {
     return { status: 'deleted', session: deleteCurrentSession() };
 }
 
+// Read-only access. Only explicit user operations may create a session.
 export function getCurrentSession() {
-    return getActiveSession(true);
+    return getActiveSession(false);
 }
 
 export function addMessage(session, role, content, extra = {}) {
@@ -3954,10 +3985,7 @@ export function getSessionFavKey() {
 }
 
 export function getStarredMessages() {
-    const s = getSettings();
-    const key = getSessionFavKey();
-    if (!s.starredMessages[key]) s.starredMessages[key] = [];
-    return s.starredMessages[key];
+    return getCopilotData().starredMessages[getSessionFavKey()] || [];
 }
 
 export function isMessageStarred(msgId) {
@@ -3965,14 +3993,15 @@ export function isMessageStarred(msgId) {
 }
 
 export function toggleStarMessage(msgId) {
-    const s = getSettings();
+    const s = requireCopilotData();
     const key = getSessionFavKey();
     if (!s.starredMessages[key]) s.starredMessages[key] = [];
     const arr = s.starredMessages[key];
     const idx = arr.indexOf(msgId);
     if (idx >= 0) arr.splice(idx, 1);
     else arr.push(msgId);
-    saveSettings();
+    if (!arr.length) delete s.starredMessages[key];
+    saveCopilotData();
     return idx < 0; // true = now starred
 }
 import { createId } from './utils/util-id.js';

@@ -1,4 +1,5 @@
 import { EXT_DISPLAY } from '../constants.js';
+import { t } from './sloth-i18n.js';
 
 export function escHtml(str) {
     return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -50,12 +51,12 @@ export function showCustomDialog({ type = 'alert', title = '', message = '', htm
         const isConfirm = type === 'confirm';
         overlay.innerHTML = `
             <div class="scp-dialog-box">
-                ${title ? `<div class="scp-dialog-title">${escHtml(title)}</div>` : ''}
-                ${message ? `<div class="scp-dialog-msg">${escHtml(message)}</div>` : (htmlMessage ? `<div class="scp-dialog-msg">${htmlMessage}</div>` : '')}
-                ${isPrompt ? `<input type="text" class="scp-dialog-input" value="${escHtml(defaultValue)}" placeholder="${escHtml(placeholder)}">` : ''}
+                ${title ? `<div class="scp-dialog-title">${escHtml(t(title))}</div>` : ''}
+                ${message ? `<div class="scp-dialog-msg">${escHtml(t(message))}</div>` : (htmlMessage ? `<div class="scp-dialog-msg">${htmlMessage}</div>` : '')}
+                ${isPrompt ? `<input type="text" class="scp-dialog-input" value="${escHtml(defaultValue)}" placeholder="${escHtml(t(placeholder))}">` : ''}
                 <div class="scp-dialog-btns">
-                    ${(isPrompt || isConfirm) ? `<button class="scp-dialog-btn scp-dialog-cancel">Cancel</button>` : ''}
-                    <button class="scp-dialog-btn scp-dialog-ok${isConfirm ? ' danger' : ''}">${isConfirm ? 'Confirm' : 'OK'}</button>
+                    ${(isPrompt || isConfirm) ? `<button class="scp-dialog-btn scp-dialog-cancel">${t('Cancel')}</button>` : ''}
+                    <button class="scp-dialog-btn scp-dialog-ok${isConfirm ? ' danger' : ''}">${isConfirm ? t('Confirm') : t('OK')}</button>
                 </div>
             </div>`;
         document.body.appendChild(overlay);

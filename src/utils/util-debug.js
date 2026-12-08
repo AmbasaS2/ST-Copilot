@@ -1,11 +1,11 @@
 import { EXT_DISPLAY } from '../constants.js';
 import { DBG_STATE, DBG_SKIP } from '../state.js';
-import { getSettings, getCurrentSession, hasSessionOverrides } from '../session.js';
+import { getSettings, getActiveSession, hasSessionOverrides } from '../session.js';
 import { extVersion } from '../index.js';
 
 export function _dbgStrip(s) {
     const r = {};
-    for (const [k, v] of Object.entries(s)) { if (!DBG_SKIP.has(k)) r[k] = v; }
+    for (const [k, v] of Object.entries(s)) { if (!DBG_SKIP.has(k) && !/key|secret|password|token|authorization/i.test(k)) r[k] = v; }
     return r;
 }
 
@@ -41,36 +41,7 @@ export function _dbgDiffSettings() {
 }
 
 export function _dbgSetupGlobalErrorHandlers() {
-    const origErr = console.error;
-    console.error = function(...a) {
-        origErr.apply(console, a);
-        try {
-            _dbgAdd('CONSOLE_ERROR', a.map(x =>
-                x instanceof Error ? (x.stack || x.message) :
-                (typeof x === 'object' ? JSON.stringify(x) : String(x))
-            ).join(' '));
-        } catch(_) {}
-    };
-    window.addEventListener('error', e => {
-        _dbgAdd('WINDOW_ERROR', { msg: e.message, src: e.filename, line: e.lineno, col: e.colno, stack: e.error?.stack });
-    });
-    window.addEventListener('unhandledrejection', e => {
-        _dbgAdd('UNHANDLED_REJECTION', { msg: String(e.reason), stack: e.reason?.stack });
-    });
-
-    if (typeof toastr !== 'undefined') {
-        const origToastrError = toastr.error;
-        toastr.error = function(message, title, options) {
-            try { _dbgAdd('UI_ERROR_POPUP', { title: title || 'Error', message: String(message) }); } catch(_) {}
-            return origToastrError.apply(toastr, [message, title, options]);
-        };
-
-        const origToastrWarning = toastr.warning;
-        toastr.warning = function(message, title, options) {
-            try { _dbgAdd('UI_WARNING_POPUP', { title: title || 'Warning', message: String(message) }); } catch(_) {}
-            return origToastrWarning.apply(toastr, [message, title, options]);
-        };
-    }
+    // Explicit Copilot log calls are sufficient. Never wrap host-wide console/toast methods.
 }
 
 export function dbgDownload() {
@@ -103,7 +74,7 @@ export function dbgDownload() {
     }
 
     let sessionMsgs = 0;
-    try { sessionMsgs = getCurrentSession()?.messages?.length || 0; } catch(_) {}
+    try { sessionMsgs = getActiveSession(false)?.messages?.length || 0; } catch(_) {}
 
     const disabledExts = ctx.extensionSettings?.disabledExtensions || [];
     const allExts = Object.keys(ctx.extensionSettings || {}).filter(k => k !== 'disabledExtensions' && typeof ctx.extensionSettings[k] === 'object');
@@ -150,7 +121,7 @@ export function dbgDownload() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `st-copilot-debug-${Date.now()}.txt`;
+    a.download = `copilot-sloth-debug-${Date.now()}.txt`;
     a.click();
     URL.revokeObjectURL(url);
     toastr.success('Debug log downloaded.', EXT_DISPLAY);

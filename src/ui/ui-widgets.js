@@ -1090,11 +1090,12 @@ export async function openInspector() {
         bringWindowToFront(modalEl);
     }
 
-    const sess = getCurrentSession();
-    const settings = getEffectiveSettings(sess);
+    const activeSession = getCurrentSession();
+    const sess = activeSession || { messages: [], pickedChatIndices: [] };
+    const settings = getEffectiveSettings(activeSession);
     const inputEl = document.getElementById('scp-input');
     const previewState = {};
-    const checkCurrent = captureAssemblyCheck(() => isActiveSessionReady() && getActiveSession(false) === sess);
+    const checkCurrent = captureAssemblyCheck(() => isActiveSessionReady() && getActiveSession(false) === activeSession);
     let draft, messages;
     try {
         draft = await prepareDraft(settings, inputEl?.value, [...state.pendingAttachments], { preview: true });

@@ -1,5 +1,6 @@
 import { icon } from '../ui/ui-icons.js';
-import { getSettings, saveSettings, getCurrentSession, getChatBucket } from '../session.js';
+import { t } from '../utils/sloth-i18n.js';
+import { getSettings, saveSettings, getCopilotData, ensureCopilotData, isCopilotDataReady, getCurrentSession, getActiveSession, getChatBucket } from '../session.js';
 import {
     openContextPins,
     pinRoleplayMessage,
@@ -16,7 +17,10 @@ import { openCommandPalette, setupCommandPalette } from '../ui/ui-command-palett
 import { action, el, toggle } from '../ui/ui-expansion.js';
 
 export function setupExpansion() {
-    const refreshContextCount = () => import('../ui/ui-chat.js').then(ui => ui.updateMsgCount(getCurrentSession()));
+    const refreshContextCount = () => {
+        if (document.getElementById('scp-window')?.style.display !== 'flex') return;
+        import('../ui/ui-chat.js').then(ui => ui.updateMsgCount(getActiveSession(false)));
+    };
     for (const event of ['scp-settings-updated', 'scp-context-pins-updated', 'scp-session-updated'])
         document.addEventListener(event, refreshContextCount);
     const menu = document.getElementById('scp-menu-panel');
@@ -27,13 +31,13 @@ export function setupExpansion() {
         ['history', 'History & actions'],
     ]) {
         const group = el('section', null, 'scp-menu-section');
-        group.append(el('div', title, 'scp-menu-section-title'));
+        group.append(el('div', t(title), 'scp-menu-section-title'));
         groups[key] = group;
     }
     const existing = (id, label, name, group) => {
         const button = document.getElementById(id);
         if (!button) return;
-        button.replaceChildren(icon(name), el('span', label));
+        button.replaceChildren(icon(name), el('span', t(label)));
         groups[group].append(button);
     };
     existing('scp-menu-char-item', 'Character Manager', 'user', 'managers');
@@ -49,7 +53,7 @@ export function setupExpansion() {
             },
             'scp-menu-item',
         );
-        button.append(icon(name), el('span', label));
+        button.append(icon(name), el('span', t(label)));
         groups[group].append(button);
     };
     addMenu('Memory Manager', 'memory', 'managers', () => openMemoryManager());
@@ -148,12 +152,14 @@ export function setupExpansion() {
     let scheduled = false;
     const addPins = () => {
         scheduled = false;
+        if (!getSettings().enabled || !getSettings().slothRoleplayPins) return;
+        const ctx = SillyTavern.getContext(), pins = getContextPins();
         for (const message of document.querySelectorAll('#chat .mes[mesid]')) {
             const controls = message.querySelector('.mes_buttons');
             if (!controls) continue;
             const old = controls.querySelector('.scp-rp-pin');
-            const record = SillyTavern.getContext().chat?.[Number(message.getAttribute('mesid'))];
-            const pinned = getContextPins().some(
+            const record = ctx.chat?.[Number(message.getAttribute('mesid'))];
+            const pinned = pins.some(
                 (pin) =>
                     pin.type === 'roleplay' &&
                     record &&
@@ -180,7 +186,7 @@ export function setupExpansion() {
     };
     document.addEventListener('scp-context-pins-updated', () => {
         addPins();
-        const pins = getContextPins(), session = getCurrentSession();
+        const pins = getContextPins(), session = getActiveSession(false);
         for (const button of document.querySelectorAll('.scp-copilot-pin')) {
             const pinned = pins.some(pin => pin.type === 'copilot' && pin.source.sessionId === session?.id && pin.source.messageId === button.dataset.messageId);
             syncPinButton(button, pinned);
@@ -193,25 +199,31 @@ export function setupExpansion() {
         }
     });
     document.addEventListener('scp-session-updated', () => syncMessageContextPins());
-    const chat = document.getElementById('chat');
-    if (chat) {
-        new MutationObserver(() => {
-            if (!scheduled) {
-                scheduled = true;
-                requestAnimationFrame(addPins);
-            }
-        }).observe(chat, { childList: true, subtree: true });
-        addPins();
-    }
+    const schedulePins = () => {
+        if (scheduled || !isCopilotDataReady() || !getSettings().enabled || !getSettings().slothRoleplayPins) return;
+        scheduled = true;
+        requestAnimationFrame(addPins);
+    };
+    let pinsEnabled = !!getSettings().slothRoleplayPins && !!getSettings().enabled;
+    document.addEventListener('scp-settings-updated', () => {
+        const enabled = !!getSettings().slothRoleplayPins && !!getSettings().enabled;
+        if (enabled === pinsEnabled) return;
+        pinsEnabled = enabled;
+        if (enabled) ensureCopilotData().then(schedulePins).catch(() => {});
+        else document.querySelectorAll('#chat .scp-rp-pin').forEach(button => button.remove());
+    });
+    if (pinsEnabled) ensureCopilotData().then(schedulePins).catch(() => {});
+    document.addEventListener('scp-data-status', () => { if (isCopilotDataReady()) schedulePins(); });
     const ctx = SillyTavern.getContext(),
         types = ctx.event_types || ctx.eventTypes || {};
-    for (const name of ['MESSAGE_RECEIVED', 'MESSAGE_SENT', 'MESSAGE_DELETED', 'MESSAGE_EDITED', 'MESSAGE_UPDATED', 'MESSAGE_SWIPED', 'CHAT_CHANGED'])
+    for (const name of ['MESSAGE_RECEIVED', 'MESSAGE_SENT', 'MESSAGE_DELETED', 'MESSAGE_EDITED', 'MESSAGE_UPDATED', 'MESSAGE_SWIPED', 'CHAT_CHANGED', 'USER_MESSAGE_RENDERED', 'CHARACTER_MESSAGE_RENDERED', 'MORE_MESSAGES_LOADED'])
         if (types[name])
             ctx.eventSource?.on(types[name], (index) => {
                 try {
-                    syncMessageContextPins(name === 'MESSAGE_SWIPED' ? { roleplaySwipedIndex: Number(index) } : {});
+                    if (!getSettings().enabled) return;
+                    if (getCopilotData().contextPins?.length) syncMessageContextPins(name === 'MESSAGE_SWIPED' ? { roleplaySwipedIndex: Number(index) } : {});
                     expireTemporaryMemories();
-                    addPins();
+                    schedulePins();
                 } catch (error) {
                     console.warn('ST-Copilot: memory expiration could not be recorded', error);
                 }

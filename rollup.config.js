@@ -1,5 +1,5 @@
 import terser from '@rollup/plugin-terser';
-import { readFile } from 'node:fs/promises';
+import { relative } from 'node:path';
 
 export default {
     input: 'src/index.js',
@@ -22,15 +22,14 @@ export default {
     ],
     plugins: [
         {
-            name: 'embedded-artwork',
+            name: 'lazy-artwork-url',
             async load(id) {
                 const extension = id.match(/\.(png|jpe?g)$/i)?.[1]?.toLowerCase();
                 if (!extension) return null;
-                const mime = extension === 'png' ? 'image/png' : 'image/jpeg';
-                const data = (await readFile(id)).toString('base64');
-                return `export default ${JSON.stringify(`data:${mime};base64,${data}`)};`;
+                const path = './' + relative(process.cwd(), id).replaceAll('\\', '/');
+                return `export default new URL(${JSON.stringify(path)}, import.meta.url).href;`;
             },
         },
-        // terser()
+        terser({ format: { comments: /^!/ } })
     ]
 };

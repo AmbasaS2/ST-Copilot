@@ -1,3 +1,4 @@
+import { getCopilotData, requireCopilotData, saveCopilotData, ensureCopilotData, isCopilotDataReady } from '../session.js';
 import {
     getSettings,
     saveSettings,
@@ -17,10 +18,10 @@ export function pinScope() {
     return JSON.stringify(JSON.parse(getChatStorageIdentity()).slice(0, 3));
 }
 export function getContextPins() {
-    return (getSettings().contextPins ||= []).filter((pin) => pin.scope === pinScope());
+    return (getCopilotData().contextPins ||= []).filter((pin) => pin.scope === pinScope());
 }
 function pinsChanged() {
-    saveSettings();
+    saveCopilotData();
     document.dispatchEvent?.(new Event('scp-context-pins-updated'));
 }
 export function syncPinButton(button, pinned) {
@@ -35,14 +36,15 @@ export function syncPinButton(button, pinned) {
     button.setAttribute('aria-label', button.title);
 }
 export function removeCopilotMessagePin(session, message) {
-    const pins = getSettings().contextPins || [];
+    const pins = getCopilotData().contextPins || [];
     const next = pins.filter(pin => !(pin.scope === pinScope() && pin.type === 'copilot' &&
         pin.source.sessionId === session?.id && pin.source.messageId === message?.id));
-    if (next.length !== pins.length) { getSettings().contextPins = next; pinsChanged(); }
+    if (next.length !== pins.length) { getCopilotData().contextPins = next; pinsChanged(); }
 }
 export function syncMessageContextPins({ roleplaySwipedIndex } = {}) {
+    const pins = getCopilotData().contextPins || [];
+    if (!pins.length) return false;
     const ctx = SillyTavern.getContext(), scope = pinScope();
-    const pins = getSettings().contextPins || [];
     let changed = false;
     const next = pins.filter(pin => {
         if (pin.scope !== scope || !['copilot', 'roleplay'].includes(pin.type)) return true;
@@ -69,13 +71,14 @@ export function syncMessageContextPins({ roleplaySwipedIndex } = {}) {
         if (pin.text !== text) { pin.text = text; changed = true; }
         return true;
     });
-    if (changed) { getSettings().contextPins = next; pinsChanged(); }
+    if (changed) { getCopilotData().contextPins = next; pinsChanged(); }
     return changed;
 }
 export function addContextPin(type, source, text, label) {
+    requireCopilotData();
     if (!String(text || '').trim()) throw new Error('There is no text to pin.');
     const scope = pinScope();
-    const pins = (getSettings().contextPins ||= []);
+    const pins = (getCopilotData().contextPins ||= []);
     const existing = pins.find(
         (pin) =>
             pin.scope === scope && pin.type === type && JSON.stringify(pin.source) === JSON.stringify(source),
@@ -92,7 +95,7 @@ export function addContextPin(type, source, text, label) {
         createdAt: Date.now(),
     };
     pins.push(pin);
-    saveSettings();
+    saveCopilotData();
     document.dispatchEvent?.(new Event('scp-context-pins-updated'));
     return pin;
 }
@@ -100,12 +103,13 @@ export function copilotContextPin(message, session = getCurrentSession()) {
     return getContextPins().find(pin => pin.type === 'copilot' && pin.source.sessionId === session?.id && pin.source.messageId === message.id);
 }
 export function pinCopilotMessage(message) {
+    requireCopilotData();
     const session = getCurrentSession();
     if (!session) throw new Error('Open an active Copilot session before pinning this message.');
     const existing = copilotContextPin(message, session);
     if (existing) {
-        getSettings().contextPins = getSettings().contextPins.filter(pin => pin !== existing);
-        saveSettings(); document.dispatchEvent?.(new Event('scp-context-pins-updated'));
+        getCopilotData().contextPins = getCopilotData().contextPins.filter(pin => pin !== existing);
+        saveCopilotData(); document.dispatchEvent?.(new Event('scp-context-pins-updated'));
         return null;
     }
     return addContextPin('copilot', { sessionId: session.id, messageId: message.id,
@@ -128,10 +132,11 @@ export function roleplayContextPin(message) {
         : message.mes === pin.source.original && message.name === pin.source.name));
 }
 export function toggleRoleplayPin(index) {
+    requireCopilotData();
     const existing = roleplayContextPin(SillyTavern.getContext().chat?.[index]);
     if (!existing) return pinRoleplayMessage(index);
-    getSettings().contextPins = getSettings().contextPins.filter(pin => pin.id !== existing.id);
-    saveSettings();
+    getCopilotData().contextPins = getCopilotData().contextPins.filter(pin => pin.id !== existing.id);
+    saveCopilotData();
     document.dispatchEvent?.(new Event('scp-context-pins-updated'));
     return null;
 }
@@ -207,6 +212,7 @@ export async function buildContextPinsBlock(messages) {
         : '';
 }
 export async function openContextPins() {
+    await ensureCopilotData();
     syncMessageContextPins();
     const selectedText = globalThis.getSelection?.()?.toString() || '';
     const view = modal('scp-pins-modal', 'Context Pins', {
@@ -268,8 +274,8 @@ export async function openContextPins() {
                 }),
                 ...(pin.type === 'text' ? [] : [action('Source', () => openPinSource(pin))]),
                 action('Remove', () => {
-                    getSettings().contextPins = getSettings().contextPins.filter((p) => p.id !== pin.id);
-                    saveSettings();
+                    getCopilotData().contextPins = getCopilotData().contextPins.filter((p) => p.id !== pin.id);
+                    saveCopilotData();
                     document.dispatchEvent?.(new Event('scp-context-pins-updated'));
                     render();
                 }),
@@ -287,7 +293,7 @@ export async function openContextPins() {
                             return;
                         if (scope !== pinScope()) throw new Error('Chat changed.');
                         pin.text = info.currentText;
-                        saveSettings();
+                        saveCopilotData();
                         render();
                     }),
                 );

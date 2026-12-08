@@ -1,5 +1,6 @@
 import { icon } from './ui-icons.js';
 import { openTextDiffModal } from '../utils/util-diff.js';
+import { t } from '../utils/sloth-i18n.js';
 import { branchFromMessage } from '../features/feature-session-organizer.js';
 import { copilotContextPin, pinCopilotMessage, toggleRoleplayPin, roleplayContextPin, syncPinButton, removeCopilotMessagePin } from '../features/feature-context-pins.js';
 import { journalText, journalObjectId } from '../features/feature-local-journal.js';
@@ -8,7 +9,7 @@ import { readNativePromptProfile } from '../features/feature-native-prompts.js';
 import { captureNativePromptRequest, bindNativePromptReply, stripNativePromptBlocks, renderNativePromptCards, undoNativePrompt } from '../features/feature-prompt-cards.js';
 import { I, EXT_DISPLAY, THEME_PRESETS, WIN_ID, DEFAULT_SYSTEM_PROMPT } from '../constants.js';
 import { state } from '../state.js';
-import { getSettings, saveSettings, getCurrentSession, saveSessionsToMetadata, addMessage, deleteMsg, truncateAfter, truncateFrom, expandMacros, getEffectiveSettings, getBindingKey, initChatBucket, isMessageStarred, toggleStarMessage, isBucketForCurrentChat, getSessionActivationToken, getChangeJournal, prepareChangeProposalEvent, transitionChangeProposalEvent, rejectPromptProposalFromJournal, isPromptProposalWriteInProgress, releaseChangeProposalOperation, beginChangeProposalUndo, finishChangeProposalUndo, isChangeProposalOperationLive, isChangeProposalOperationClaimed, captureChangeTargetGuard, getAcknowledgedChangeJournal, getAcknowledgedPromptProposalEvents, isValidCharacterUndoData, isValidNativePromptUndoData, isValidPromptUndoEvent } from '../session.js';
+import { getSettings, saveSettings, getCurrentSession, getActiveSession, saveSessionsToMetadata, addMessage, deleteMsg, truncateAfter, truncateFrom, expandMacros, getEffectiveSettings, getBindingKey, initChatBucket, isMessageStarred, toggleStarMessage, isActiveSessionReady, isBucketForCurrentChat, getSessionActivationToken, getChangeJournal, prepareChangeProposalEvent, transitionChangeProposalEvent, rejectPromptProposalFromJournal, isPromptProposalWriteInProgress, releaseChangeProposalOperation, beginChangeProposalUndo, finishChangeProposalUndo, isChangeProposalOperationLive, isChangeProposalOperationClaimed, captureChangeTargetGuard, getAcknowledgedChangeJournal, getAcknowledgedPromptProposalEvents, isValidCharacterUndoData, isValidNativePromptUndoData, isValidPromptUndoEvent } from '../session.js';
 import { _dbgAdd, dbgDownload } from '../utils/util-debug.js';
 import { escHtml, autoResize, showCustomDialog, copyText } from '../utils/util-dom.js';
 import { getCharInfo } from '../utils/util-st.js';
@@ -378,10 +379,12 @@ export function postProcessHTMLBlocks(el, inertHTML = false) {
 
 // ─── Stream render scheduler ─────────────────────────────────────────────────
 // Streaming callbacks fire per chunk; rendering the whole message that often freezes the page.
-// Only the newest job survives and it runs at most once per animation frame.
+// Only the newest job survives. Limit costly Markdown/HTML rebuilds to roughly ten per second.
 
 let _streamJob = null;
 let _streamRafId = null;
+let _streamTimerId = null;
+let _lastStreamRender = 0;
 let _streamOwner = null;
 const _raf = fn => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(fn, 16));
 const _caf = id => (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame(id) : clearTimeout(id));
@@ -391,6 +394,7 @@ function _runStreamJob() {
     _streamJob = null;
     _streamOwner = null;
     if (!job) return;
+    _lastStreamRender = performance.now();
     try { job(); }
     catch (e) {
         console.error(`[${EXT_DISPLAY}] stream render failed:`, e);
@@ -402,12 +406,19 @@ export function scheduleStreamRender(job, owner = null) {
     if (owner && state.generationOwner && state.generationOwner !== owner) return;
     _streamJob = job;
     _streamOwner = owner;
-    if (_streamRafId !== null) return;
-    _streamRafId = _raf(() => { _streamRafId = null; _runStreamJob(); });
+    if (_streamRafId !== null || _streamTimerId !== null) return;
+    const frame = () => {
+        _streamTimerId = null;
+        _streamRafId = _raf(() => { _streamRafId = null; _runStreamJob(); });
+    };
+    const delay = Math.max(0, 100 - (performance.now() - _lastStreamRender));
+    if (delay) _streamTimerId = setTimeout(frame, delay);
+    else frame();
 }
 
 /** Runs the queued job right now (if any). */
 export function flushStreamRender() {
+    if (_streamTimerId !== null) { clearTimeout(_streamTimerId); _streamTimerId = null; }
     if (_streamRafId !== null) { _caf(_streamRafId); _streamRafId = null; }
     _runStreamJob();
 }
@@ -417,6 +428,7 @@ export function cancelStreamRender(owner = null) {
     if (owner && _streamOwner !== owner) return;
     _streamJob = null;
     _streamOwner = null;
+    if (_streamTimerId !== null) { clearTimeout(_streamTimerId); _streamTimerId = null; }
     if (_streamRafId !== null) { _caf(_streamRafId); _streamRafId = null; }
 }
 
@@ -490,7 +502,8 @@ export function extractToolCallPlaceholders(text, startIndex = 0) {
     result = result.replace(/```tool_call\n?([\s\S]*?)```/gi, (match, inner) => {
         const blockTcs = parseToolCallsFromText(`\`\`\`tool_call\n${inner}\n\`\`\``);
         let phs = '';
-        const count = Math.max(1, blockTcs.length);
+        if (!blockTcs.length) return match;
+        const count = blockTcs.length;
         for (let i = 0; i < count; i++) {
             phs += `\x00TC_${tcIndex++}\x00`;
         }
@@ -1640,15 +1653,15 @@ export function renderSession(session) {
     const c = document.getElementById('scp-messages');
     if (!c) return;
     c.innerHTML = '';
-    if (!session) { updateMsgCount(null); return; }
-    if (!session.messages.length) {
+    if (!session && !isActiveSessionReady()) { updateMsgCount(null); return; }
+    if (!session || !session.messages.length) {
         c.innerHTML = `
             <div class="scp-empty-state">
                 <div class="scp-empty-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" /><ellipse cx="12" cy="12" rx="11" ry="3" transform="rotate(-25 12 12)" /><circle cx="21.5" cy="7.5" r="1.5" fill="currentColor" stroke="none" /></svg>
                 </div>
-                <div class="scp-empty-title">New Session</div>
-                <div class="scp-empty-sub">Ask anything about your roleplay — continuity checks, character analysis, writing feedback, worldbuilding, and more.</div>
+                <div class="scp-empty-title">${t('New Session')}</div>
+                <div class="scp-empty-sub">${t('Ask anything about your roleplay — continuity checks, character analysis, writing feedback, worldbuilding, and more.')}</div>
             </div>`;
         updateMsgCount(session);
         return;
@@ -2074,15 +2087,20 @@ export function openChangeJournal() {
 
 export function updateMsgCount(session) {
     const revision = ++_tokenCalcRevision;
+    clearTimeout(_tokenCalcTid);
+    if (document.getElementById('scp-window')?.style.display !== 'flex') return;
     const el = document.getElementById('scp-msg-count');
     if (el) el.textContent = session ? `${session.messages.length} msgs` : '';
     if (!session) { const token = document.getElementById('scp-token-count'); if (token) token.textContent = ''; }
 
     const tel = document.getElementById('scp-token-count');
-    if (!tel || !session) return;
+    if (!tel || !isActiveSessionReady()) return;
+    const originalSession = session;
+    session ||= { messages: [] };
 
     clearTimeout(_tokenCalcTid);
     _tokenCalcTid = setTimeout(() => {
+        if (document.getElementById('scp-window')?.style.display !== 'flex') return;
         if (_isTokenCalculating) { _pendingTokenCalc = true; return; }
 
         const runCalc = async () => {
@@ -2091,7 +2109,7 @@ export function updateMsgCount(session) {
                 const settings = getEffectiveSettings();
                 const currentInput = document.getElementById('scp-input')?.value || '';
 
-                if (apiMod && apiMod.assembleMessages && apiMod.estimateTokens) {
+                if (settings.slothExactTokenCount && apiMod && apiMod.assembleMessages && apiMod.estimateTokens) {
                     try {
                         const tempSess = { ...session, messages: [...session.messages] };
                         if (currentInput.trim() || state.pendingAttachments?.length) {
@@ -2105,9 +2123,9 @@ export function updateMsgCount(session) {
                         }
                         const builtMsgs = await apiMod.assembleMessages(tempSess, settings, null);
                         const fullText = builtMsgs.map(m => m.content).join('\n');
-                        const tokens = await apiMod.estimateTokens(fullText);
+                        const tokens = await apiMod.estimateTokens(fullText, { localOnly: true });
                         const node = document.getElementById('scp-token-count');
-                        if (node && revision === _tokenCalcRevision && getCurrentSession()?.id === session.id) node.textContent = `~${tokens} tkns`;
+                        if (node && revision === _tokenCalcRevision && document.getElementById('scp-window')?.style.display === 'flex' && getActiveSession(false) === originalSession) node.textContent = `~${tokens} tkns`;
                         return;
                     } catch (e) {
                         console.warn('ST-Copilot: Exact token calculation failed, falling back', e);
@@ -2147,10 +2165,10 @@ export function updateMsgCount(session) {
                 totalChars += currentInput.length;
                 const count = Math.ceil(totalChars / 3.5);
                 const node = document.getElementById('scp-token-count');
-                if (node && revision === _tokenCalcRevision && getCurrentSession()?.id === session.id) node.textContent = `~${count} tkns`;
+                if (node && revision === _tokenCalcRevision && document.getElementById('scp-window')?.style.display === 'flex' && getActiveSession(false) === originalSession) node.textContent = `~${count} tkns`;
             } finally {
                 _isTokenCalculating = false;
-                if (_pendingTokenCalc) { _pendingTokenCalc = false; updateMsgCount(getCurrentSession()); }
+                if (_pendingTokenCalc) { _pendingTokenCalc = false; updateMsgCount(getActiveSession(false)); }
             }
         };
         runCalc();
@@ -2167,7 +2185,7 @@ export function updateDepthSlidersMax() {
     }
 
     const s = getSettings();
-    const sess = getCurrentSession();
+    const sess = getActiveSession(false);
     let settingsChanged = false;
 
     const globalDepth = parseInt(s.contextDepth) || 0;
@@ -2370,14 +2388,16 @@ export function navigateSearch(dir) {
 // ─── Chat Picker ───────────────────────────────────────────────
 
 export function getPickedChatIndices() {
-    try { return getCurrentSession().pickedChatIndices || []; } catch(_) { return []; }
+    return getCurrentSession()?.pickedChatIndices || [];
 }
 
 export function setPickedChatIndices(indices) {
     try {
-        const sess = getCurrentSession();
+        const sess = getActiveSession(indices.length > 0);
+        if (!sess) return;
         sess.pickedChatIndices = [...indices].sort((a, b) => a - b);
         saveSessionsToMetadata();
+        import('../index.js').then(m => m.refreshSessionDropdown());
         updatePickBtnState();
         updateMsgCount(sess);
     } catch(_) {}

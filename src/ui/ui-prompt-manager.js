@@ -421,7 +421,7 @@ export function refreshPromptManager() {
     if (!modal || modal.style.display === 'none') return;
     const profile = readNativePromptProfile();
     const rows = profile.rows;
-    const effective = getEffectiveSettings(getCurrentSession());
+    const effective = getEffectiveSettings();
     const contextEnabled = !!effective.includeSystemPrompt;
     if (editor && (editor.target.profileId !== profile.profileId || editor.target.presetName !== profile.presetName ||
         editor.activation !== getSessionActivationToken() || !rows.some(row => row.id === editor.target.id && row.editable))) resetEditor();

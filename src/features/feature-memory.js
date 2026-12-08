@@ -1,5 +1,5 @@
 import { EXT_DISPLAY, DEFAULT_MEMORY_PROMPT, MEMORY_FORMAT_BLOCK } from '../constants.js';
-import { getSettings, saveSettings, getCurrentSession, getBindingKey, getChangeJournal, recordChangeProposalEvent, persistLocalJournalNow, getChatStorageIdentity, getSessionActivationToken, expandReadOnlyPromptMacros } from '../session.js';
+import { getSettings, saveSettings, getCopilotData, requireCopilotData, saveCopilotData, ensureCopilotData, isCopilotDataReady, getCurrentSession, getActiveSession, getBindingKey, getChangeJournal, recordChangeProposalEvent, persistLocalJournalNow, getChatStorageIdentity, getSessionActivationToken, expandReadOnlyPromptMacros } from '../session.js';
 import { _dbgAdd } from '../utils/util-debug.js';
 import { escHtml, showCustomDialog } from '../utils/util-dom.js';
 import { _ensureWrapped, promptHash } from '../utils/util-text.js';
@@ -13,15 +13,13 @@ export function genMemoryId() {
 }
 
 export function getMemories() {
-    const s = getSettings();
-    if (!s.memories || typeof s.memories !== 'object') s.memories = {};
-    return s.memories;
+    return getCopilotData().memories;
 }
 
 export function getVisibleMemories() {
     expireTemporaryMemories();
     const { charId, chatId } = getBindingKey();
-    const sessionId = getCurrentSession()?.id;
+    const sessionId = getActiveSession(false)?.id;
     const all = Object.values(getMemories());
 
     const debugDump = {
@@ -41,6 +39,7 @@ export function getVisibleMemories() {
 }
 
 export function addMemory(key, value, scope = 'character', options = {}) {
+    requireCopilotData();
     if(options.actor==='ai'&&getSettings().requireMemoryApproval)throw new Error('Memory approval is required. Submit a memory proposal.');
     const { charId, chatId } = getBindingKey();
     const ctx = SillyTavern.getContext();
@@ -64,12 +63,13 @@ export function addMemory(key, value, scope = 'character', options = {}) {
     };
     auditMemoryChange(null,memory,options);
     getMemories()[id] = memory;
-    saveSettings();
+    saveCopilotData();
     updateMemoryDot();
     return id;
 }
 
 export function updateMemory(id, key, value, options = {}) {
+    requireCopilotData();
     if(options.actor==='ai'&&getSettings().requireMemoryApproval)throw new Error('Memory approval is required. Submit a memory proposal.');
     const mem = getMemories()[id];
     if (!mem) return;
@@ -77,24 +77,25 @@ export function updateMemory(id, key, value, options = {}) {
     const next={...structuredClone(mem),...options.patch,key:key.trim(),value:value.trim(),updatedAt:Date.now()};
     auditMemoryChange(mem,next,options);
     Object.assign(mem,next);
-    saveSettings();
+    saveCopilotData();
 }
 
 export function deleteMemory(id, options = {}) {
+    requireCopilotData();
     if(options.actor==='ai'&&getSettings().requireMemoryApproval)throw new Error('Memory approval is required. Submit a memory proposal.');
     _dbgAdd('MEM_DELETE', { id });
     const memory=getMemories()[id];if(!memory)return;
     if(options.actor==='ai'&&memory.locked)throw new Error('This memory is locked by the user.');
     auditMemoryChange(memory,null,options);
     delete getMemories()[id];
-    saveSettings();
+    saveCopilotData();
     updateMemoryDot();
 }
 
 export function clearAllMemories() {
+    requireCopilotData();
     _dbgAdd('MEM_CLEAR_ALL');
     for(const id of Object.keys(getMemories()))deleteMemory(id);
-    saveSettings();
     updateMemoryDot();
 }
 
@@ -336,7 +337,6 @@ export function renderMemoryList() {
             e.stopPropagation();
             updateMemory(mem.id,mem.key,mem.value,{patch:{disabled:!mem.disabled}});
             _dbgAdd('MEM_TOGGLE_DISABLE', { id: mem.id, disabled: mem.disabled });
-            saveSettings();
             renderMemoryList();
         });
 
@@ -611,17 +611,22 @@ export function setupMemorySettingsUI() {
 
 export const memoryClockKey = () => JSON.stringify(JSON.parse(getChatStorageIdentity()).slice(0,3));
 export function memoryClock() {
-    const s=getSettings(),key=memoryClockKey(),length=SillyTavern.getContext().chat?.length||0;
+    const s=requireCopilotData(),key=memoryClockKey(),length=SillyTavern.getContext().chat?.length||0;
     const clocks=s.memoryChatClocks||={};const clock=clocks[key]||={count:length,length};
-    if(clock.length!==length){clock.count+=Math.max(0,length-clock.length);clock.length=length;saveSettings();}
+    if(clock.length!==length){clock.count+=Math.max(0,length-clock.length);clock.length=length;saveCopilotData();}
     return clock.count;
 }
 export function expireTemporaryMemories() {
-    const key=memoryClockKey(),count=memoryClock();
-    for(const memory of Object.values(getMemories()))if(memory.temporary&&memory.expiryChat===key&&Number.isFinite(memory.expiresAtCount)&&memory.expiresAtCount<=count)deleteMemory(memory.id,{actor:'expiration',reason:'Temporary memory expired'});
+    if (!isCopilotDataReady()) return;
+    const memories = Object.values(getMemories()).filter(memory => memory.temporary && Number.isFinite(memory.expiresAtCount));
+    if (!memories.length) return;
+    const key = memoryClockKey(), relevant = memories.filter(memory => memory.expiryChat === key);
+    if (!relevant.length) return;
+    const count = memoryClock();
+    for (const memory of relevant) if (memory.expiresAtCount <= count) deleteMemory(memory.id,{actor:'expiration',reason:'Temporary memory expired'});
 }
 export function auditMemoryChange(before,after,options={}) {
-    const session=getCurrentSession();if(!session)return;
+    const session = options.actor === 'expiration' ? getActiveSession(false) : getCurrentSession(); if (!session) return;
     const memory=after||before,id='memory_'+genMemoryId();
     const entry=recordChangeProposalEvent(session,{id,source:'memory',sourceMessageId:options.sourceMessageId||'',target:'Memory / '+memory.key,preview:(options.reason||options.actor||'user')+': '+(after?after.value:'Deleted'),reversible:true});
     entry.status='applied';entry.actor=options.actor||'user';entry.objectId=memory.id;entry.sessionName=session.name;
@@ -650,6 +655,7 @@ export function stageMemoryProposals(changes,sourceMessageId) {
     return staged;
 }
 export function applyMemoryProposal(entry) {
+    requireCopilotData();
     const session=getCurrentSession(),data=entry.undoData;
     if(!getChangeJournal(session).includes(entry)||entry.status!=='pending'||!data)throw new Error('This proposal is unavailable.');
     if(data.kind==='batch'){
@@ -657,21 +663,22 @@ export function applyMemoryProposal(entry) {
         if(canonical(current)!==canonical(data.before))throw new Error('Conflict: a selected memory changed.');
         if(entry.actor==='ai'&&data.ids.some(id=>getMemories()[id]?.locked))throw new Error('A selected memory is locked.');
         entry.historical={before:clone(data.before),after:clone(data.after)};entry.status='applied';entry.updatedAt=Date.now();entry.history.push({id:genMemoryId(),status:'applied',timestamp:Date.now()});persistLocalJournalNow(session);
-        for(const id of data.ids){if(data.after[id])getMemories()[id]=clone(data.after[id]);else delete getMemories()[id];}saveSettings();updateMemoryDot();return;
+        for(const id of data.ids){if(data.after[id])getMemories()[id]=clone(data.after[id]);else delete getMemories()[id];}saveCopilotData();updateMemoryDot();return;
     }
     if(canonical(getMemories()[data.id]||null)!==canonical(data.before))throw new Error('Conflict: this memory changed since the proposal was created. Review a new proposal.');
     if(getMemories()[data.id]?.locked)throw new Error('Unlock this memory before applying an AI change.');
     const after=clone(data.after);if(after?.temporary&&!data.before){after.expiryChat=memoryClockKey();after.expiresAtCount=memoryClock()+after.ttlMessages;}
     entry.undoData.after=clone(after);entry.historical={before:clone(data.before),after:clone(after)};entry.status='applied';entry.updatedAt=Date.now();entry.history.push({id:genMemoryId(),status:'applied',timestamp:Date.now()});persistLocalJournalNow(session);
-    if(after)getMemories()[data.id]=after;else delete getMemories()[data.id];saveSettings();updateMemoryDot();
+    if(after)getMemories()[data.id]=after;else delete getMemories()[data.id];saveCopilotData();updateMemoryDot();
 }
 export function undoMemoryProposal(data) {
+    requireCopilotData();
     if(data?.kind==='batch'){
         if(canonical(Object.fromEntries(data.ids.map(id=>[id,getMemories()[id]||null])))!==canonical(data.after))return {status:'conflict',reason:'One of the consolidated memories changed.'};
-        for(const id of data.ids){if(data.before[id])getMemories()[id]=clone(data.before[id]);else delete getMemories()[id];}saveSettings();updateMemoryDot();return {status:'undone'};
+        for(const id of data.ids){if(data.before[id])getMemories()[id]=clone(data.before[id]);else delete getMemories()[id];}saveCopilotData();updateMemoryDot();return {status:'undone'};
     }
     if(!data||canonical(getMemories()[data.id]||null)!==canonical(data.after))return {status:'conflict',reason:'The memory has changed outside this journal entry.'};
-    if(data.before)getMemories()[data.id]=clone(data.before);else delete getMemories()[data.id];saveSettings();updateMemoryDot();return {status:'undone'};
+    if(data.before)getMemories()[data.id]=clone(data.before);else delete getMemories()[data.id];saveCopilotData();updateMemoryDot();return {status:'undone'};
 }
 export async function consolidateMemories(ids) {
     const activation=getSessionActivationToken(),identity=getChatStorageIdentity();
@@ -710,6 +717,7 @@ export function renderProposedMemoryChanges(container,sourceMessageId) {
     return entries.length;
 }
 export async function openMemoryManager({focusId,pendingOnly=false}={}) {
+    await ensureCopilotData();
     expireTemporaryMemories();
     const activation=getSessionActivationToken(), identity=getChatStorageIdentity();
     const view=modal('scp-memory-manager','Memory Manager',{wide:true,animate:true,isCurrent:()=>activation===getSessionActivationToken()&&identity===getChatStorageIdentity()});
@@ -770,12 +778,15 @@ export async function openMemoryManager({focusId,pendingOnly=false}={}) {
 }
 
 export function stageMemoryConsolidation(change,sourceMessageId,actor='ai') {
-    const session=getCurrentSession(),visible=getVisibleMemories();
+    requireCopilotData();
+    const visible=getVisibleMemories();
     const selected=Array.isArray(change.ids)?change.ids.map(id=>getMemories()[id]).filter(Boolean):visible.filter(memory=>memory.scope===(change.scope||'character')&&(change.keys||[]).includes(memory.key));
     if(selected.length<2)return null;
     if(selected.some(memory=>memory.locked))throw new Error('Locked memories cannot be consolidated. Unlock them first.');
     const first=selected[0],scopeKey=memory=>canonical([memory.scope,memory.scope!=='global'&&memory.charId,['chat','session'].includes(memory.scope)&&memory.chatId,memory.scope==='session'&&memory.sessionId,!!memory.temporary,memory.expiryChat,memory.expiresAtCount]);
     if(selected.some(memory=>scopeKey(memory)!==scopeKey(first)))throw new Error('Consolidation requires the same scope, owner and lifetime.');
+    const session = getCurrentSession() || (actor === 'user' ? getActiveSession(true) : null);
+    if (!session) return null;
     const id='memory_merge_'+promptHash(canonical([session.id,sourceMessageId,selected.map(memory=>[memory.id,memory.updatedAt||memory.createdAt]),change.value]));
     const existing=getChangeJournal(session).find(entry=>entry.id===id);if(existing)return existing.status==='pending'?existing:null;
     const before=Object.fromEntries(selected.map(memory=>[memory.id,clone(memory)])),after=Object.fromEntries(selected.map(memory=>[memory.id,null]));

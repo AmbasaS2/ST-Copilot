@@ -1,3 +1,4 @@
+import { getCopilotData, requireCopilotData, saveCopilotData, ensureCopilotData, isCopilotDataReady } from '../session.js';
 import {
     getSettings,
     saveSettings,
@@ -17,18 +18,20 @@ import { showColorPicker, tagColors } from '../utils/util-colorpicker.js';
 import { icon, decorateAction } from '../ui/ui-icons.js';
 
 export function getSessionTags() {
-    return (getSettings().sessionTags ||= {});
+    return (getCopilotData().sessionTags ||= {});
 }
 export function renameSessionTag(id, name) {
+    requireCopilotData();
     if (!getSessionTags()[id] || !String(name).trim()) return;
     getSessionTags()[id].name = String(name).trim();
-    saveSettings();
+    saveCopilotData();
 }
 export function deleteSessionTag(id) {
+    requireCopilotData();
     delete getSessionTags()[id];
     for (const session of getChatBucket().sessions)
         session.tags = (session.tags || []).filter((tag) => tag !== id);
-    saveSettings();
+    saveCopilotData();
     saveSessionsToMetadata();
 }
 export function sortSessions(sessions) {
@@ -256,7 +259,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
                 if (!valid()) throw new Error('Chat changed.');
                 if (!name.value.trim()) throw new Error('Enter a tag name.');
                 getSessionTags()[id || createId()] = { name: name.value.trim(), color: value };
-                saveSettings();
+                saveCopilotData();
                 editor.close();
                 redrawFilters();
                 render();

@@ -1,3 +1,4 @@
+import { t } from '../utils/sloth-i18n.js';
 import { CHANGELOG, THEME_PRESETS, THEME_VAR_DEFS, THEME_CSS_MAP, EXT_DISPLAY, DEFAULT_SYSTEM_PROMPT, DEFAULT_CHAR_EDIT_DIRECTIVE, DEFAULT_LB_MANAGE_PROMPT, DEFAULT_CHAT_EDIT_DIRECTIVE, TOOL_DEFINITIONS, DEFAULT_TOOLS_PROMPT, DEFAULT_MEMORY_PROMPT, I, DEFAULT_QP_ICON, getQPIconLabel, renderQPIcon } from '../constants.js';
 import { mountSupporters } from '../features/feature-supporters.js';
 import { companionExpressionIcon } from './ui-companion-controls.js';
@@ -341,17 +342,14 @@ export function deleteProfile(name) {
 export function refreshProfilesDropdown() {
     const sel = document.getElementById('scp-profile-select'); if (!sel) return;
     const s = getSettings();
-    if (!Object.keys(s.profiles).length) {
-        s.profiles['Default'] = { systemPrompt: '', includeSystemPrompt: true, includeAuthorsNote: true, includeCharacterCard: true, includeUserPersonality: true, contextDepth: 15, localHistoryLimit: 50, connectionSource: 'default', connectionProfileId: '', maxTokens: 8200, applyRegexToContext: true };
-        s.activeProfile = 'Default'; saveSettings();
-    }
     sel.innerHTML = ''; let hasActive = false;
+    const current = document.createElement('option'); current.value = ''; current.textContent = t('Current configuration'); sel.appendChild(current);
     for (const name of Object.keys(s.profiles)) {
         const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
         if (name === s.activeProfile) { opt.selected = true; hasActive = true; }
         sel.appendChild(opt);
     }
-    if (!hasActive && Object.keys(s.profiles).length > 0) { loadProfile(Object.keys(s.profiles)[0]); sel.value = Object.keys(s.profiles)[0]; }
+    if (!hasActive) sel.value = '';
     updateBindingSection();
 }
 
@@ -405,11 +403,8 @@ export async function updateSPConnProfileList() {
 export function refreshSPProfilesDropdown() {
     const sel = document.getElementById('scp-sp-profile-select'); if (!sel) return;
     const s = getSettings();
-    if (!Object.keys(s.profiles).length) {
-        s.profiles['Default'] = { systemPrompt: '', includeSystemPrompt: true, includeAuthorsNote: true, includeCharacterCard: true, includeUserPersonality: true, contextDepth: 15, localHistoryLimit: 50, connectionSource: 'default', connectionProfileId: '', maxTokens: 8200, applyRegexToContext: true };
-        s.activeProfile = 'Default'; saveSettings();
-    }
     sel.innerHTML = '';
+    const current = document.createElement('option'); current.value = ''; current.textContent = t('Current configuration'); sel.appendChild(current);
     for (const name of Object.keys(s.profiles)) {
         const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
         if (name === s.activeProfile) opt.selected = true;
@@ -920,7 +915,8 @@ export function updateSessionOverrideIndicator() {
 
 // ─── Panel Open/Close ─────────────────────────────────────────────────────────
 
-export function openSettingsPanel(tab = 'global') {
+export async function openSettingsPanel(tab = 'global') {
+    await import('../index.js').then(m => m.ensureCopilotChat()).catch(() => {});
     const overlay = document.getElementById('scp-settings-overlay'); if (!overlay) return;
     import('./ui-window.js').then(m => m.applyCustomTheme(getSettings().customTheme || THEME_PRESETS.default));
     syncSPFromSettings(); buildThemeEditor(document.getElementById('scp-sp-theme-section')); _updateDirtyDots();
@@ -1261,6 +1257,7 @@ export function _syncBgToOverlay() {
 // ─── Main Setup Functions ─────────────────────────────────────────────────────
 
 export async function clearCurrentChatSessions(source, confirm = showCustomDialog) {
+    await import('../index.js').then(m => m.ensureCopilotChat());
     const binding = captureChatStorageBinding();
     const ok = await confirm({ type: 'confirm', title: 'Clear All Sessions', message: 'Delete all Copilot sessions in this chat? This cannot be undone.', delayConfirm: 3 });
     if (!ok) return { status: 'cancelled' };
@@ -1406,8 +1403,8 @@ export function setupSettingsHandlers() {
     document.getElementById('scp-cleanup-files')?.addEventListener('click', () => import('../features/feature-storage-cleanup.js').then(m => m.runOrphanCleanup()));
     document.getElementById('scp-open-window')?.addEventListener('click', () => import('./ui-window.js').then(m => m.showWindow()));
     document.getElementById('scp-download-debug')?.addEventListener('click', () => import('../utils/util-debug.js').then(m => m.dbgDownload()));
-    document.getElementById('scp-open-memory-settings')?.addEventListener('click', () => { openSettingsPanel(); setTimeout(() => document.querySelector('[data-sptab="memory"]')?.click(), 80); });
-    document.getElementById('scp-open-tools-settings')?.addEventListener('click', () => { openSettingsPanel(); setTimeout(() => document.querySelector('[data-sptab="tools"]')?.click(), 80); });
+    document.getElementById('scp-open-memory-settings')?.addEventListener('click', () => openSettingsPanel('memory'));
+    document.getElementById('scp-open-tools-settings')?.addEventListener('click', () => openSettingsPanel('tools'));
     document.getElementById('scp-clear-sessions')?.addEventListener('click', () => clearCurrentChatSessions('st-drawer'));
 
     buildBackgroundSettingsUI(document.getElementById('scp-bg-settings'));
