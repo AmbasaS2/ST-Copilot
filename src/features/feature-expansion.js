@@ -130,17 +130,6 @@ export function setupExpansion() {
         ?.after(
             localizedAction('Organize Sessions', () => openSessionOrganizer(), 'scp-sess-new-btn'),
         );
-    const mobile = document.getElementById('extensionsMenu');
-    if (mobile && !document.getElementById('scp-palette-global')) {
-        const button = localizedAction(
-            'Copilot Search & Commands',
-            () => openCommandPalette(),
-            'list-group-item flex-container flexGap5',
-        );
-        button.prepend(icon('terminal'));
-        button.id = 'scp-palette-global';
-        mobile.append(button);
-    }
     const memoryPane = document.getElementById('scp-sp-pane-memory');
     if (memoryPane) {
         memoryPane.prepend(

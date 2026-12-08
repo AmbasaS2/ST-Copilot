@@ -31,6 +31,12 @@ const fixture = "(" + (async function fixtureMain(){
  const app=await import('/scripts/extensions/third-party/ST-Copilot/index.js');
  await until(()=>initialized,'extension initialization');await pause(250);
  const s=ctx.extensionSettings.st_copilot;
+ const wandEntries=[...document.querySelectorAll('#extensionsMenu > .list-group-item')];
+ check(wandEntries.length===1&&wandEntries[0].id==='scp-wand-btn'&&wandEntries[0].textContent.trim()==='Copilot','duplicate or non-native Copilot wand menu entry');
+ check(wandEntries[0].querySelector('.fa-robot.extensionsMenuExtensionButton')&&!wandEntries[0].matches('button'),'wand entry should use native menu markup');
+ check(!document.getElementById('scp-palette-global'),'duplicate search command in host menu');
+ check([...document.querySelectorAll('#scp-menu-panel .scp-menu-label')].some(n=>n.textContent.trim()==='검색 및 명령'),'internal search command lost');
+
  check(document.getElementById('scp-window').style.display==='none','initial window not closed');
  check(!s.defaultPromptVersions,'prompt copies present');
  check(Object.keys(s.savedThemes).length===0,'default theme duplicated');
@@ -126,7 +132,7 @@ const fixture = "(" + (async function fixtureMain(){
  check(overlay.querySelector('.scp-usage-intro').textContent.includes('Copilot'),'usage scope missing');
  overlay.querySelector('[data-sptab="about"]').click();
  check(overlay.querySelector('.scp-about-simple')&&!overlay.querySelector('.scp-about-stage,.scp-supporters'),'old about artwork or leaderboard remains');
- check(overlay.querySelector('#scp-about-version').textContent.includes('ambasa.8'),'about version incorrect');
+ check(overlay.querySelector('#scp-about-version').textContent.includes('ambasa.9'),'about version incorrect');
  overlay.querySelector('[data-sptab="global"]').click();
  report.themeContrast={light,dark};
  const panel=overlay.querySelector('.scp-settings-panel'),rect=panel.getBoundingClientRect();
