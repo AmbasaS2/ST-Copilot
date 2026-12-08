@@ -28,6 +28,7 @@ export function setupExpansion() {
     const menu = document.getElementById('scp-menu-panel');
     const groups = {};
     for (const [key, title] of [
+        ['conversation', 'Conversation tools'],
         ['managers', 'Managers'],
         ['context', 'Context & world'],
         ['history', 'History & actions'],
@@ -47,6 +48,15 @@ export function setupExpansion() {
         button.replaceChildren(icon(name), menuLabel(label, description));
         groups[group].append(button);
     };
+    for (const [id, label, glyph, description] of [
+        ['scp-inspect-btn', 'Inspect', 'search', 'See exactly what will be sent to the AI.'],
+        ['scp-regen-btn', 'Regen', 'reset', 'Generate another answer to the last Copilot message.'],
+        ['scp-qp-toggle-btn', 'Quick Prompts', 'plus', 'Show or hide saved quick prompts near the input.'],
+        ['scp-fav-btn', 'Favorites', 'pin', 'View messages you have starred.'],
+    ]) {
+        existing(id, label, glyph, 'conversation', description);
+        document.getElementById(id)?.addEventListener('click', () => setCopilotMenuOpen(false));
+    }
     existing('scp-menu-char-item', 'Character Manager', 'user', 'managers', 'View and edit character cards.');
     existing('scp-menu-lb-item', 'Lorebook Manager', 'book', 'managers', 'View and edit lorebook entries.');
     existing('scp-menu-journal-item', 'Journal', 'history', 'history', 'Review changes, proposals, and undo history.');

@@ -56,7 +56,7 @@ export function setupSlothLayout() {
     const persona = document.getElementById('scp-sloth-persona-settings');
     const connection = global?.querySelector('#scp-sp-conn-source')?.closest(groupSelector);
     if (persona && connection) connection.after(persona);
-    for (const id of ['scp-sp-enabled','scp-enabled']) {
+    for (const id of ['scp-sp-enabled']) {
         const label = document.getElementById(id)?.closest('label');
         const group = label?.closest(groupSelector);
         const header = group?.querySelector(headerSelector);

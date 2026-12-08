@@ -57,8 +57,12 @@
             <span class="scp-pick-badge" id="scp-pick-badge" style="display:none"></span>
         </div>
         <div class="scp-menu-dropdown" id="scp-menu-dropdown">
-            <button class="scp-tbtn" id="scp-menu-trigger" title="Menu" aria-label="Features">${I.menu}</button>
+            <button class="scp-tbtn" id="scp-menu-trigger" title="Menu" aria-label="Features">${I.menu}<span>Menu</span></button>
             <div class="scp-menu-panel" id="scp-menu-panel">
+                <button class="scp-menu-item" id="scp-inspect-btn" title="View raw context payload" aria-label="View raw context payload">${I.search}<span>Inspect</span></button>
+                <button class="scp-menu-item" id="scp-regen-btn" title="Regenerate last response" aria-label="Regenerate last response">${I.refresh}<span>Regen</span></button>
+                <button class="scp-menu-item" id="scp-qp-toggle-btn" title="Quick Prompts" aria-label="Quick Prompts">${I.lightning}</button>
+                <button class="scp-menu-item" id="scp-fav-btn" title="Starred Messages" aria-label="Starred Messages">${I.star}</button>
                 <button class="scp-menu-item" id="scp-menu-lb-item">${I.book}<span>Lorebook Manager</span></button>
                 <button class="scp-menu-item" id="scp-menu-char-item">${I.user}<span>Character Manager</span></button>
                 <button class="scp-menu-item" id="scp-menu-prompt-item"><i class="fa-solid fa-layer-group"></i><span>Prompt Manager</span></button>
@@ -85,12 +89,7 @@
         <button class="scp-stop-btn" id="scp-stop-btn" title="Abort" aria-label="Abort">${I.stop}</button>
     </div>
 
-    <div class="scp-actions-bar">
-        <button class="scp-action-btn" id="scp-inspect-btn" title="View raw context payload" aria-label="View raw context payload">${I.search}<span>Inspect</span></button>
-        <button class="scp-action-btn" id="scp-regen-btn" title="Regenerate last response" aria-label="Regenerate last response">${I.refresh}<span>Regen</span></button>
-        <button class="scp-action-btn scp-qp-toggle-action" id="scp-qp-toggle-btn" title="Quick Prompts" aria-label="Quick Prompts">${I.lightning}</button>
-        <button class="scp-action-btn scp-fav-toggle-action" id="scp-fav-btn" title="Starred Messages" aria-label="Starred Messages">${I.star}</button>
-        <div class="scp-flex-grow"></div>
+    <div class="scp-actions-bar scp-compose-status">
         <span class="scp-token-count" id="scp-token-count" title="Estimated payload tokens"></span>
         <span class="scp-msg-count" id="scp-msg-count"></span>
     </div>

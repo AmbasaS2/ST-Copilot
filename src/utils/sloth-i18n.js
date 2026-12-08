@@ -805,6 +805,71 @@ Object.assign(ko, {
   "View raw context payload": "AI에 실제 전송할 내용 확인"
 });
 Object.assign(ko, {"Inspect":"전송 내용"});
+Object.assign(ko, {
+  "Usage": "사용량",
+  "Settings": "설정",
+  "Menu": "메뉴",
+  "Inspect": "전송 내용 확인",
+  "Regen": "다시 답변 받기",
+  "Conversation tools": "대화 도구",
+  "See exactly what will be sent to the AI.": "AI에게 전달되는 메시지와 참고 자료를 확인합니다.",
+  "Generate another answer to the last Copilot message.": "마지막 질문에 대한 답변을 다시 생성합니다.",
+  "Show or hide saved quick prompts near the input.": "입력창 주변에 저장한 빠른 프롬프트를 표시하거나 숨깁니다.",
+  "View messages you have starred.": "즐겨찾기한 Copilot 메시지를 확인합니다.",
+  "Advanced display options": "고급 표시 설정",
+  "Using the current SillyTavern theme. Turn off theme sync to edit a separate Copilot theme.": "현재 실리태번 테마를 사용 중입니다. 별도 테마를 사용하려면 테마 연동을 해제하세요.",
+  "Default Presets": "기본 테마",
+  "Custom Themes": "사용자 테마",
+  "Native ST": "실리태번 테마",
+  "Reset to profile default": "테마 기본값 복원",
+  "Save current theme": "현재 테마 저장",
+  "Create new theme": "새 테마",
+  "Duplicate theme": "테마 복제",
+  "Rename theme": "테마 이름 변경",
+  "Delete theme": "테마 삭제",
+  "Export theme": "테마 내보내기",
+  "Import theme": "테마 가져오기",
+  "A separate AI assistant for discussing roleplay, reviewing information, and editing SillyTavern data.": "RP에 관한 대화와 자료 확인, 실리태번 데이터 수정을 돕는 별도의 AI 도우미입니다.",
+  "Original project": "원본 프로젝트",
+  "Fork": "포크",
+  "License": "라이선스",
+  "Fork repository": "포크 저장소",
+  "Original repository": "원본 저장소",
+  "Support the original creator": "원작자 후원",
+  "The basic instructions Copilot follows. You can normally leave the default unchanged.": "Copilot의 기본 행동 지침입니다. 특별한 목적이 없다면 기본값 그대로 사용하세요.",
+  "Allow Copilot to propose changes to character cards. The instructions below control how it writes those changes.": "AI가 캐릭터 카드 수정을 제안할 수 있도록 합니다. 아래 지침은 수정 방식에 적용됩니다.",
+  "Allow Copilot to propose lorebook edits. Keyword matching controls which entries it reads automatically.": "AI가 로어북 수정을 제안할 수 있도록 합니다. 키워드 일치 설정은 자동으로 읽을 항목을 결정합니다.",
+  "Allow Copilot to propose edits to the roleplay messages.": "AI가 RP 메시지 수정을 제안할 수 있도록 합니다.",
+  "Allow Copilot to view or propose edits to the SillyTavern preset prompts.": "AI가 실리태번 프리셋 프롬프트를 읽거나 수정을 제안할 수 있도록 합니다.",
+  "Save settings as a reusable profile for different characters or chats.": "설정을 저장하여 다른 캐릭터나 채팅에서도 사용할 수 있습니다.",
+  "Choose which keyboard shortcuts Copilot responds to.": "Copilot 기능을 실행하는 키보드 단축키를 설정합니다.",
+  "Choose a sound to play when the AI finishes responding.": "AI 응답이 끝났을 때 재생할 소리를 선택합니다.",
+  "Make the window transparent and let clicks pass through to the roleplay.": "Copilot 창을 투명하게 하고 뒤쪽 RP 화면을 클릭할 수 있게 합니다.",
+  "Rarely used settings for message previews and image attachments.": "메시지 선택창 미리보기와 이미지 첨부에 관한 설정입니다.",
+  "Optionally set a background image or video for the Copilot window.": "Copilot 창의 배경 이미지 또는 동영상을 설정합니다.",
+  "Preview default": "기본값 보기",
+  "Reset Statistics": "사용량 기록 초기화",
+  "Scope": "범위",
+  "Period": "기간",
+  "30 Days": "최근 30일",
+  "12 Weeks": "최근 12주",
+  "12 Mo": "최근 12개월",
+  "All Years": "전체 기간",
+  "Today": "오늘",
+  "Messages": "메시지",
+  "Regens": "재생성",
+  "Sessions": "대화방 생성",
+  "Tokens In": "입력 토큰",
+  "Tokens Out": "출력 토큰",
+  "QPrompts": "빠른 프롬프트 사용",
+  "LB Changes": "로어북 변경",
+  "Edits": "메시지 편집",
+  "No usage recorded in this period.": "이 기간에 기록된 사용량이 없습니다.",
+  "Copilot usage only. Token counts are recorded when available and are not a billing statement.": "Copilot에서 기록한 사용량입니다. 토큰 수는 집계 가능한 요청을 기준으로 하며 실제 청구 내역과 다를 수 있습니다.",
+  "No data for this metric in the selected period.": "선택한 기간에 이 항목의 기록이 없습니다.",
+  "Delete ALL collected statistics permanently? This cannot be undone.": "수집된 사용량 기록 전체를 삭제할까요? 대화와 설정은 유지됩니다.",
+  "Statistics cleared.": "사용량 기록을 초기화했습니다."
+});
 const en = { "ST-Copilot": "Copilot", "Copilot (Sloth)": "Copilot", "Enable ST-Copilot": "Enable Copilot", "Find and delete leftover empty Copilot session files in user/files": "Scan for potentially unreferenced session files; never deletes automatically." };
 let locale = 'en';
 export function configureLocale(preference) {
@@ -837,7 +902,7 @@ export function localizeTemplate(root) {
         }
     }
 }
-export function setupSlothSettings(getSettings, saveSettings, applyCustomTheme) {
+export function setupSlothSettings(getSettings, saveSettings, applyCustomTheme, refreshThemeEditor) {
     const fields = Array.from(document.querySelectorAll('[data-scp-sloth-setting]'));
     const sync = () => {
         const settings = getSettings();
@@ -852,7 +917,7 @@ export function setupSlothSettings(getSettings, saveSettings, applyCustomTheme) 
             const key = field.dataset.scpSlothSetting;
             const settings = getSettings();
             settings[key] = field.type === 'checkbox' ? field.checked : field.value;
-            if (key === 'slothThemeSync') applyCustomTheme(settings.customTheme);
+            if (key === 'slothThemeSync') { applyCustomTheme(settings.customTheme); refreshThemeEditor?.(); }
             saveSettings();
             sync();
             if (key === 'slothLanguage') globalThis.toastr?.info(t('Reload the page to apply the language change.'));

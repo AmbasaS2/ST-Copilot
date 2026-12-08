@@ -15,7 +15,7 @@ import { showCustomDialog, escHtml, autoResize, copyText } from './utils/util-do
 import { setupExternalWIChangeListener } from './features/feature-lorebook-engine.js';
 
 import { restoreWindowState, getWindowMode, applyCustomTheme, applyWindowBackground, hideWindow, showWindow, minimize, toggleVisibility, makeDraggable, makeResizable, makeIconDraggable, updateIconVisibility, toggleGhostMode, setupGhostHotkey, setupHotkey, bringWindowToFront } from './ui/ui-window.js';
-import { setupSettingsPanelListeners, setupSettingsHandlers, updateSettingsUI, updateProfilesList, updateSPConnProfileList, _takeProfileSnapshot, openSettingsPanel, syncOverlayUI } from './ui/ui-settings.js';
+import { setupSettingsPanelListeners, setupSettingsHandlers, buildThemeEditor, updateSettingsUI, updateProfilesList, updateSPConnProfileList, _takeProfileSnapshot, openSettingsPanel, syncOverlayUI } from './ui/ui-settings.js';
 import { setupLorebookManagerListeners, openLorebookManager } from './features/feature-lorebook-ui.js';
 import { setupCharacterManagerListeners, openCharacterManager } from './features/feature-character-manager-ui.js';
 import { updateMemoryDot } from './features/feature-memory.js';
@@ -572,7 +572,7 @@ async function init() {
     setupSettingsHandlers();
     updateSettingsUI();
     setupSettingsPanelListeners();
-    setupSlothSettings(getSettings, saveSettings, applyCustomTheme);
+    setupSlothSettings(getSettings, saveSettings, applyCustomTheme, () => buildThemeEditor());
     setupPersonaSettings(getSettings, saveSettings);
     setupSlothDataControls();
     const { refreshPromptManager, setupPromptManagerListeners } = await import('./ui/ui-prompt-manager.js');

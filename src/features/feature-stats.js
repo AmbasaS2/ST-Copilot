@@ -1,3 +1,4 @@
+import { t } from '../utils/sloth-i18n.js';
 import { getCopilotData, requireCopilotData, saveCopilotData, ensureCopilotData, isCopilotDataReady } from '../session.js';
 import { getSettings, saveSettings, getBindingKey } from '../session.js';
 import { escHtml, showCustomDialog } from '../utils/util-dom.js';
@@ -123,10 +124,10 @@ export function getStatBuckets(scope, period) {
     return results;
 }
 
-export function getStatTotals(scope) {
-    const obj = _statGetObj(scope);
+export function getStatTotals(scope, period) {
+    const values = period ? getStatBuckets(scope, period).map(b => b.vals) : Object.values(_statGetObj(scope));
     const totals = new Array(_STAT_N).fill(0);
-    Object.values(obj).forEach(v => {
+    values.forEach(v => {
         if (Array.isArray(v)) v.forEach((n, i) => { if (i < _STAT_N) totals[i] += (n || 0); });
     });
     return totals;
@@ -142,8 +143,11 @@ let _statsState = { scope: 'g', period: 'day', metric: 0 };
 
 export function renderStatsPane(container) {
     if (!container) return;
-    container.innerHTML = '';
-
+    container.replaceChildren();
+    const intro = document.createElement('p');
+    intro.className = 'scp-usage-intro';
+    intro.textContent = t('Copilot usage only. Token counts are recorded when available and are not a billing statement.');
+    container.append(intro);
     const s = _statsState;
 
     const controls = document.createElement('div');
@@ -154,12 +158,12 @@ export function renderStatsPane(container) {
         row.className = 'scp-stats-pill-row';
         const lbl = document.createElement('span');
         lbl.className = 'scp-stats-pill-label';
-        lbl.textContent = label;
+        lbl.textContent = t(label);
         row.appendChild(lbl);
         items.forEach(([val, txt]) => {
             const btn = document.createElement('button');
             btn.className = `scp-stats-pill${s[stateKey] === val ? ' active' : ''}`;
-            btn.textContent = txt;
+            btn.textContent = t(txt);
             btn.dataset[stateKey] = val;
             btn.addEventListener('click', () => {
                 if (_statsState[stateKey] === val) return;
@@ -180,7 +184,7 @@ export function renderStatsPane(container) {
     controls.appendChild(mkPillRow('Period',
         [['day','30 Days'],['week','12 Weeks'],['month','12 Mo'],['year','All Years']],
         'period',
-        () => refreshStatsChart(container)
+        () => { refreshStatCards(container); refreshStatsChart(container); }
     ));
     container.appendChild(controls);
 
@@ -196,17 +200,17 @@ export function renderStatsPane(container) {
 
     const danger = document.createElement('div');
     danger.className = 'scp-sp-group scp-stats-danger';
-    danger.innerHTML = `<div class="scp-sp-group-title" style="color:var(--scp-danger)"><i class="fa-solid fa-triangle-exclamation"></i> Danger Zone</div>`;
+    danger.className = "scp-usage-reset";
     const resetBtn = document.createElement('button');
     resetBtn.className = 'scp-action-btn scp-sp-danger-btn';
-    resetBtn.innerHTML = '<i class="fa-solid fa-trash"></i><span>Reset Statistics</span>';
+    resetBtn.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i><span>'+escHtml(t('Reset Statistics'))+'</span>';
     resetBtn.addEventListener('click', async () => {
-        const ok = await showCustomDialog({ type:'confirm', title:'Reset Statistics', message:'Delete ALL collected statistics permanently? This cannot be undone.', delayConfirm:3 });
+        const ok = await showCustomDialog({ type:'confirm', title:t('Reset Statistics'), message:t('Delete ALL collected statistics permanently? This cannot be undone.'), delayConfirm:3 });
         if (!ok) return;
         requireCopilotData().stats = { g:{}, c:{}, ch:{} };
         saveCopilotData();
         renderStatsPane(container);
-        toastr.success('Statistics cleared.', EXT_DISPLAY);
+        toastr.success(t('Statistics cleared.'), EXT_DISPLAY);
     });
     danger.appendChild(resetBtn);
     container.appendChild(danger);
@@ -218,16 +222,23 @@ export function renderStatsPane(container) {
 export function refreshStatCards(container) {
     const wrap = container.querySelector('#scp-stats-cards');
     if (!wrap) return;
-    const totals = getStatTotals(_statsState.scope);
+    const totals = getStatTotals(_statsState.scope, _statsState.period);
     wrap.innerHTML = '';
     _STAT_META.forEach((meta, idx) => {
-        const card = document.createElement('div');
+        const card = document.createElement('button');
+        card.type = 'button';
         card.className = `scp-stats-card${_statsState.metric === idx ? ' active' : ''}`;
-        card.style.setProperty('--scp-stat-color', meta.color);
-        card.innerHTML = `<div style="display:flex; justify-content:space-between; width:100%; align-items:center;"><span class="scp-stats-card-val">${_fmtNum(totals[idx])}</span><i class="fa-solid ${meta.icon}" style="color:${meta.color}; opacity:0.4; font-size:16px;"></i></div><span class="scp-stats-card-label">${meta.label}</span>`;
+        card.setAttribute('aria-pressed', String(_statsState.metric === idx));
+        const label = document.createElement('span');
+        label.className = 'scp-stats-card-label';
+        label.textContent = t(meta.label);
+        const value = document.createElement('strong');
+        value.className = 'scp-stats-card-val';
+        value.textContent = totals[idx].toLocaleString();
+        card.append(label, value);
         card.addEventListener('click', () => {
             _statsState.metric = idx;
-            container.querySelectorAll('.scp-stats-card').forEach((c, i) => c.classList.toggle('active', i === idx));
+            container.querySelectorAll('.scp-stats-card').forEach((c, i) => { c.classList.toggle('active', i === idx); c.setAttribute('aria-pressed', String(i === idx)); });
             refreshStatsChart(container);
         });
         wrap.appendChild(card);
@@ -242,233 +253,45 @@ export function refreshStatsChart(container) {
 }
 
 export function renderSVGChart(container, buckets, metricIdx, meta) {
-    const W = 580, H = 170, PL = 38, PR = 12, PT = 14, PB = 30;
-    const cW = W - PL - PR, cH = H - PT - PB;
+    container.replaceChildren();
     const vals = buckets.map(b => b.vals[metricIdx] || 0);
-    const maxVal = Math.max(...vals, 1);
-
-    const px = i => PL + (buckets.length < 2 ? cW / 2 : i / (buckets.length - 1) * cW);
-    const py = v => PT + cH - (v / maxVal) * cH;
-
-    const points = buckets.map((_, i) => [px(i), py(vals[i])]);
-
-    const buildLinePath = (pts) => pts.map((p, i) => `${i===0?'M':'L'}${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ');
-    const buildAreaPath = (pts) => buildLinePath(pts) + ` L${pts[pts.length-1][0].toFixed(2)},${(PT+cH).toFixed(2)} L${PL},${(PT+cH).toFixed(2)} Z`;
-
-    const yTicks = [0, 0.5, 1].map(f => ({ y: py(maxVal*f), lbl: _fmtNum(Math.round(maxVal*f)) }));
-    const xStep = Math.max(1, Math.ceil(buckets.length / 9));
-    const gradId = `scpsg${metricIdx}`;
-
-    const xLabels = buckets.map((b, i) => {
-        if (i % xStep !== 0 && i !== buckets.length - 1) return '';
-        return `<text x="${px(i).toFixed(1)}" y="${H-3}" text-anchor="middle" class="scp-stats-axis-label">${escHtml(b.label)}</text>`;
-    }).join('');
-
-    const existing = container.querySelector('.scp-stats-chart-inner');
-    let prevLine = existing?.querySelector('.scp-stats-line-path');
-    let prevArea = existing?.querySelector('.scp-stats-area-path');
-
-    if (!existing) {
-        container.innerHTML = `
-<div class="scp-stats-chart-inner">
-<svg class="scp-stats-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
-<defs></defs>
-<path class="scp-stats-area-path" d="" fill="none"/>
-<path class="scp-stats-line-path" d="" fill="none" stroke="${meta.color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<g class="scp-stats-xlabels"></g>
-</svg>
-<div class="scp-stats-tooltip" id="scp-stats-tt" style="display:none"></div>
-</div>`;
-        prevLine = container.querySelector('.scp-stats-line-path');
-        prevArea = container.querySelector('.scp-stats-area-path');
+    if (!vals.some(v => v > 0)) {
+        const note = document.createElement('p');
+        note.className = 'scp-usage-empty';
+        note.textContent = t('No data for this metric in the selected period.');
+        container.append(note);
+        return;
     }
-
-    const svgEl2 = container.querySelector('.scp-stats-svg');
-    const defs = svgEl2?.querySelector('defs');
-    if (defs) {
-        defs.innerHTML = `<linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="${meta.color}" stop-opacity="0.22"/>
-            <stop offset="100%" stop-color="${meta.color}" stop-opacity="0.01"/>
-        </linearGradient>`;
-        prevArea.setAttribute('fill', `url(#${gradId})`);
-    }
-    prevLine.style.stroke = meta.color;
-
-    const parsePoints = (pathStr) => {
-        const matches = pathStr.match(/[ML]([\d.]+),([\d.]+)/g) || [];
-        return matches.map(m => { const [x, y] = m.slice(1).split(',').map(Number); return [x, y]; });
+    const heading = document.createElement('div');
+    heading.className = 'scp-usage-chart-title';
+    heading.textContent = t(meta.label);
+    container.append(heading);
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 540 144');
+    svg.setAttribute('class', 'scp-usage-svg');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', t(meta.label));
+    const max = Math.max(...vals, 1);
+    const step = 498 / Math.max(1, vals.length);
+    const add = (tag, attrs, content) => {
+        const node = document.createElementNS(ns, tag);
+        for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+        if (content !== undefined) node.textContent = content;
+        svg.append(node);
+        return node;
     };
-
-    let oldPts = parsePoints(prevLine.getAttribute('d') || '');
-    if (oldPts.length === 0) {
-        oldPts = points.map(p => [p[0], PT + cH]);
-    }
-
-    const newPts = points;
-
-    const oldDotEls = container.querySelectorAll('.scp-stats-dot');
-    oldDotEls.forEach(d => d.remove());
-
-    const dotGroup = container.querySelector('.scp-stats-xlabels');
-    points.forEach((p, i) => {
-        if (vals[i] <= 0) return;
-        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        circle.setAttribute('class', 'scp-stats-dot');
-        circle.setAttribute('cx', p[0].toFixed(2));
-        const startY = oldPts[i] ? oldPts[i][1] : (PT + cH);
-        circle.setAttribute('cy', startY.toString());
-        circle.setAttribute('r', '3');
-        circle.setAttribute('fill', meta.color);
-        circle.setAttribute('data-i', i);
-        circle.style.opacity = '0';
-        if (dotGroup) svgEl2.insertBefore(circle, dotGroup);
-        else svgEl2.appendChild(circle);
+    add('line',{x1:30,y1:114,x2:528,y2:114,class:'scp-usage-axis'});
+    add('text',{x:26,y:12,'text-anchor':'end',class:'scp-usage-label'},_fmtNum(max));
+    add('text',{x:26,y:118,'text-anchor':'end',class:'scp-usage-label'},'0');
+    vals.forEach((v,i) => {
+        const height = v / max * 100;
+        const rect = add('rect',{x:30+i*step+step*.13,y:114-height,width:Math.max(1,step*.74),height,rx:2,class:'scp-usage-bar'});
+        const title = document.createElementNS(ns,'title');
+        title.textContent = t(buckets[i].label)+': '+v.toLocaleString();
+        rect.append(title);
     });
-
-    const DURATION = 480;
-    const start = performance.now();
-    const lerp = (a, b, t) => a + (b - a) * t;
-    const ease = t => t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
-
-    const dotEls = Array.from(container.querySelectorAll('.scp-stats-dot'));
-    const animFrame = (now) => {
-        const t = ease(Math.min(1, (now - start) / DURATION));
-        const interpolated = newPts.map((np, i) => {
-            const op = oldPts[i] || [np[0], PT + cH];
-            return [lerp(op[0], np[0], t), lerp(op[1], np[1], t)];
-        });
-
-        prevLine.setAttribute('d', buildLinePath(interpolated));
-        prevArea.setAttribute('d', buildAreaPath(interpolated));
-
-        dotEls.forEach((d) => {
-            const idx = parseInt(d.getAttribute('data-i') || '0');
-            d.setAttribute('cy', interpolated[idx][1].toFixed(2));
-            if (t > 0.8 && !d.style.transition) {
-                d.style.transition = 'opacity 0.15s ease-out';
-                d.style.opacity = '1';
-            }
-        });
-
-        if (t < 1) requestAnimationFrame(animFrame);
-        else dotEls.forEach(d => d.style.opacity = '1');
-    };
-    requestAnimationFrame(animFrame);
-
-    const labelsEl = container.querySelector('.scp-stats-xlabels');
-    if (labelsEl) labelsEl.innerHTML = xLabels;
-
-    if (svgEl2) {
-        svgEl2.querySelectorAll('line[x1]').forEach(l => l.remove());
-        svgEl2.querySelectorAll('text.scp-stats-axis-label').forEach(t => t.remove());
-        yTicks.forEach(({ y, lbl }) => {
-            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-            line.setAttribute('x1', PL); line.setAttribute('y1', y.toFixed(1));
-            line.setAttribute('x2', W - PR); line.setAttribute('y2', y.toFixed(1));
-            line.setAttribute('stroke', 'rgba(255,255,255,0.06)'); line.setAttribute('stroke-width', '1');
-            const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-            text.setAttribute('x', PL - 4); text.setAttribute('y', (y + 4).toFixed(1));
-            text.setAttribute('text-anchor', 'end'); text.setAttribute('class', 'scp-stats-axis-label');
-            text.textContent = lbl;
-            svgEl2.insertBefore(line, svgEl2.firstChild);
-            svgEl2.insertBefore(text, svgEl2.firstChild);
-        });
-    }
-
-    const tt = container.querySelector('#scp-stats-tt');
-    if (!svgEl2 || !tt) return;
-
-    svgEl2._scpHoverCleanup?.();
-    let guide = svgEl2.querySelector('.scp-stats-hover-guide');
-    if (!guide) {
-        guide = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        guide.setAttribute('class', 'scp-stats-hover-guide');
-        svgEl2.appendChild(guide);
-    }
-    guide.setAttribute('y1', PT);
-    guide.setAttribute('y2', PT + cH);
-    guide.setAttribute('stroke', meta.color);
-    guide.setAttribute('stroke-width', '1');
-    guide.setAttribute('stroke-dasharray', '3 3');
-    guide.setAttribute('vector-effect', 'non-scaling-stroke');
-    guide.style.cssText = 'display:none;pointer-events:none;opacity:0.65';
-
-    let hlDot = svgEl2.querySelector('.scp-stats-hl-dot');
-    if (!hlDot) {
-        hlDot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        hlDot.setAttribute('class', 'scp-stats-hl-dot');
-        hlDot.setAttribute('r', '5');
-        hlDot.setAttribute('stroke', 'var(--scp-bg)');
-        hlDot.setAttribute('stroke-width', '2');
-        hlDot.style.display = 'none';
-        hlDot.style.pointerEvents = 'none';
-        svgEl2.appendChild(hlDot);
-    }
-
-    let _lastI = -1;
-    let _rafTt = null;
-
-    svgEl2._scpHoverCleanup = () => {
-        if (_rafTt !== null) cancelAnimationFrame(_rafTt);
-        guide.style.display = 'none';
-        tt.style.display = 'none';
-        hlDot.style.display = 'none';
-    };
-    svgEl2.onpointermove = e => {
-        if (_rafTt) return;
-        _rafTt = requestAnimationFrame(() => {
-            _rafTt = null;
-            const r = svgEl2.getBoundingClientRect();
-            const svgX = (e.clientX - r.left) / r.width * W;
-
-            let closestIdx = 0;
-            let minDist = Infinity;
-            for (let i = 0; i < buckets.length; i++) {
-                const dist = Math.abs(px(i) - svgX);
-                if (dist < minDist) { minDist = dist; closestIdx = i; }
-            }
-            const idx = closestIdx;
-
-            if (idx === _lastI) return;
-            _lastI = idx;
-
-            const pointX = px(idx).toFixed(2);
-            guide.setAttribute('x1', pointX);
-            guide.setAttribute('x2', pointX);
-            guide.style.display = '';
-
-            const val = vals[idx];
-            tt.style.display = '';
-            tt.innerHTML = `<span class="scp-stats-tt-label">${escHtml(buckets[idx].label)}</span><span class="scp-stats-tt-val" style="color:${meta.color}">${_fmtNum(val)}</span>`;
-
-            const dotPxX = px(idx) / W * r.width;
-            const dotPxY = py(val) / H * r.height;
-            const ttW = 90;
-            let left = dotPxX - ttW / 2;
-            left = Math.max(0, Math.min(left, r.width - ttW));
-
-            tt.style.left = `${left}px`;
-            tt.style.top = `${Math.max(0, dotPxY - 42)}px`;
-
-            hlDot.setAttribute('cx', pointX);
-            hlDot.setAttribute('cy', py(val).toFixed(2));
-            hlDot.setAttribute('fill', meta.color);
-            hlDot.style.display = '';
-        });
-    };
-
-    svgEl2.onpointerleave = () => {
-        if (_rafTt !== null) { cancelAnimationFrame(_rafTt); _rafTt = null; }
-        guide.style.display = 'none';
-        tt.style.display = 'none';
-        if (hlDot) hlDot.style.display = 'none';
-        _lastI = -1;
-    };
-
-    if ('ontouchstart' in window || window.innerWidth <= 900) {
-        requestAnimationFrame(() => {
-            const inner = container.querySelector('.scp-stats-chart-inner');
-            if (inner) inner.scrollLeft = inner.scrollWidth;
-        });
-    }
+    const labelStep=Math.max(1, Math.ceil(vals.length/6));
+    buckets.forEach((b,i) => { if(i%labelStep===0||i===buckets.length-1) add('text',{x:30+(i+.5)*step,y:135,'text-anchor':'middle',class:'scp-usage-label'},t(b.label)); });
+    container.append(svg);
 }

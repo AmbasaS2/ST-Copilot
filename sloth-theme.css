@@ -1,113 +1,125 @@
-/* Sloth: native SillyTavern theme, including detached Copilot windows. */
-body.scp-sloth-theme :is(#scp-window, #scp-settings-overlay, .scp-modal-overlay, .scp-lb-overlay, .scp-char-overlay, .scp-dialog-overlay, .st-copilot-settings, .scp-dock-icon, .scp-x-overlay) {
-    --scp-bg: var(--SmartThemeBlurTintColor) !important;
-    --scp-text: var(--SmartThemeBodyColor) !important;
-    --scp-text-muted: var(--SmartThemeEmColor) !important;
-    --scp-accent: var(--SmartThemeQuoteColor) !important;
-    --scp-accent-dim: var(--SmartThemeBorderColor) !important;
-    --scp-accent-bg: var(--SmartThemeUserMesBlurTintColor) !important;
-    --scp-header-bg: var(--SmartThemeChatTintColor) !important;
-    --scp-toolbar-bg: var(--SmartThemeChatTintColor) !important;
-    --scp-input-bg: var(--SmartThemeUserMesBlurTintColor) !important;
-    --scp-msg-user-bg: var(--SmartThemeUserMesBlurTintColor) !important;
-    --scp-msg-ai-bg: var(--SmartThemeBotMesBlurTintColor) !important;
-    --scp-code-bg: var(--SmartThemeChatTintColor) !important;
-    --scp-border: 1px solid var(--SmartThemeBorderColor) !important;
-    --scp-shadow: 0 8px 28px var(--SmartThemeShadowColor) !important;
+/* Native SillyTavern theme. Match the readable ink/surface palette used by Phrase Desk. */
+body.scp-sloth-theme {
+    --scp-native-bg: var(--SmartThemeBlurTintColor, #f7f7f7);
+    --scp-native-ink: var(--SmartThemeBodyColor, #30312d);
+    --scp-native-bg: rgb(from var(--SmartThemeBlurTintColor, #f7f7f7) r g b / 1);
+    --scp-native-ink: rgb(from var(--SmartThemeBodyColor, #30312d) r g b / 1);
+    --scp-native-muted: color-mix(in srgb, var(--scp-native-ink) 85%, var(--scp-native-bg) 15%);
+    --scp-native-line: color-mix(in srgb, var(--scp-native-ink) 22%, var(--scp-native-bg) 78%);
+    --scp-native-surface: color-mix(in srgb, var(--scp-native-ink) 4%, var(--scp-native-bg) 96%);
+    --scp-native-control: color-mix(in srgb, var(--scp-native-ink) 8%, var(--scp-native-bg) 92%);
+    --scp-native-active: color-mix(in srgb, var(--scp-native-ink) 15%, var(--scp-native-bg) 85%);
+    --scp-native-accent: color-mix(in srgb, var(--scp-native-ink) 75%, var(--SmartThemeQuoteColor, var(--scp-native-ink)) 25%);
+}
+body.scp-sloth-theme :is(#scp-window, #scp-settings-overlay, .scp-modal-overlay, .scp-lb-overlay, .scp-char-overlay, .scp-dialog-overlay, .st-copilot-settings, .scp-dock-icon, .scp-x-overlay, .scp-picker-overlay) {
+    --scp-bg: var(--scp-native-bg) !important;
+    --scp-text: var(--scp-native-ink) !important;
+    --scp-text-muted: var(--scp-native-muted) !important;
+    --scp-accent: var(--scp-native-accent) !important;
+    --scp-accent-dim: var(--scp-native-line) !important;
+    --scp-accent-bg: var(--scp-native-active) !important;
+    --scp-header-bg: var(--scp-native-surface) !important;
+    --scp-toolbar-bg: var(--scp-native-surface) !important;
+    --scp-input-bg: var(--scp-native-control) !important;
+    --scp-msg-user-bg: color-mix(in srgb, var(--SmartThemeUserMesBlurTintColor, var(--scp-native-control)) 30%, var(--scp-native-control) 70%) !important;
+    --scp-msg-ai-bg: color-mix(in srgb, var(--SmartThemeBotMesBlurTintColor, var(--scp-native-surface)) 30%, var(--scp-native-surface) 70%) !important;
+    --scp-code-bg: var(--scp-native-control) !important;
+    --scp-border: 1px solid var(--scp-native-line) !important;
+    --scp-shadow: 0 5px 18px color-mix(in srgb, var(--scp-native-ink) 18%, transparent) !important;
     --scp-font: var(--primaryFontFamily, system-ui, sans-serif) !important;
-    --scp-blur: var(--smartThemeBlur, blur(12px)) !important;
+    --scp-blur: none !important;
+    --scp-danger: color-mix(in srgb, #b64d55 55%, var(--scp-native-ink) 45%) !important;
+    --scp-success: color-mix(in srgb, #43846a 55%, var(--scp-native-ink) 45%) !important;
 }
-body.scp-sloth-theme :is(#scp-window, #scp-settings-overlay .scp-settings-panel, .scp-modal, .scp-lb-panel, .scp-char-panel, .scp-dialog-box, .scp-color-pop, .scp-pdd-panel, .scp-qp-icon-picker, #scp-window .scp-sess-panel, #scp-window .scp-menu-panel, #scp-window .scp-fav-panel) {
-    background: var(--SmartThemeBlurTintColor) !important;
-    color: var(--SmartThemeBodyColor) !important;
-    border-color: var(--SmartThemeBorderColor) !important;
-    box-shadow: 0 8px 28px var(--SmartThemeShadowColor) !important;
+body.scp-sloth-theme :is(#scp-window, #scp-settings-overlay .scp-settings-panel, .scp-modal, .scp-lb-panel, .scp-char-panel, .scp-dialog-box, .scp-color-pop, .scp-pdd-panel, .scp-qp-icon-picker, #scp-window .scp-sess-panel, #scp-window .scp-menu-panel, #scp-window .scp-fav-panel, .scp-x-window, .scp-picker-box) {
+    background: var(--scp-native-bg) !important;
+    color: var(--scp-native-ink) !important;
+    border-color: var(--scp-native-line) !important;
+    box-shadow: var(--scp-shadow) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
 }
-body.scp-sloth-theme :is(#scp-settings-overlay .scp-sp-header, #scp-settings-overlay .scp-sp-footer, .scp-modal-header, .scp-modal-tabs, .scp-modal-footer, .scp-picker-hint, .scp-lb-header, .scp-lb-sidebar-header, .scp-lb-sidebar-legend, .scp-lb-main-toolbar, .scp-lb-ctx-legend, .scp-lb-footer, .scp-char-header, .scp-char-sidebar-header, .scp-char-tabs) {
-    background: var(--SmartThemeChatTintColor) !important;
-    color: var(--SmartThemeBodyColor) !important;
-    border-color: var(--SmartThemeBorderColor) !important;
+body.scp-sloth-theme :is(#scp-settings-overlay .scp-sp-header, #scp-settings-overlay .scp-sp-footer, .scp-modal-header, .scp-modal-tabs, .scp-modal-footer, .scp-picker-hint, .scp-lb-header, .scp-lb-sidebar-header, .scp-lb-main-toolbar, .scp-lb-ctx-legend, .scp-lb-footer, .scp-char-header, .scp-char-sidebar-header, .scp-char-tabs) {
+    background: var(--scp-native-surface) !important;
+    color: var(--scp-native-ink) !important;
+    border-color: var(--scp-native-line) !important;
 }
-body.scp-sloth-theme #scp-settings-overlay .scp-sp-group {
-    background: var(--SmartThemeBotMesBlurTintColor) !important;
-    border: 1px solid var(--SmartThemeBorderColor) !important;
+body.scp-sloth-theme :is(#scp-settings-overlay .scp-sp-group, #scp-settings-overlay .scp-profile-bar, #scp-settings-overlay .scp-preset-mgr-bar, #scp-settings-overlay .scp-qp-settings-row, #scp-settings-overlay .scp-tool-toggle-row) {
+    background: var(--scp-native-surface) !important;
+    border: 1px solid var(--scp-native-line) !important;
+    color: var(--scp-native-ink) !important;
     box-shadow: none !important;
 }
-body.scp-sloth-theme #scp-settings-overlay :is(.scp-sp-tabs, .scp-profile-bar, .scp-preset-mgr-bar, .scp-qp-settings-row, .scp-tool-toggle-row) {
-    background: var(--SmartThemeChatTintColor) !important;
-    color: var(--SmartThemeBodyColor) !important;
-    border: 1px solid var(--SmartThemeBorderColor) !important;
+body.scp-sloth-theme #scp-settings-overlay .scp-sp-tabs {
+    background: transparent !important;
+    border: 0 !important;
     box-shadow: none !important;
 }
-body.scp-sloth-theme #scp-settings-overlay .scp-sp-tab { color: var(--SmartThemeEmColor) !important; }
-body.scp-sloth-theme #scp-settings-overlay .scp-sp-tab:is(:hover, .active) { color: var(--SmartThemeBodyColor) !important; }
+body.scp-sloth-theme #scp-settings-overlay .scp-sp-tab {
+    transition: none !important;
+    color: var(--scp-native-ink) !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
+}
 body.scp-sloth-theme #scp-settings-overlay .scp-sp-tab.active {
-    background: var(--SmartThemeUserMesBlurTintColor) !important;
-    border: 1px solid var(--SmartThemeBorderColor) !important;
+    background: var(--scp-native-active) !important;
+    border-color: var(--scp-native-line) !important;
+}
+body.scp-sloth-theme #scp-settings-overlay .scp-sp-tab::after { display: none !important; }
+body.scp-sloth-theme :is(#scp-settings-overlay .scp-sp-input, #scp-settings-overlay .scp-sp-select, #scp-settings-overlay .scp-sp-textarea, #scp-settings-overlay .scp-theme-var-input, #scp-settings-overlay .scp-preset-mgr-trigger, .scp-dialog-input, .scp-lb-search-wrap, .scp-lb-detail-input, .scp-lb-detail-textarea, .scp-char-field-input, .scp-char-field-textarea, .scp-pdd-search, #scp-window .scp-input) {
+    background: var(--scp-native-control) !important;
+    color: var(--scp-native-ink) !important;
+    border-color: var(--scp-native-line) !important;
     box-shadow: none !important;
 }
-body.scp-sloth-theme :is(#scp-settings-overlay .scp-sp-input, #scp-settings-overlay .scp-sp-select, #scp-settings-overlay .scp-sp-textarea, #scp-settings-overlay .scp-theme-var-input, #scp-settings-overlay .scp-preset-mgr-trigger, .st-copilot-settings .scp-theme-var-input, .scp-dialog-input, .scp-lb-search-wrap, .scp-lb-detail-input, .scp-lb-detail-textarea, .scp-char-field-input, .scp-char-field-textarea, .scp-pdd-search, .scp-sloth-language select) {
-    background: var(--SmartThemeUserMesBlurTintColor) !important;
-    color: var(--SmartThemeBodyColor) !important;
-    border: 1px solid var(--SmartThemeBorderColor) !important;
+body.scp-sloth-theme :is(#scp-settings-overlay, #scp-window, .scp-modal-overlay, .scp-lb-overlay, .scp-char-overlay, .scp-dialog-overlay, .scp-x-overlay) :is(select, option, optgroup) {
+    background: var(--scp-native-bg) !important;
+    color: var(--scp-native-ink) !important;
+}
+body.scp-sloth-theme :is(#scp-window, #scp-settings-overlay, .scp-modal-overlay, .scp-lb-overlay, .scp-char-overlay, .scp-dialog-overlay, .scp-x-overlay) :is(button, .scp-action-btn, .scp-sp-title, .scp-sp-check, .scp-tool-toggle-name, .scp-dialog-title, .scp-sp-group-title) {
+    color: var(--scp-native-ink) !important;
+}
+body.scp-sloth-theme :is(#scp-window, #scp-settings-overlay, .scp-modal-overlay, .scp-lb-overlay, .scp-char-overlay, .scp-dialog-overlay, .scp-x-overlay) :is(.scp-sp-label, .scp-sp-hint, .scp-tool-toggle-desc, .scp-dialog-msg, .scp-color-pop-alpha-label, .scp-empty-sub, .scp-empty-hint) {
+    color: var(--scp-native-muted) !important;
+    opacity: 1 !important;
+}
+body.scp-sloth-theme :is(#scp-window, #scp-settings-overlay, .scp-modal-overlay, .scp-lb-overlay, .scp-char-overlay, .scp-dialog-overlay, .scp-x-overlay) :is(input, textarea)::placeholder {
+    color: var(--scp-native-muted) !important;
+    opacity: 1 !important;
+}
+body.scp-sloth-theme :is(#scp-window, #scp-settings-overlay, .scp-modal-overlay, .scp-lb-overlay, .scp-char-overlay, .scp-x-overlay) :is(.scp-action-btn,.scp-tbtn,.scp-hbtn,.scp-sp-close-btn,.scp-profile-icon-btn,.scp-preset-mgr-btn,.scp-theme-var-reset,.scp-send-btn,.scp-attach-btn) {
+    border-color: var(--scp-native-line) !important;
     box-shadow: none !important;
+    text-shadow: none !important;
 }
-body.scp-sloth-theme :is(#scp-settings-overlay, .st-copilot-settings) select :is(option,optgroup) {
-    background: var(--SmartThemeBlurTintColor) !important;
-    color: var(--SmartThemeBodyColor) !important;
+body.scp-sloth-theme :is(#scp-window, #scp-settings-overlay, .scp-modal-overlay, .scp-lb-overlay, .scp-char-overlay, .scp-x-overlay) :is(.scp-action-btn,.scp-tbtn,.scp-hbtn,.scp-profile-icon-btn,.scp-menu-item,.scp-sp-close-btn):is(:hover,.active):not(:disabled) {
+    background: var(--scp-native-active) !important;
 }
-body.scp-sloth-theme :is(#scp-settings-overlay .scp-sp-title, #scp-settings-overlay .scp-sp-check, #scp-settings-overlay .scp-tool-toggle-name, .scp-dialog-title) {
-    color: var(--SmartThemeBodyColor) !important;
-}
-body.scp-sloth-theme :is(#scp-settings-overlay .scp-sp-group-title, #scp-settings-overlay .scp-sp-label, #scp-settings-overlay .scp-sp-hint, #scp-settings-overlay .scp-tool-toggle-desc, .scp-dialog-msg, .scp-color-pop-alpha-label) {
-    color: var(--SmartThemeEmColor) !important;
-}
-body.scp-sloth-theme #scp-settings-overlay :is(.scp-profile-icon-btn, .scp-preset-mgr-btn, .scp-action-btn) { color: var(--SmartThemeQuoteColor) !important; }
-body.scp-sloth-theme :is(.scp-picker-cb, .scp-lb-book-check, .scp-char-row-cb):not(.checked) {
-    background: var(--SmartThemeUserMesBlurTintColor) !important;
-    border-color: var(--SmartThemeBorderColor) !important;
-}
-body.scp-sloth-theme :is(.scp-picker-row, .scp-lb-book-item, .scp-lb-entry-row, .scp-char-row, #scp-window .scp-fav-item) { border-color: var(--SmartThemeBorderColor) !important; }
-body.scp-sloth-theme :is(.scp-picker-row, .scp-lb-book-item, .scp-lb-entry-row, .scp-char-row, #scp-window .scp-fav-item):hover { background: var(--SmartThemeBotMesBlurTintColor) !important; }
+body.scp-sloth-theme :is(#scp-window, #scp-settings-overlay, .scp-modal-overlay, .scp-lb-overlay, .scp-char-overlay, .scp-x-overlay) :is(.scp-sp-danger-btn,.scp-tbtn-danger,.scp-profile-icon-btn.danger):not(:disabled) { color: var(--scp-danger) !important; }
+body.scp-sloth-theme :is(#scp-window,#scp-settings-overlay,.scp-x-overlay) :is(.scp-icon,.scp-sp-tab-icon,.scp-sp-header-icon,.scp-empty-icon) { color: var(--scp-native-muted) !important; }
+body.scp-sloth-theme #scp-window :is(.scp-empty-title,.scp-empty-icon) { opacity: 1; }
+body.scp-sloth-theme #scp-window :is(.scp-token-count,.scp-msg-count,.scp-depth-label) { color: var(--scp-native-muted) !important; }
+body.scp-sloth-theme :is(.scp-picker-cb,.scp-lb-book-check,.scp-char-row-cb):not(.checked) { background: var(--scp-native-control) !important; border-color: var(--scp-native-line) !important; }
+body.scp-sloth-theme :is(.scp-picker-row,.scp-lb-book-item,.scp-lb-entry-row,.scp-char-row,#scp-window .scp-fav-item) { border-color: var(--scp-native-line) !important; }
+body.scp-sloth-theme :is(.scp-picker-row,.scp-lb-book-item,.scp-lb-entry-row,.scp-char-row,#scp-window .scp-fav-item):hover { background: var(--scp-native-active) !important; }
 body.scp-sloth-theme #scp-window .scp-fav-panel { z-index: 1000 !important; }
-body.scp-sloth-theme #scp-window .scp-fav-header {
-    background: var(--SmartThemeBlurTintColor) !important;
-    color: var(--SmartThemeBodyColor) !important;
-    border-color: var(--SmartThemeBorderColor) !important;
-}
-body.scp-sloth-theme :is(#scp-window .scp-fav-panel, #scp-window .scp-sess-panel, #scp-window .scp-menu-panel, .scp-pdd-panel, .scp-color-pop, .scp-qp-icon-picker) {
-    backdrop-filter: var(--smartThemeBlur, blur(12px)) !important;
-    -webkit-backdrop-filter: var(--smartThemeBlur, blur(12px)) !important;
-}
-/* Overlays must not dim or blur the SillyTavern page behind them. */
-body.scp-sloth-theme :is(#scp-picker-overlay.scp-modal-overlay, #scp-ctx-modal.scp-modal-overlay, #scp-diff-modal.scp-modal-overlay, #scp-lb-overlay.scp-lb-overlay, #scp-char-overlay.scp-char-overlay, #scp-settings-overlay.scp-settings-overlay, .scp-dialog-overlay, .scp-x-overlay) {
+body.scp-sloth-theme #scp-window .scp-fav-header { background: var(--scp-native-surface) !important; color: var(--scp-native-ink) !important; border-color: var(--scp-native-line) !important; }
+body.scp-sloth-theme :is(.scp-modal-overlay,.scp-lb-overlay,.scp-char-overlay,.scp-settings-overlay,.scp-dialog-overlay,.scp-x-overlay) {
     background: transparent !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
 }
 body.scp-sloth-theme .scp-dock-icon {
-    width: 30px !important;
-    height: 30px !important;
-    box-sizing: border-box !important;
-    background: var(--SmartThemeUserMesBlurTintColor) !important;
-    color: var(--SmartThemeQuoteColor) !important;
-    border: 1px solid color-mix(in srgb, var(--SmartThemeUserMesBlurTintColor) 82%, var(--SmartThemeBodyColor) 18%) !important;
-    box-shadow: none !important;
+    width: 30px !important; height: 30px !important; box-sizing: border-box !important;
+    background: var(--scp-native-control) !important; color: var(--scp-native-ink) !important;
+    border: 1px solid var(--scp-native-line) !important; box-shadow: none !important;
 }
-body.scp-sloth-theme .scp-dock-icon:hover {
-    background: var(--SmartThemeBotMesBlurTintColor) !important;
-    border-color: var(--SmartThemeQuoteColor) !important;
-}
-body.scp-sloth-theme .scp-dock-icon svg { width: 14px !important; height: 14px !important; }
-body.scp-sloth-theme .scp-dock-icon i { font-size: 14px !important; }
-body.scp-sloth-theme .scp-dock-pulse { width: 6px !important; height: 6px !important; top: 1px !important; right: 1px !important; border-width: 1px !important; }
-/* Keep the original performance toggle effective. */
-body.scp-sloth-theme.scp-perf-mode :is(#scp-window, #scp-settings-overlay .scp-settings-panel, .scp-modal, .scp-lb-panel, .scp-char-panel, .scp-dialog-box, .scp-color-pop, .scp-pdd-panel, .scp-qp-icon-picker, .scp-sess-panel, .scp-menu-panel, .scp-fav-panel) {
-    --scp-blur: none !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    box-shadow: none !important;
-}
+body.scp-sloth-theme .scp-dock-icon:hover { background: var(--scp-native-active) !important; }
+body.scp-sloth-theme .scp-dock-icon svg { width:14px !important; height:14px !important; }
+body.scp-sloth-theme .scp-dock-icon i { font-size:14px !important; }
+body.scp-sloth-theme .scp-dock-pulse { width:6px !important; height:6px !important; top:1px !important; right:1px !important; border-width:1px !important; }
+body.scp-sloth-theme.scp-perf-mode :is(#scp-window,.scp-settings-panel,.scp-modal,.scp-lb-panel,.scp-char-panel,.scp-dialog-box,.scp-x-window) { box-shadow:none !important; }
 /* Mobile viewports and Korean labels. Content and prompts retain their original wrapping. */
 .scp-picker-box { max-height: calc(100vh - 16px) !important; max-height: calc(100dvh - 16px) !important; }
 .scp-sloth-options { display: grid; gap: 8px; margin: 8px 0 12px; }
@@ -173,9 +185,6 @@ body.scp-sloth-theme.scp-perf-mode :is(#scp-window, #scp-settings-overlay .scp-s
 .scp-sloth-storage { display:grid; gap:7px; padding:8px; border:var(--scp-border); border-radius:7px; margin:6px 0; }
 .scp-storage-state-label { font-size:12px; line-height:1.4; color:var(--scp-text); }
 .scp-sloth-storage [hidden] { display:none !important; }
-body.scp-sloth-theme #scp-settings-overlay .scp-sp-group-title { color:var(--SmartThemeBodyColor) !important; }
-body.scp-sloth-theme .scp-sp-group :is(.scp-sp-hint,.scp-tool-toggle-desc) { color:var(--SmartThemeEmColor) !important; }
-body.scp-sloth-theme :is(.scp-modal-overlay,.scp-lb-overlay,.scp-char-overlay,.scp-settings-overlay) { background:transparent !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 #scp-window .scp-empty-state { padding:16px; gap:8px; }
 #scp-window .scp-empty-icon svg { width:30px; height:30px; }
 #scp-window .scp-empty-title { font-size:14px; }
@@ -203,12 +212,6 @@ body.scp-sloth-theme :is(.scp-modal-overlay,.scp-lb-overlay,.scp-char-overlay,.s
 
 
 /* Native extension quick launch: the outer ST drawer is deliberately untouched. */
-.st-copilot-settings .scp-native-advanced { margin-block: 6px 2px; }
-.st-copilot-settings .scp-native-advanced > summary { cursor: pointer; padding-block: 5px; }
-.st-copilot-settings .scp-native-advanced[open] > summary { margin-bottom: 8px; }
-.st-copilot-settings #scp-open-window, .st-copilot-settings #scp-open-full-settings {
-    min-width: 0; white-space: normal; word-break: keep-all;
-}
 /* Readable action menu; all colours inherit the active theme. */
 #scp-window #scp-menu-panel {
     width: min(320px, calc(100vw - 20px));
@@ -245,22 +248,12 @@ body.scp-sloth-theme :is(.scp-modal-overlay,.scp-lb-overlay,.scp-char-overlay,.s
 #scp-window .scp-toolbar .scp-sess-wrap { min-width: 76px; }
 #scp-window .scp-toolbar .scp-sess-dropdown { min-width: 24px; }
 #scp-window .scp-toolbar .scp-depth-slider { flex: 1 1 55px; min-width: 20px !important; width: 55px; }
-#scp-window .scp-actions-bar .scp-action-btn {
-    flex: 0 0 auto; min-height: 28px; padding: 4px 6px;
-    font-size: 11.5px; line-height: 1.35; white-space: nowrap;
-}
-#scp-window .scp-actions-bar :is(.scp-qp-toggle-action,.scp-fav-toggle-action) { width: 28px; padding-inline: 0; justify-content: center; }
-#scp-window .scp-actions-bar .scp-flex-grow { flex: 1 1 0; min-width: 0; }
 #scp-window .scp-actions-bar :is(.scp-token-count,.scp-msg-count) {
     flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 #scp-window .scp-menu-item { flex-direction: row; }
 #scp-window .scp-header-right, #scp-window .scp-sess-wrap, #scp-window .scp-input-row {
     flex-direction: row; flex-wrap: nowrap;
-}
-.st-copilot-settings .scp-native-launch { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 6px; }
-.st-copilot-settings .scp-native-launch > button {
-    display: inline-flex; flex-direction: row; align-items: center; justify-content: center; flex: 1 1 0 !important;
 }
 #scp-settings-overlay .scp-sp-group-title {
     text-transform: none; letter-spacing: 0; font-size: 14px !important; line-height: 1.45;
@@ -279,7 +272,77 @@ body.scp-sloth-theme :is(.scp-modal-overlay,.scp-lb-overlay,.scp-char-overlay,.s
 #scp-settings-overlay .scp-sloth-option { align-items: flex-start; }
 #scp-settings-overlay .scp-sloth-option input { margin-top: 3px; }
 @media (max-width: 600px) {
-    #scp-window .scp-actions-bar .scp-action-btn { min-height: 28px; padding-inline: 6px; }
     #scp-window .scp-menu-label { font-size: 13px; }
     #scp-window .scp-menu-description { font-size: 11.5px; }
+}
+
+/* A single native extension entry; no private styling on the ST drawer header. */
+.st-copilot-settings .scp-native-inner { display:grid; gap:8px; padding:6px 0; min-width:0; }
+.st-copilot-settings .scp-native-launch { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.st-copilot-settings .scp-native-launch > button {
+    width:100%; min-width:0; min-height:30px; padding:5px 8px;
+    display:flex; flex-direction:row; align-items:center; justify-content:center; gap:6px;
+    white-space:nowrap; word-break:normal; overflow-wrap:normal;
+}
+.st-copilot-settings .scp-native-launch > button > span { white-space:nowrap; word-break:normal; overflow-wrap:normal; }
+#scp-window #scp-menu-trigger { width:auto; min-width:26px; padding:0 6px; gap:4px; white-space:nowrap; }
+#scp-window #scp-menu-trigger > span { font-size:11px; }
+#scp-window .scp-compose-status { padding:3px 10px; border-top:0; background:transparent; justify-content:flex-end; min-height:0; }
+#scp-window .scp-compose-status:has(.scp-token-count:empty):has(.scp-msg-count:empty) { display:none; }
+#scp-window .scp-input-row { gap:6px; padding:7px 9px; }
+#scp-window .scp-input { min-width:0; }
+#scp-window .scp-menu-item.active { background:var(--scp-accent-bg); }
+#scp-window .scp-menu-item:disabled { opacity:.5; cursor:default; }
+#scp-window .scp-empty-icon { opacity:.65; }
+#scp-window .scp-empty-title { opacity:1; font-weight:650; }
+#scp-window .scp-empty-sub { opacity:1; }
+#scp-settings-overlay .scp-settings-panel { min-width:0; }
+#scp-settings-overlay .scp-sp-header { padding:12px 14px 0 !important; gap:8px !important; }
+#scp-settings-overlay .scp-sp-tabs { gap:4px !important; padding:0 0 6px !important; }
+#scp-settings-overlay .scp-sp-tab { border-radius:6px !important; min-height:32px; justify-content:center; font-size:12px; }
+#scp-settings-overlay .scp-sp-tab.active { font-weight:650; }
+#scp-settings-overlay .scp-sp-tab-icon { flex:none; }
+#scp-settings-overlay .scp-sp-body { padding:12px 14px !important; min-width:0; }
+#scp-settings-overlay .scp-sp-tab-pane { gap:8px; min-width:0; }
+#scp-settings-overlay .scp-sp-group { gap:9px; margin:0 !important; min-width:0; }
+#scp-settings-overlay .scp-sp-group-title { margin:0; padding:0 0 3px; }
+#scp-settings-overlay .scp-sp-group.scp-folded > .scp-sp-group-title { padding:0; }
+#scp-settings-overlay .scp-fold-toggle { min-height:24px; align-items:center; }
+#scp-settings-overlay .scp-fold-toggle .scp-fold-label { line-height:1.4; font-weight:650; }
+#scp-settings-overlay .scp-sp-label { line-height:1.45; font-weight:550; }
+#scp-settings-overlay .scp-sloth-detail { padding:9px 10px; }
+#scp-settings-overlay .scp-sloth-detail > :is(label,.scp-sp-check) { margin-top:9px; }
+#scp-settings-overlay .scp-sp-input, #scp-settings-overlay .scp-sp-select, #scp-settings-overlay .scp-sp-textarea { min-width:0; max-width:100%; box-sizing:border-box; }
+#scp-settings-overlay .scp-sp-row > :is(input:not([type=checkbox]),select) { min-width:60px; }
+#scp-settings-overlay :is(.scp-action-btn,.scp-sp-danger-btn,.scp-default-prompt-preview,.scp-about-actions a) {
+    display:inline-flex; flex-direction:row; flex-wrap:nowrap; align-items:center; justify-content:center;
+    width:auto; min-width:0; max-width:100%; flex:0 0 auto; gap:6px;
+    min-height:30px; padding:6px 10px; font-size:12px; line-height:1.4;
+    white-space:nowrap; word-break:normal; overflow-wrap:normal; box-sizing:border-box;
+}
+#scp-settings-overlay :is(.scp-action-btn,.scp-sp-danger-btn,.scp-default-prompt-preview) > :is(span,svg,i) { flex-shrink:0; white-space:nowrap; word-break:normal; overflow-wrap:normal; }
+#scp-settings-overlay .scp-sp-row, #scp-settings-overlay .scp-sloth-button-row, #scp-settings-overlay .scp-prompt-actions { display:flex; flex-flow:row wrap; gap:6px; align-items:center; min-width:0; }
+#scp-settings-overlay .scp-prompt-actions { margin-top:5px; }
+#scp-settings-overlay .scp-prompt-actions > button { margin:0 !important; align-self:auto !important; }
+#scp-settings-overlay .scp-profile-bar { flex-wrap:wrap; padding:6px; gap:5px; }
+#scp-settings-overlay .scp-profile-bar > select { flex:1 1 150px; min-width:0; color:var(--scp-text); }
+#scp-settings-overlay .scp-profile-bar > button { flex:none; width:28px; height:28px; }
+#scp-settings-overlay .scp-sp-footer:has(.scp-sp-footer-info:empty) { display:none; }
+.scp-native-theme-note { color:var(--scp-text-muted); margin:0; line-height:1.6; font-size:12px; }
+.scp-about-simple { padding:4px; display:grid; gap:14px; color:var(--scp-text); }
+.scp-about-heading { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+.scp-about-heading h2 { font-size:20px; margin:0; line-height:1.3; }
+.scp-about-heading > span { font-size:12px; color:var(--scp-text-muted); }
+.scp-about-simple > p { margin:0; font-size:13px; line-height:1.65; }
+.scp-about-credits { display:grid; gap:8px; border:var(--scp-border); border-radius:8px; padding:12px; background:var(--scp-header-bg); }
+.scp-about-credits > div { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; font-size:12px; line-height:1.5; }
+.scp-about-credits > div > span { color:var(--scp-text-muted); }
+.scp-about-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.scp-about-actions a { text-decoration:none; }
+@media (max-width:600px) {
+    #scp-settings-overlay .scp-sp-body { padding:8px !important; }
+    #scp-settings-overlay .scp-sp-header { padding:8px 9px 0 !important; }
+    #scp-settings-overlay .scp-sp-tab { font-size:11.5px; }
+    #scp-window .scp-toolbar { gap:3px; padding-inline:5px; }
+    #scp-window #scp-menu-trigger { padding-inline:5px; }
 }

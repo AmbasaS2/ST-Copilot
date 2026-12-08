@@ -1,9 +1,6 @@
 import { t as uiText } from '../utils/sloth-i18n.js';
-import { t } from '../utils/sloth-i18n.js';
+import { t, localizeTemplate } from '../utils/sloth-i18n.js';
 import { CHANGELOG, THEME_PRESETS, THEME_VAR_DEFS, THEME_CSS_MAP, EXT_DISPLAY, DEFAULT_SYSTEM_PROMPT, DEFAULT_CHAR_EDIT_DIRECTIVE, DEFAULT_LB_MANAGE_PROMPT, DEFAULT_CHAT_EDIT_DIRECTIVE, TOOL_DEFINITIONS, DEFAULT_TOOLS_PROMPT, DEFAULT_MEMORY_PROMPT, I, DEFAULT_QP_ICON, getQPIconLabel, renderQPIcon } from '../constants.js';
-import { mountSupporters } from '../features/feature-supporters.js';
-import { companionExpressionIcon } from './ui-companion-controls.js';
-import { companionArtwork, aboutArtwork } from './ui-artwork.js';
 import { state } from '../state.js';
 import { DEFAULT_CONTEXT_ACKNOWLEDGEMENT, getSettings, saveSettings, getEffectiveSettings, setSessionOverride, clearAllSessionOverrides, getBindingKey, hasSessionOverrides, saveSessionsToMetadata, getCurrentSession, getSessionOverrides, getChatBucket, initChatBucket, captureChatStorageBinding, isChatStorageBindingCurrent, getSessionActivationToken, isActiveSessionReady } from '../session.js';
 import { showCustomDialog, escHtml } from '../utils/util-dom.js';
@@ -49,7 +46,7 @@ function setupDefaultPromptPreviews() {
                     button.querySelector('.scp-default-update')?.remove();
                     button.setAttribute('aria-label', 'Preview default · ' + title);
                 });
-            }, 'scp-action-btn scp-default-prompt-preview');
+            }, 'scp-action-btn scp-default-prompt-preview', true);
             preview.prepend(Object.assign(document.createElement('i'), { className: 'fa-regular fa-eye' }));
             preview.dataset.previewFor = prefix + suffix;
             preview.dataset.defaultPrompt = suffix;
@@ -59,7 +56,10 @@ function setupDefaultPromptPreviews() {
                 badge.title = 'The built-in default changed. View the diff to see what is new.';
                 preview.append(badge);
             }
-            reset.before(preview);
+            const row = document.createElement('div');
+            row.className = 'scp-prompt-actions';
+            reset.before(row);
+            row.append(preview, reset);
         }
     }
 }
@@ -437,9 +437,14 @@ export function isThemeDirty() {
 }
 
 export function buildThemeEditor(containerOverride) {
-    const container = containerOverride || document.getElementById('scp-theme-section'); if (!container) return;
-    container.innerHTML = '';
+    const container = containerOverride || document.getElementById('scp-sp-theme-section'); if (!container) return;
+    container.replaceChildren();
     const s = getSettings();
+    if (s.slothThemeSync !== false) {
+        const info = el('p', t('Using the current SillyTavern theme. Turn off theme sync to edit a separate Copilot theme.'), 'scp-native-theme-note');
+        container.append(info);
+        return;
+    }
     const profileRow = document.createElement('div'); profileRow.className = 'scp-profile-bar'; profileRow.style.marginBottom = '12px';
     profileRow.innerHTML = `
         <select id="scp-theme-profile-select"></select>
@@ -450,16 +455,17 @@ export function buildThemeEditor(containerOverride) {
         <button class="scp-profile-icon-btn danger" id="scp-theme-delete" title="Delete theme"><i class="fa-solid fa-trash"></i></button>
         <button class="scp-profile-icon-btn" id="scp-theme-export" title="Export theme"><i class="fa-solid fa-file-export"></i></button>
         <button class="scp-profile-icon-btn" id="scp-theme-import" title="Import theme"><i class="fa-solid fa-file-import"></i></button>`;
+    localizeTemplate(profileRow);
     container.appendChild(profileRow);
     const sel = profileRow.querySelector('#scp-theme-profile-select');
-    const optGrpDefault = document.createElement('optgroup'); optGrpDefault.label = 'Default Presets';
+    const optGrpDefault = document.createElement('optgroup'); optGrpDefault.label = t('Default Presets');
     for (const [key, preset] of Object.entries(THEME_PRESETS)) {
-        const opt = document.createElement('option'); opt.value = `__preset__${key}`; opt.textContent = preset.label; optGrpDefault.appendChild(opt);
+        const opt = document.createElement('option'); opt.value = `__preset__${key}`; opt.textContent = t(preset.label); optGrpDefault.appendChild(opt);
     }
     sel.appendChild(optGrpDefault);
     const userKeys = Object.keys(s.savedThemes);
     if (userKeys.length) {
-        const optGrpCustom = document.createElement('optgroup'); optGrpCustom.label = 'Custom Themes';
+        const optGrpCustom = document.createElement('optgroup'); optGrpCustom.label = t('Custom Themes');
         for (const name of userKeys) {
             const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
             if (name === s.activeThemeProfile) opt.selected = true;
@@ -546,7 +552,7 @@ export function buildThemeEditor(containerOverride) {
     const windowEl = document.getElementById('scp-window');
     for (const def of THEME_VAR_DEFS) {
         const item = document.createElement('div'); item.className = 'scp-theme-var-item';
-        const label = document.createElement('div'); label.className = 'scp-theme-var-label'; label.textContent = def.label;
+        const label = document.createElement('div'); label.className = 'scp-theme-var-label'; label.textContent = t(def.label);
         const wrap = document.createElement('div'); wrap.className = 'scp-theme-var-wrap';
         const isColorKey = _COLOR_KEYS.has(def.key); const isFontKey = def.key === 'font' || def.key === 'fontSize';
         const preview = document.createElement('div'); preview.className = 'scp-theme-var-preview';
@@ -563,7 +569,7 @@ export function buildThemeEditor(containerOverride) {
             if (selVal.startsWith('__preset__')) return (THEME_PRESETS[selVal.replace('__preset__', '')] || THEME_PRESETS.default)[def.key] ?? '';
             return THEME_PRESETS.default[def.key] ?? '';
         };
-        const resetBtn = document.createElement('button'); resetBtn.className = 'scp-theme-var-reset'; resetBtn.title = 'Reset to profile default'; resetBtn.textContent = '↺';
+        const resetBtn = document.createElement('button'); resetBtn.className = 'scp-theme-var-reset'; resetBtn.title = t('Reset to profile default'); resetBtn.textContent = '↺';
         const updateResetState = val => { resetBtn.disabled = !val || val === getDefaultVal(); };
         updateResetState(curVal);
         let _fontDebounce = null;
@@ -805,9 +811,7 @@ export function updateSettingsUI() {
     _applyConnectionSourceVisibility(s.connectionSource ?? 'default');
     const agPicker = document.getElementById('scp-ce-alt-greetings-picker');
     if (agPicker) agPicker.style.display = s.charEditFields?.alternate_greetings ? '' : 'none';
-    refreshProfilesDropdown(); buildThemeEditor();
-    import('./ui-window.js').then(m => m._setupBgUpload('scp-bg-upload-btn', 'scp-bg-url', () => _syncBgToOverlay()));
-    import('./ui-widgets.js').then(m => m.buildSoundSettingsUI(document.getElementById('scp-sound-settings')));
+    refreshSPProfilesDropdown();
     import('../features/feature-character-ui.js').then(m => m.refreshAltGreetingsPickers());
 }
 
@@ -940,80 +944,27 @@ let _activeSettingsTab = 'global';
 let _searchLazyInitPromise = null;
 
 const _TAB_LABELS = {
-    global: 'Common settings',
+    global: 'Settings',
     prompts: 'Quick Prompts',
     session: 'Session',
     memory: 'Memory',
     tools: 'Tools',
-    stats: 'Stats',
+    stats: 'Usage',
     about: 'About',
 };
 
-const _ABOUT_WAIFU_POSES = [
-    { file: 'waifu_present.png', label: 'Presenting' },
-    { file: 'waifu_wave.png', label: 'Greeting' },
-    { file: 'waifu_confident.png', label: 'Confident' },
-    { file: 'waifu_think.png', label: 'Thoughtful' },
-    { file: 'waifu_thumbs.png', label: 'Encouraging' },
-    { file: 'waifu_excited.png', label: 'Delighted' },
-];
-let _aboutPoseIndex = _ABOUT_WAIFU_POSES.findIndex(pose => pose.label === 'Delighted');
 let _aboutHydrated = false;
-
 function _hydrateAboutTab() {
-    const pane = document.getElementById('scp-sp-pane-about');
-    if (!pane) return;
-    mountSupporters(document.getElementById('scp-about-supporters'));
-    const extVersion = document.getElementById('scp-about-version')?.dataset.slothVersion || CHANGELOG[0]?.version;
     const verEl = document.getElementById('scp-about-version');
-    if (verEl && extVersion && extVersion !== '?') {
-        verEl.textContent = extVersion.startsWith('v') ? extVersion : `v${extVersion}`;
-    }
-    const artBg = document.getElementById('scp-about-art-bg');
-    if (artBg && !artBg.dataset.loaded) {
-        artBg.style.backgroundImage = `url("${aboutArtwork.backdrop}")`;
-        artBg.dataset.loaded = '1';
-    }
-    const supportWaifu = document.getElementById('scp-about-support-waifu');
-    if (supportWaifu && !supportWaifu.dataset.loaded) {
-        supportWaifu.src = companionArtwork.wave;
-        supportWaifu.dataset.loaded = '1';
-    }
-    const applyPose = (idx, animate = false) => {
-        const pose = _ABOUT_WAIFU_POSES[idx % _ABOUT_WAIFU_POSES.length];
-        const img = document.getElementById('scp-about-waifu-img');
-        const lbl = document.getElementById('scp-about-pose-label');
-        if (lbl) lbl.textContent = pose.label;
-        const poseButton = document.getElementById('scp-about-pose-btn');
-        if (poseButton) { poseButton.title = 'Change expression · ' + pose.label; poseButton.setAttribute('aria-label', poseButton.title); }
-        const poseIcon = document.getElementById('scp-about-pose-icon');
-        if (poseIcon) poseIcon.innerHTML = companionExpressionIcon(pose.file.replace('waifu_', '').replace('.png', ''));
-        if (!img) return;
-        const nextSrc = companionArtwork[pose.file.replace('waifu_', '').replace('.png', '')];
-        if (!animate || !img.getAttribute('src')) {
-            img.src = nextSrc;
-            return;
-        }
-        img.classList.add('is-switching');
-        setTimeout(() => {
-            img.src = nextSrc;
-            const done = () => img.classList.remove('is-switching');
-            if (img.complete) requestAnimationFrame(done);
-            else img.addEventListener('load', done, { once: true });
-        }, 180);
-    };
-    applyPose(_aboutPoseIndex, false);
-    if (!_aboutHydrated) {
-        _aboutHydrated = true;
-        document.getElementById('scp-about-pose-btn')?.addEventListener('click', () => {
-            _aboutPoseIndex = (_aboutPoseIndex + 1) % _ABOUT_WAIFU_POSES.length;
-            applyPose(_aboutPoseIndex, true);
-        });
-        document.getElementById('scp-about-changelog-btn')?.addEventListener('click', () => {
-            closeSettingsPanel();
-            import('./ui-widgets.js').then(m => m.openChangelog?.());
-        });
-    }
+    if (!verEl) return;
+    const version = verEl.dataset.slothVersion || CHANGELOG[0]?.version;
+    if (version && version !== '?') verEl.textContent = version.startsWith('v') ? version : `v${version}`;
+    if (_aboutHydrated) return;
+    _aboutHydrated = true;
+    document.getElementById('scp-about-changelog-btn')?.addEventListener('click', () => {
+        closeSettingsPanel();
+        import('./ui-widgets.js').then(m => m.openChangelog?.());
+    });
 }
 
 function _clearSearchHighlights(root) {
@@ -1404,10 +1355,7 @@ export function setupSettingsHandlers() {
     document.getElementById('scp-open-tools-settings')?.addEventListener('click', () => openSettingsPanel('tools'));
     document.getElementById('scp-clear-sessions')?.addEventListener('click', () => clearCurrentChatSessions('st-drawer'));
 
-    buildBackgroundSettingsUI(document.getElementById('scp-bg-settings'));
-    import('./ui-window.js').then(m => m._setupBgUpload('scp-bg-upload-btn', 'scp-bg-url', () => _syncBgToOverlay()));
-
-    refreshProfilesDropdown();
+    refreshSPProfilesDropdown();
 }
 
 export function setupSettingsPanelListeners() {

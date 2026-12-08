@@ -423,6 +423,13 @@ export function applyCustomTheme(theme) {
         ...document.querySelectorAll('.scp-x-overlay'),
     ].filter(Boolean);
     const s = getSettings();
+    if (s.slothThemeSync !== false) {
+        for (const target of targets) {
+            for (const cssVar of Object.values(THEME_CSS_MAP)) target.style.removeProperty(cssVar);
+            target.style.fontSize = '';
+        }
+        return;
+    }
 
     for (const [key, cssVar] of Object.entries(THEME_CSS_MAP)) {
         if (key === 'font' || key === 'fontSize') continue;

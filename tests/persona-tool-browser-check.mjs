@@ -9,7 +9,7 @@ const counts={verify:0,read:0,upload:0,delete:0,unexpected:[],models:0,finalTool
 const files=new Map();
 const parentId='copilot_sess_1000000000000_parent.json';
 files.set(parentId,{_version:4,file_id:parentId,owner:{type:'character',id:'fixture.png'},chat_id_reference:'parent',bucket:{activeSessionId:'s1',sessions:[{id:'s1',name:'Saved conversation',created:1,messages:[{id:'m1',role:'user',content:'test',timestamp:1}]}]}});
-const html='<!doctype html><meta charset="utf-8"><div id="extensionsMenu"></div><div id="extensions_settings"></div><div id="chat"></div><link rel="stylesheet" href="'+prefix+'sloth.css"><script type="module" src="/fixture.js"></script>';
+const html='<!doctype html><meta charset="utf-8"><style>:root{--SmartThemeBlurTintColor:rgba(245,245,239,.91);--SmartThemeBodyColor:#3f433c;--SmartThemeEmColor:#d8a8b3;--SmartThemeQuoteColor:#dcafb9;--SmartThemeBorderColor:#c4c5b9;--SmartThemeUserMesBlurTintColor:#e4e6dc;--SmartThemeBotMesBlurTintColor:#f6f2f2;--SmartThemeShadowColor:rgba(0,0,0,.25);--primaryFontFamily:Arial,sans-serif} body{font-family:Arial,sans-serif;font-size:14px;color:var(--SmartThemeBodyColor);background:var(--SmartThemeBlurTintColor)} #extensions_settings{width:280px;max-width:95vw} .menu_button{display:flex;align-items:center;justify-content:center;width:fit-content;padding:3px;box-sizing:border-box} .inline-drawer-header{display:flex;justify-content:space-between;align-items:center} .checkbox_label{display:flex;align-items:center;gap:6px} .text_pole{max-width:100%;box-sizing:border-box}</style><div id="extensionsMenu"></div><div id="extensions_settings"></div><div id="chat"></div><link rel="stylesheet" href="'+prefix+'sloth.css"><script type="module" src="/fixture.js"></script>';
 const fixture = "(" + (async function fixtureMain(){
  const report={stages:[],errors:[],warnings:[],settingsWrites:0,metadataWrites:0};
  const pause=ms=>new Promise(r=>setTimeout(r,ms));let initialized=false;
@@ -45,24 +45,24 @@ const fixture = "(" + (async function fixtureMain(){
  const native=document.querySelector('.st-copilot-settings');
  check(native.querySelector(':scope > .inline-drawer > .inline-drawer-header b').textContent==='Copilot','native name translated');
  check(document.querySelector('#scp-window .scp-title').title==='Copilot','window branding translated');
- const advancedNative=native.querySelector('.scp-native-advanced');
- check(!advancedNative.open&&!advancedNative.contains(document.getElementById('scp-enabled'))&&!advancedNative.contains(document.getElementById('scp-open-full-settings')),'native quick launch hidden');
- check(advancedNative.contains(document.getElementById('scp-opacity-slider')),'advanced setting removed');
+ check(native.querySelectorAll('input,select,textarea,button').length===3,'extension settings duplicate editor remains');
+ const nativeContent=native.querySelector('.inline-drawer-content'); nativeContent.style.display='block';
+ const nativeButtons=[...native.querySelectorAll('.scp-native-launch > button')];
+ const nb=nativeButtons.map(b=>b.getBoundingClientRect());
+ check(nativeButtons.length===2&&nativeButtons.every(button=>getComputedStyle(button).flexDirection==='row'&&button.scrollWidth<=button.clientWidth+2),'native launch text overflow');
+ check(Math.abs(nb[0].top-nb[1].top)<2&&nb[1].left>=nb[0].right-1,'native buttons stacked or overlapping');
+ nativeContent.style.display='none';
  const menuTrigger=document.getElementById('scp-menu-trigger'),menu=document.getElementById('scp-menu-panel');
  menuTrigger.click();await pause(120);
  const items=[...menu.querySelectorAll('.scp-menu-item')];
- check(menu.classList.contains('open')&&items.length===10,'menu not open or missing feature');
+ check(menu.classList.contains('open')&&items.length===14,'menu not open or missing feature');
  check(items.every(item=>item.querySelector('.scp-menu-label')?.textContent.trim()&&item.querySelector('.scp-menu-description')?.textContent.trim()),'menu feature lacks explanation');
  check(items.some(item=>item.querySelector('.scp-menu-label').textContent==='로어북 관계도'),'Korean menu labels missing');
  const mr=menu.getBoundingClientRect();
  check(mr.width>0&&mr.left>=-1&&mr.right<=innerWidth+1,'menu exceeds viewport: '+JSON.stringify({left:mr.left,right:mr.right,width:innerWidth}));
- check(advancedNative.querySelectorAll('.inline-drawer-header').length===18&&!advancedNative.querySelector('.scp-settings-flat-section, .scp-settings-drawer'),'mixed native drawer styles');
  const buttons=['scp-inspect-btn','scp-regen-btn','scp-qp-toggle-btn','scp-fav-btn'].map(id=>document.getElementById(id));
- const br=buttons.map(button=>button.getBoundingClientRect());
- check(br.every(rect=>Math.abs(rect.top-br[0].top)<2)&&br.every((rect,i)=>i===0||rect.left>=br[i-1].right-1),'action buttons are not horizontal');
- check(buttons.every(button=>getComputedStyle(button).flexDirection==='row'&&button.getAttribute('aria-label')),'action button content vertical or inaccessible');
- const nativeButtons=[...native.querySelectorAll('.scp-native-launch > button')];
- check(nativeButtons.length===2&&nativeButtons.every(button=>getComputedStyle(button).flexDirection==='row'),'native launch buttons not horizontal');
+ check(buttons.every(button=>menu.contains(button)&&button.querySelector('.scp-menu-label')&&button.querySelector('.scp-menu-description')),'conversation actions not consolidated');
+ check(!document.querySelector('#scp-window .scp-compose-status button'),'old action strip remains');
  check(getComputedStyle(document.querySelector('#scp-window .scp-toolbar')).flexWrap==='nowrap','toolbar unexpectedly wrapped');
  report.menu={features:items.length,width:Math.round(mr.width),nativeQuickLaunch:true,descriptions:true};
  menuTrigger.click();
@@ -87,6 +87,9 @@ const fixture = "(" + (async function fixtureMain(){
  check(fold.getAttribute('aria-expanded')==='false','advanced prompt group open by default');
  check(!document.getElementById('scp-sp-lb-manage-prompt').getClientRects().length,'collapsed prompt is visible');
  fold.click(); check(fold.getAttribute('aria-expanded')==='true'&&document.getElementById('scp-sp-lb-manage-prompt').getClientRects().length>0,'cannot expand advanced prompt');
+ const promptButtons=[...advanced.querySelectorAll('.scp-prompt-actions > button')];
+ check(promptButtons.length>=2&&promptButtons.every(b=>b.scrollWidth<=b.clientWidth+2&&getComputedStyle(b).whiteSpace==='nowrap'),'prompt action label wraps or overflows');
+
  fold.click();
  const search=document.getElementById('scp-sp-search');
  search.value='로어북 수정';search.dispatchEvent(new Event('input',{bubbles:true}));await pause(250);
@@ -95,6 +98,37 @@ const fixture = "(" + (async function fixtureMain(){
  check(!overlay.classList.contains('scp-sp-searching')&&fold.getAttribute('aria-expanded')==='false'&&!document.getElementById('scp-sp-lb-manage-prompt').getClientRects().length,'search did not restore fold');
  const storageGroup=document.getElementById('scp-sp-clear-sessions').closest('.scp-sp-group');
  check(storageGroup!==common&&storageGroup.querySelector('[data-scp-storage-controls] .scp-sloth-storage'),'storage not separated');
+ const themeRoot=document.getElementById('scp-sp-theme-section');
+ check(themeRoot.querySelector('.scp-native-theme-note')&&!themeRoot.querySelector('select'),'native theme shows custom preset');
+ const themeGroup=themeRoot.closest('.scp-sp-group');
+ themeGroup.querySelector('.scp-fold-toggle').click();
+ check(themeRoot.getClientRects().length>0,'theme note unavailable');
+ const cv=document.createElement('canvas');cv.width=cv.height=1;const cx=cv.getContext('2d',{willReadFrequently:true});
+ function rgb(v){cx.clearRect(0,0,1,1);cx.fillStyle=v;cx.fillRect(0,0,1,1);return Array.from(cx.getImageData(0,0,1,1).data).slice(0,3)}
+ function luminance(v){return v.map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0)}
+ function contrast(el,bg){const a=luminance(rgb(getComputedStyle(el).color)),b=luminance(rgb(getComputedStyle(bg).backgroundColor));return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)}
+ const panelForContrast=overlay.querySelector('.scp-settings-panel');
+ const tab=overlay.querySelector('[data-sptab="global"]');
+ const light={tab:contrast(tab,tab),note:contrast(themeRoot.querySelector('p'),themeGroup)};
+ check(light.tab>=4.5&&light.note>=4.5,'light theme contrast: '+JSON.stringify(light));
+ document.documentElement.style.setProperty('--SmartThemeBlurTintColor','#1e2025');
+ document.documentElement.style.setProperty('--SmartThemeBodyColor','#e1e3e7');
+ const dark={tab:contrast(tab,tab),note:contrast(themeRoot.querySelector('p'),themeGroup)};
+ check(dark.tab>=4.5&&dark.note>=4.5,'dark theme contrast: '+JSON.stringify(dark));
+ document.documentElement.style.removeProperty('--SmartThemeBlurTintColor');
+ document.documentElement.style.removeProperty('--SmartThemeBodyColor');
+ themeGroup.querySelector('.scp-fold-toggle').click();
+ // Check dynamic UI, not just CSS classes. No additional requests or saves on viewing.
+ overlay.querySelector('[data-sptab="stats"]').click();
+ await until(()=>overlay.querySelector('.scp-stats-card'),'usage view');
+ check(overlay.querySelectorAll('.scp-stats-card').length===8,'usage metrics missing');
+ check(overlay.querySelector('.scp-usage-empty')&&!overlay.querySelector('.scp-usage-svg'),'zero usage drew a chart');
+ check(overlay.querySelector('.scp-usage-intro').textContent.includes('Copilot'),'usage scope missing');
+ overlay.querySelector('[data-sptab="about"]').click();
+ check(overlay.querySelector('.scp-about-simple')&&!overlay.querySelector('.scp-about-stage,.scp-supporters'),'old about artwork or leaderboard remains');
+ check(overlay.querySelector('#scp-about-version').textContent.includes('ambasa.8'),'about version incorrect');
+ overlay.querySelector('[data-sptab="global"]').click();
+ report.themeContrast={light,dark};
  const panel=overlay.querySelector('.scp-settings-panel'),rect=panel.getBoundingClientRect();
  check(rect.width<=innerWidth+1&&rect.left>=-1&&rect.right<=innerWidth+1,'settings panel exceeds viewport');
  report.layout={viewport:innerWidth,panelWidth:Math.round(rect.width),openGroups:[...pane.querySelectorAll(':scope > .scp-sp-group')].filter(g=>!g.classList.contains('scp-folded')).length,collapsedSearch:true,dataSeparated:true};
@@ -175,6 +209,17 @@ const fixture = "(" + (async function fixtureMain(){
  await pause(1300);await stage('plain conversation');
  check((await (await fetch('/counts')).json()).models===4,'plain conversation made an extra model call');
 
+ document.getElementById('scp-ext-settings-btn').click();
+ await until(()=>document.getElementById('scp-settings-overlay').style.display==='flex','theme settings reopen');
+ const themeSwitch=document.querySelector('[data-scp-sloth-setting="slothThemeSync"]');
+ const oldCustom=JSON.stringify(s.customTheme);
+ const writesBeforeTheme=report.settingsWrites;
+ themeSwitch.checked=false;themeSwitch.dispatchEvent(new Event('change',{bubbles:true}));await pause(120);
+ check(!document.body.classList.contains('scp-sloth-theme')&&themeRoot.querySelector('#scp-theme-profile-select'),'custom theme editor unavailable');
+ themeSwitch.checked=true;themeSwitch.dispatchEvent(new Event('change',{bubbles:true}));await pause(120);
+ check(document.body.classList.contains('scp-sloth-theme')&&!themeRoot.querySelector('select')&&JSON.stringify(s.customTheme)===oldCustom,'theme toggle replaced stored custom theme');
+ check(report.settingsWrites-writesBeforeTheme===2,'theme toggle generated extra writes');
+ report.themeSwitch=true;
  check(report.errors.length===0,'browser errors: '+report.errors.join(' | '));report.pass=true;
  }catch(e){report.pass=false;report.failure=e.stack||String(e)}
  await fetch('/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(report)});
