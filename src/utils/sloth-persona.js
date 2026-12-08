@@ -114,8 +114,11 @@ export function setupPersonaSettings(getSettings,saveSettings) {
     });
     bind('apply-profile',()=>{
         const draft=read(), current=active(), id=activeId();
-        if (findPersonaPreset(id,presetsOf(getSettings()))) commit(personaReference(id,draft),id);
-        else commit({...current,humanName:draft.humanName,humanInfo:draft.humanInfo},'');
+        const value = findPersonaPreset(id,presetsOf(getSettings())) ? personaReference(id,draft) : {...current,humanName:draft.humanName,humanInfo:draft.humanInfo};
+        const settings=getSettings();
+        if(JSON.stringify(settings.slothPersona)!==JSON.stringify(value)){settings.slothPersona=value;saveSettings();}
+        // Saving Human information does not discard an unfinished personality edit.
+        redraw(id);title();notice('Personality applied.');
     });
     bind('apply',()=>{
         const draft=read(),id=activeId(),p=findPersonaPreset(id,presetsOf(getSettings()));

@@ -1,3 +1,4 @@
+import { t as uiText } from '../utils/sloth-i18n.js';
 import { CHANGELOG, EXT_DISPLAY, I, DEFAULT_CHAR_EDIT_DIRECTIVE, DEFAULT_LB_MANAGE_PROMPT, DEFAULT_CHAT_EDIT_DIRECTIVE, QP_ICON_GROUPS, getQPIconId, getQPIconLabel, renderQPIcon } from '../constants.js';
 import { getSettings, saveSettings, getCurrentSession, getActiveSession, isActiveSessionReady, getEffectiveSettings, getBindingKey, isMessageStarred, toggleStarMessage, getStarredMessages } from '../session.js';
 import { escHtml, showCustomDialog, copyText, autoResize } from '../utils/util-dom.js';
@@ -367,7 +368,7 @@ export function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dict
     });
 
     const renameBtn = mkBtn('pen', 'Rename selected custom preset', '', async () => {
-        if (!_activeName || _activeSource !== 'custom') { toastr.info('Select a custom preset first.', EXT_DISPLAY); return; }
+        if (!_activeName || _activeSource !== 'custom') { toastr.info(uiText('Select a custom preset first.'), EXT_DISPLAY); return; }
         const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Preset', message: 'New name:', defaultValue: _activeName });
         if (!newName?.trim() || newName.trim() === _activeName) return;
         s[dictKey][newName.trim()] = s[dictKey][_activeName];
@@ -377,7 +378,7 @@ export function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dict
     });
 
     const deleteBtn = mkBtn('trash', 'Delete selected custom preset', 'danger', async () => {
-        if (!_activeName || _activeSource !== 'custom') { toastr.info('Only custom presets can be deleted.', EXT_DISPLAY); return; }
+        if (!_activeName || _activeSource !== 'custom') { toastr.info(uiText('Only custom presets can be deleted.'), EXT_DISPLAY); return; }
         const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Preset', message: `Delete "${_activeName}"?` });
         if (!ok) return;
         delete s[dictKey][_activeName];
@@ -491,7 +492,7 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
     });
 
     const renameBtn = mkBtn('pen', 'Rename selected set', '', async () => {
-        if (!_activeName) { toastr.info('Select a set first.', EXT_DISPLAY); return; }
+        if (!_activeName) { toastr.info(uiText('Select a set first.'), EXT_DISPLAY); return; }
         const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Set', message: 'New name:', defaultValue: _activeName });
         if (!newName?.trim() || newName.trim() === _activeName) return;
         const n = newName.trim();
@@ -503,7 +504,7 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
     });
 
     const deleteBtn = mkBtn('trash', 'Delete selected set', 'danger', async () => {
-        if (!_activeName) { toastr.info('Select a set first.', EXT_DISPLAY); return; }
+        if (!_activeName) { toastr.info(uiText('Select a set first.'), EXT_DISPLAY); return; }
         const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Set', message: `Delete set "${_activeName}"?` });
         if (!ok) return;
         delete s.quickPromptSets[_activeName];
@@ -733,7 +734,7 @@ export function renderFavoritesPanel() {
                 </div>
                 <div class="scp-fav-item-text">${escHtml(preview)}</div>
             </div>
-            <button class="scp-fav-item-remove" title="Remove from starred">✕</button>`;
+            <button class="scp-fav-item-remove" title="${escHtml(uiText('Remove from starred'))}">✕</button>`;
 
         item.addEventListener('click', e => {
             if (e.target.classList.contains('scp-fav-item-remove')) return;
@@ -757,7 +758,7 @@ export function renderFavoritesPanel() {
             if (msgEl) {
                 msgEl.classList.remove('scp-msg-starred');
                 const btn = msgEl.querySelector('.scp-msg-btn-star');
-                if (btn) { btn.classList.remove('starred'); btn.title = 'Star message'; }
+                if (btn) { btn.classList.remove('starred'); btn.title = uiText('Star message'); }
             }
             renderFavoritesPanel();
         });
@@ -1173,7 +1174,7 @@ export function buildSoundSettingsUI(container) {
     const typeLbl = document.createElement(isSP ? 'label' : 'b');
     typeLbl.className = isSP ? 'scp-sp-label' : '';
     if (!isSP) typeLbl.style.fontSize = '12px';
-    typeLbl.textContent = 'Completion Sound';
+    typeLbl.textContent = uiText('Completion Sound');
 
     const typeWrap = document.createElement('div');
     typeWrap.style.cssText = 'display:flex;gap:6px;align-items:center';
@@ -1239,11 +1240,11 @@ export function buildSoundSettingsUI(container) {
         inp.type = 'file'; inp.accept = 'audio/*';
         inp.onchange = async () => {
             const file = inp.files?.[0]; if (!file) return;
-            if (file.size > 5 * 1024 * 1024) { toastr.warning('Audio file too large (>5MB).', EXT_DISPLAY); return; }
+            if (file.size > 5 * 1024 * 1024) { toastr.warning(uiText('Audio file too large (>5MB).'), EXT_DISPLAY); return; }
 
             const { _fileToDataUrl } = await import('../utils/util-dom.js');
             const dataUrl = await _fileToDataUrl(file).catch(() => null);
-            if (!dataUrl) { toastr.error('Failed to load audio', EXT_DISPLAY); return; }
+            if (!dataUrl) { toastr.error(uiText('Failed to load audio'), EXT_DISPLAY); return; }
 
             const s2 = getSettings();
             const id = 'snd_' + Date.now();
@@ -1303,7 +1304,7 @@ export function buildSoundSettingsUI(container) {
     const volLbl = document.createElement(isSP ? 'label' : 'b');
     volLbl.className = isSP ? 'scp-sp-label' : '';
     if (!isSP) volLbl.style.fontSize = '12px';
-    volLbl.textContent = 'Volume';
+    volLbl.textContent = uiText('Volume');
 
     const volWrap = document.createElement('div');
     volWrap.className = isSP ? 'scp-sp-row' : '';

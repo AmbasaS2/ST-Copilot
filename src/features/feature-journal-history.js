@@ -1,3 +1,5 @@
+import { localizedAction, localizedModal } from '../ui/ui-expansion.js';
+import { t as uiText } from '../utils/sloth-i18n.js';
 import {
     getChatBucket,
     getCurrentSession,
@@ -73,7 +75,7 @@ export async function beginManualJournalChange(source, target, undoData) {
         identity !== getChatStorageIdentity() ||
         activation !== getSessionActivationToken()
     )
-        throw new Error('The active chat or session changed before the edit. Reopen its editor.');
+        throw new Error(uiText('The active chat or session changed before the edit. Reopen its editor.'));
     const entry = storage.recordChangeProposalEvent(session, {
         id: 'manual_' + createId(),
         source,
@@ -167,8 +169,8 @@ export async function replayJournalRecord(record, redo = false) {
         entry.replayPending ||
         !entry.undoData
     )
-        throw new Error('This change cannot be safely replayed.');
-    if (redo ? entry.status !== 'undone' : entry.status !== 'applied') throw new Error('The journal state changed.');
+        throw new Error(uiText('This change cannot be safely replayed.'));
+    if (redo ? entry.status !== 'undone' : entry.status !== 'applied') throw new Error(uiText('The journal state changed.'));
     const identity = getChatStorageIdentity(),
         activation = getSessionActivationToken();
     const current = () => getChatStorageIdentity() === identity && getSessionActivationToken() === activation;
@@ -199,14 +201,14 @@ export async function replayJournalRecord(record, redo = false) {
             adapter = (await import('./feature-prompt-cards.js')).undoNativePrompt;
         else if (entry.source === 'copilot-message') adapter = undoCopilotMessageEdit;
         if (!current())
-            throw new Error('The active chat/session changed before replay. No target write was attempted.');
+            throw new Error(uiText('The active chat/session changed before replay. No target write was attempted.'));
         result = adapter
             ? await adapter(data, current)
             : { status: 'non-revertible', reason: 'This legacy change has no replay adapter.' };
     } catch (error) {
         result = { status: 'failed', reason: error.message };
     }
-    if (!current()) throw new Error('The active chat/session changed. The recorded operation needs verification.');
+    if (!current()) throw new Error(uiText('The active chat/session changed. The recorded operation needs verification.'));
     delete entry.replayPending;
     if (result.status === 'undone') {
         entry.status = redo ? 'applied' : 'undone';
@@ -233,7 +235,7 @@ export async function replayJournalRecord(record, redo = false) {
 export async function recoverJournalReplay(record, { confirmedNative = false } = {}) {
     const { entry } = record;
     if (!entry.replayPending || !entry.undoData || entry.readOnly)
-        throw new Error('This change has no recoverable interrupted replay.');
+        throw new Error(uiText('This change has no recoverable interrupted replay.'));
     const identity = getChatStorageIdentity(),
         activation = getSessionActivationToken();
     const current = () => identity === getChatStorageIdentity() && activation === getSessionActivationToken();
@@ -274,9 +276,9 @@ export async function recoverJournalReplay(record, { confirmedNative = false } =
             const matches = (text) => message.content === text && (!swipe || swipe.content === text);
             return matches(data.after) ? 'after' : matches(data.before) ? 'before' : 'conflict';
         };
-    if (!current()) throw new Error('The active context changed before inspection. Reopen the Journal.');
+    if (!current()) throw new Error(uiText('The active context changed before inspection. Reopen the Journal.'));
     const observed = inspect ? await inspect(data) : 'unavailable';
-    if (!current()) throw new Error('The active context changed while inspecting. No target write was attempted.');
+    if (!current()) throw new Error(uiText('The active context changed while inspecting. No target write was attempted.'));
     if (observed === 'unavailable')
         return {
             status: 'unavailable',
@@ -317,7 +319,7 @@ export async function recoverJournalReplay(record, { confirmedNative = false } =
 export function openJournalHistory({ objectId, query = '', pendingOnly = false } = {}) {
     const identity = getChatStorageIdentity(),
         activation = getSessionActivationToken();
-    const view = modal('scp-journal-history', 'Change Journal', {
+    const view = localizedModal('scp-journal-history', 'Change Journal', {
             wide: true,
             isCurrent: () => identity === getChatStorageIdentity() && activation === getSessionActivationToken(),
         }),
@@ -341,22 +343,22 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
     const controls = el('div', null, 'scp-x-toolbar'),
         list = el('div', null, 'scp-x-body');
     let objectModeLabel = objectId || '', allObjectsScrollTop = 0;
-    search.placeholder = 'Search changes, properties, objects…';
+    search.placeholder = uiText('Search changes, properties, objects…');
     controls.append(
         search,
         source,
         status,
-        action('Refresh', render),
+        localizedAction('Refresh', render),
     );
     view.body.append(controls, list);
     const objectMode = el('div', null, 'scp-journal-object-mode');
-    const backToJournal = action('Back to Journal', () => {
+    const backToJournal = localizedAction('Back to Journal', () => {
         objectId = null;
         objectModeLabel = '';
         render();
         list.scrollTop = allObjectsScrollTop;
     });
-    const objectModeTitle = el('strong', 'Object History');
+    const objectModeTitle = el('strong', uiText('Object History'));
     objectMode.append(backToJournal, objectModeTitle);
     if (objectId) view.body.prepend(objectMode);
     function render() {
@@ -432,7 +434,7 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
                 main.append(head);
                 if (entry.reason) main.append(el('p', entry.reason, 'scp-journal-reason'));
                 const actions = el('div', null, 'scp-journal-actions');
-                const diff = action('Diff', () =>
+                const diff = localizedAction('Diff', () =>
                     openTextDiffModal(
                         'Historical change: ' + entry.target,
                         journalText(snapshots.before),
@@ -445,7 +447,7 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
                     : 'Historical snapshots were not captured for this legacy change.';
                 actions.append(
                     diff,
-                    action('Object history', () => {
+                    localizedAction('Object history', () => {
                         if (!objectId) allObjectsScrollTop = list.scrollTop;
                         objectId = journalObjectId(entry);
                         objectModeLabel = entry.target || entry.source;
@@ -454,7 +456,7 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
                 );
                 if (entry.replayPending && !entry.readOnly)
                     actions.append(
-                        action('Recover interrupted replay', async () => {
+                        localizedAction('Recover interrupted replay', async () => {
                             let outcome = await recoverJournalReplay(record);
                             if (outcome.status === 'manual-verification') {
                                 if (
@@ -483,7 +485,7 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
                     ['applied', 'undone'].includes(entry.status)
                 )
                     actions.append(
-                        action(entry.status === 'undone' ? 'Redo' : 'Undo', async () => {
+                        localizedAction(entry.status === 'undone' ? 'Redo' : 'Undo', async () => {
                             const redo = entry.status === 'undone';
                             if (
                                 !(await showCustomDialog({
@@ -500,16 +502,16 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
                     );
                 if (entry.source === 'memory' && entry.status === 'pending')
                     actions.append(
-                        action('Review proposal', async () => {
+                        localizedAction('Review proposal', async () => {
                             view.close();
                             (await import('./feature-memory.js')).openMemoryManager({ pendingOnly: true });
                         }),
                     );
                 if (entry.sourceMessageId && record.session)
                     actions.append(
-                        action('Source message', async () => {
+                        localizedAction('Source message', async () => {
                             const organizer = await import('./feature-session-organizer.js');
-                            if (!record.session.messages.some(message => message.id === entry.sourceMessageId)) throw new Error('The source message is no longer available. Historical snapshots are retained.');
+                            if (!record.session.messages.some(message => message.id === entry.sourceMessageId)) throw new Error(uiText('The source message is no longer available. Historical snapshots are retained.'));
                             view.close();
                             await organizer.showSession(record.session, entry.sourceMessageId);
                         }),
@@ -522,7 +524,7 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
                     'scp-journal-events-log',
                 );
                 eventsLog.hidden = true;
-                const historyBtn = action('History', () => {
+                const historyBtn = localizedAction('History', () => {
                     eventsLog.hidden = !eventsLog.hidden;
                     historyBtn.setAttribute('aria-expanded', String(!eventsLog.hidden));
                 });
@@ -534,7 +536,7 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
             }
             list.append(group);
         }
-        if (!rows.length) list.append(el('p', 'No recorded changes match these filters.', 'scp-x-empty'));
+        if (!rows.length) list.append(el('p', uiText('No recorded changes match these filters.'), 'scp-x-empty'));
         view.status.textContent =
             rows.length + ' changes · Historical snapshots stay available after messages or sessions are deleted.';
     }

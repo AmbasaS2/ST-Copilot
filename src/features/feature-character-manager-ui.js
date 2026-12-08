@@ -1,3 +1,4 @@
+import { t as uiText } from '../utils/sloth-i18n.js';
 import { EXT_DISPLAY, I, THEME_PRESETS } from '../constants.js';
 import { addContextPin } from './feature-context-pins.js';
 import { beginManualJournalChange, finishManualJournalChange } from './feature-journal-history.js';
@@ -134,12 +135,12 @@ function _buildCharListRow(entity, s) {
         const lock = document.createElement('span');
         lock.className = 'scp-char-row-lock';
         lock.innerHTML = I.lock;
-        lock.title = 'Adding Persona to context is managed in global settings.';
+        lock.title = uiText('Adding Persona to context is managed in global settings.');
         row.appendChild(lock);
     } else {
         const cb = document.createElement('div');
         cb.className = `scp-char-row-cb${isCharacterExcluded(s, entity.id) ? '' : ' checked'}`;
-        cb.title = 'Include this character in AI context';
+        cb.title = uiText('Include this character in AI context');
         cb.addEventListener('click', e => {
             e.stopPropagation();
             const wasIncluded = cb.classList.contains('checked');
@@ -193,7 +194,7 @@ function _renderCharList() {
     if (!charEntities.length) {
         const empty = document.createElement('div');
         empty.className = 'scp-char-list-empty';
-        empty.textContent = 'No characters found in this chat.';
+        empty.textContent = uiText('No characters found in this chat.');
         listEl.appendChild(empty);
     }
 
@@ -245,7 +246,7 @@ function _buildFieldRow(fieldDef, getValueFn, onDirtyFn) {
     labelRow.className = 'scp-char-field-label-row';
     const label = document.createElement('span');
     label.className = 'scp-char-field-label';
-    label.textContent = fieldDef.label;
+    label.textContent = uiText(fieldDef.label);
     const tokenSpan = document.createElement('span');
     tokenSpan.className = 'scp-char-field-tokens';
     labelRow.appendChild(label);
@@ -258,7 +259,7 @@ function _buildFieldRow(fieldDef, getValueFn, onDirtyFn) {
     else { input.type = 'text'; input.className = 'scp-char-field-input'; }
     input.value = initialVal;
     row.appendChild(input);
-    const pin=document.createElement('button');pin.type='button';pin.className='scp-action-btn';pin.textContent='Pin field to context';
+    const pin=document.createElement('button');pin.type='button';pin.className='scp-action-btn';pin.textContent=uiText('Pin field to context');
     pin.addEventListener('click',()=>{const entity=getActiveCharacterEntities().find(item=>item.id===_selectedEntityId);if(!entity){toastr.info('Use a text pin for persona fields.');return;}addContextPin('character',{avatar:entity.avatar,field:fieldDef.key},String(getValueFn()||''),entity.name+' · '+fieldDef.label);toastr.success('Character field pinned.');});labelRow.append(pin);
 
     const triggerExactCalc = async (text) => {
@@ -320,7 +321,7 @@ function _buildCurrentInfoTab(entity, saveBtn, revertBtn) {
         section.className = 'scp-char-section';
         const h = document.createElement('div');
         h.className = 'scp-char-section-title';
-        h.textContent = group.title;
+        h.textContent = uiText(group.title);
         section.appendChild(h);
         group.fields.forEach(f => {
             section.appendChild(_buildFieldRow(f, () => getCharFieldValue(charRef, f.key, { personaId: entity.isPersona ? entity.avatar : undefined }), (val, initialVal) => {
@@ -357,7 +358,7 @@ function _buildCurrentInfoTab(entity, saveBtn, revertBtn) {
                 delete dirty[key];
             }
             _currentIsDirty = false;
-            toastr.success('Saved.', EXT_DISPLAY);
+            toastr.success(uiText('Saved.'), EXT_DISPLAY);
             _renderCharDetail(entity);
             return true;
         } catch (e) {
@@ -393,13 +394,13 @@ function _buildOverrideRow(entity, fieldDef) {
     const cb = document.createElement('input');
     cb.type = 'checkbox';
     const span = document.createElement('span');
-    span.textContent = fieldDef.label;
+    span.textContent = uiText(fieldDef.label);
     label.appendChild(cb);
     label.appendChild(span);
 
     const resetBtn = document.createElement('button');
     resetBtn.className = 'scp-sp-ov-clear';
-    resetBtn.title = 'Clear override';
+    resetBtn.title = uiText('Clear override');
     resetBtn.textContent = '↺';
 
     const refresh = () => {
@@ -497,10 +498,10 @@ function _renderCharDetail(entity) {
     tabs.className = 'scp-char-tabs';
     const tabInfo = document.createElement('button');
     tabInfo.className = 'scp-char-tab active';
-    tabInfo.textContent = 'Current Info';
+    tabInfo.textContent = uiText('Current Info');
     const tabOv = document.createElement('button');
     tabOv.className = 'scp-char-tab';
-    tabOv.textContent = 'Overrides';
+    tabOv.textContent = uiText('Overrides');
     tabOv.disabled = entity.isPersona;
     tabs.appendChild(tabInfo);
     tabs.appendChild(tabOv);

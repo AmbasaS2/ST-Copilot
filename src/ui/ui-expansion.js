@@ -1,3 +1,4 @@
+import { t as uiText } from '../utils/sloth-i18n.js';
 import { actionAppearance, decorateAction, icon } from './ui-icons.js';
 export function setCopilotMenuOpen(open) {
     const menu = document.getElementById('scp-menu-panel'), trigger = document.getElementById('scp-menu-trigger');
@@ -14,12 +15,12 @@ export function el(tag, text, className = '') {
 function assertCurrentContext(node) {
     for (let parent = node; parent; parent = parent.parentElement) {
         if (parent._scpContextCheck && !parent._scpContextCheck()) {
-            throw new Error('The active context changed. Reopen this tool before continuing.');
+            throw new Error(uiText('The active context changed. Reopen this tool before continuing.'));
         }
     }
 }
-export function action(label, handler, className = 'scp-action-btn') {
-    const node = el('button', label, className);
+export function action(label, handler, className = 'scp-action-btn', localize = false) {
+    const node = el('button', localize ? uiText(label) : label, className);
     const appearance = actionAppearance(label);
     if (appearance) decorateAction(node, appearance[1], appearance[2]);
     node.type = 'button';
@@ -29,11 +30,12 @@ export function action(label, handler, className = 'scp-action-btn') {
             if (!node.classList.contains('scp-hbtn-close')) assertCurrentContext(node);
             await handler(event);
         } catch (error) {
-            globalThis.toastr?.error(error.message || String(error), 'ST-Copilot');
+            globalThis.toastr?.error(error.message || String(error), uiText('Copilot (Sloth)'));
         }
     });
     return node;
 }
+export function localizedAction(label, handler, className = 'scp-action-btn') { return action(label,handler,className,true); }
 export function field(label, input) {
     const node = el('label', null, 'scp-x-field');
     node.append(el('span', label), input);
@@ -75,7 +77,8 @@ export function toggle(label, checked, handler) {
     });
     return wrap;
 }
-export function modal(id, title, { wide = false, onClose, isCurrent, animate = false } = {}) {
+export function localizedModal(id,title,options={}) { return modal(id,title,{...options,localize:true}); }
+export function modal(id, title, { wide = false, onClose, isCurrent, animate = false, localize = false } = {}) {
     const existing = document.getElementById(id);
     if (existing?._scpClose) existing._scpClose();
     existing?.remove();
@@ -95,7 +98,7 @@ export function modal(id, title, { wide = false, onClose, isCurrent, animate = f
     const dialog = el('section', null, 'scp-modal scp-x-dialog' + (wide ? ' scp-x-wide' : ''));
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'true');
-    dialog.setAttribute('aria-label', title);
+    dialog.setAttribute('aria-label', localize ? uiText(title) : title);
     const header = el('div', null, 'scp-modal-header');
     let closing = false, entrance = [];
     const motionAllowed = () => animate && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -116,7 +119,7 @@ export function modal(id, title, { wide = false, onClose, isCurrent, animate = f
         previous?.focus?.();
     };
     overlay._scpClose = close;
-    const heading = el('strong', title),
+    const heading = el('strong', localize ? uiText(title) : title),
         titleIcon = {
             'Memory Manager': 'memory',
             'Context Pins': 'pin',
