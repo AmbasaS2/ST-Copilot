@@ -1,3 +1,4 @@
+import { t as uiText } from '../utils/sloth-i18n.js';
 import { patchLorebookSettings, lorebookSettingsControls } from './feature-lorebook-settings.js';
 import { createProposalTemplate, createProposalItemTemplate } from '../ui/ui-proposal-template.js';
 import { addContextPin } from './feature-context-pins.js';
@@ -76,7 +77,7 @@ export function renderLBHistoryContent(msg, contentEl) {
         details.className = 'scp-hist-details';
         const summary = document.createElement('summary');
         summary.className = 'scp-hist-summary';
-        summary.textContent = 'Show details';
+        summary.textContent = uiText('Show details');
         details.appendChild(summary);
 
         const detailsBody = document.createElement('div');
@@ -136,7 +137,7 @@ export function appendLBHistoryEl(msg, afterMsgId = null) {
     const closeBtn = document.createElement('button');
     closeBtn.className = 'scp-msg-btn scp-lb-history-close';
     closeBtn.innerHTML = I.x;
-    closeBtn.title = 'Dismiss notification';
+    closeBtn.title = uiText('Dismiss notification');
     closeBtn.addEventListener('click', () => {
         const session = getCurrentSession();
         deleteMsg(session, msg.id);
@@ -217,7 +218,7 @@ async function _applyLBChanges(changes, afterMsgId = null, { beforeSave, journal
             continue;
         }
         if (data._embedded) {
-            toastr.warning('Cannot save embedded character books directly.', EXT_DISPLAY);
+            toastr.warning(uiText('Cannot save embedded character books directly.'), EXT_DISPLAY);
             continue;
         }
 
@@ -922,11 +923,11 @@ export function renderProposalCard(changes, msgEl) {
         const candidates = changes.filter(manualEligible);
         if (!candidates.length) return;
         if (!getManualLorebookHost()) {
-            toastr.warning('SillyTavern public lorebook load and save functions are unavailable.', EXT_DISPLAY);
+            toastr.warning(uiText('SillyTavern public lorebook load and save functions are unavailable.'), EXT_DISPLAY);
             return;
         }
         if (!syncBlockToMessage({ preserveSource: true, manualItems: candidates })) {
-            toastr.warning('The selected lorebook source could not be preserved. No save was requested.', EXT_DISPLAY);
+            toastr.warning(uiText('The selected lorebook source could not be preserved. No save was requested.'), EXT_DISPLAY);
             return;
         }
         const selected = candidates.filter(manualEligible);
@@ -945,16 +946,16 @@ export function renderProposalCard(changes, msgEl) {
             refreshJournalItems();
             const result = await pending;
             if (!currentCard() || !result) return;
-            if (result.requests && !result.error) toastr.success('Lorebook updated. Undo is available in Change Journal.', EXT_DISPLAY);
-            if (result.error) toastr.warning('A SillyTavern save request reported an error. Check the lorebook before making another change.', EXT_DISPLAY);
-            if (result.interrupted) toastr.warning('A manual lorebook request stopped before contacting the host. Verify the journal and the lorebook.', EXT_DISPLAY);
-            if (result.unavailable) toastr.warning('SillyTavern public lorebook load and save functions are unavailable.', EXT_DISPLAY);
+            if (result.requests && !result.error) toastr.success(uiText('Lorebook updated. Undo is available in Change Journal.'), EXT_DISPLAY);
+            if (result.error) toastr.warning(uiText('A SillyTavern save request reported an error. Check the lorebook before making another change.'), EXT_DISPLAY);
+            if (result.interrupted) toastr.warning(uiText('A manual lorebook request stopped before contacting the host. Verify the journal and the lorebook.'), EXT_DISPLAY);
+            if (result.unavailable) toastr.warning(uiText('SillyTavern public lorebook load and save functions are unavailable.'), EXT_DISPLAY);
             else if (result.consumed < submitted.length && !result.interrupted) {
                 toastr.warning(result.requests ? 'Some proposals had no safe change to send.' : 'No lorebook save was requested. Check the target and the proposed changes.', EXT_DISPLAY);
             }
         } catch (error) {
             console.error('[' + EXT_DISPLAY + '] Manual lorebook request interrupted:', error);
-            if (currentCard()) toastr.warning('The manual apply could not finish. Check the session journal and verify the lorebook.', EXT_DISPLAY);
+            if (currentCard()) toastr.warning(uiText('The manual apply could not finish. Check the session journal and verify the lorebook.'), EXT_DISPLAY);
         } finally {
             manualBusy = false;
             if (currentCard()) {
@@ -998,7 +999,7 @@ export function renderProposalCard(changes, msgEl) {
 
         const warnEl = document.createElement('div');
         warnEl.style.cssText = 'font-size:10px;color:var(--scp-danger);margin-top:4px;width:100%;display:none;cursor:pointer;';
-        warnEl.title = 'Click to open the edit panel and fix manually';
+        warnEl.title = uiText('Click to open the edit panel and fix manually');
         itemMeta.appendChild(warnEl);
 
         const _activeBooks = getActiveLorebookNames();
@@ -1039,7 +1040,7 @@ export function renderProposalCard(changes, msgEl) {
             if (!items.length) {
                 const empty = document.createElement('div');
                 empty.className = 'scp-lb-proposal-world-empty';
-                empty.textContent = 'No editable lorebooks available';
+                empty.textContent = uiText('No editable lorebooks available');
                 worldPanel.appendChild(empty);
             }
             items.forEach(name => {
@@ -1220,7 +1221,7 @@ export function renderProposalCard(changes, msgEl) {
         const manualItemBtn = document.createElement('button');
         manualItemBtn.type = 'button';
         manualItemBtn.className = 'menu_button scp-lb-proposal-item-manual scp-lb-proposal-item-apply';
-        manualItemBtn.textContent = 'Apply';
+        manualItemBtn.textContent = uiText('Apply');
         manualItemBtn.title = 'Apply and keep a local snapshot for Undo.';
         manualItemBtn.addEventListener('click', e => {
             e.stopPropagation();
@@ -1239,7 +1240,7 @@ export function renderProposalCard(changes, msgEl) {
             previewEl.textContent = isLong ? c.content.slice(0, 120) + '…' : c.content;
             if (isLong) {
                 let _expanded = false;
-                previewEl.title = 'Click to expand'; previewEl.style.cursor = 'pointer';
+                previewEl.title = uiText('Click to expand'); previewEl.style.cursor = 'pointer';
                 previewEl.addEventListener('click', e => {
                     e.stopPropagation();
                     if (window.getSelection()?.toString()) return;

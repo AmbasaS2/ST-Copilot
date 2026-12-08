@@ -1,3 +1,5 @@
+import { localizedAction } from '../ui/ui-expansion.js';
+import { t as uiText } from '../utils/sloth-i18n.js';
 import { icon } from '../ui/ui-icons.js';
 import { t } from '../utils/sloth-i18n.js';
 import { getSettings, saveSettings, getCopilotData, ensureCopilotData, isCopilotDataReady, getCurrentSession, getActiveSession, getChatBucket } from '../session.js';
@@ -111,11 +113,11 @@ export function setupExpansion() {
     document
         .getElementById('scp-new-sess-btn')
         ?.after(
-            action('Organize Sessions', () => openSessionOrganizer(), 'scp-sess-new-btn'),
+            localizedAction('Organize Sessions', () => openSessionOrganizer(), 'scp-sess-new-btn'),
         );
     const mobile = document.getElementById('extensionsMenu');
     if (mobile && !document.getElementById('scp-palette-global')) {
-        const button = action(
+        const button = localizedAction(
             'Copilot Search & Commands',
             () => openCommandPalette(),
             'list-group-item flex-container flexGap5',

@@ -78,7 +78,10 @@ export function setupPersonaSettings(getSettings,saveSettings) {
         selector.value=selected;
         if(selector.selectedIndex<0)selector.value='';
         deleteButton.disabled=!selector.value||selector.value.startsWith('builtin:');
-        if(desc)desc.textContent=t(selector.value.startsWith('builtin:')?'Edit the fields and save a copy as your own preset. Built-in presets stay unchanged.':'Edit and apply the current personality, or save it as a preset.');
+        if(desc) {
+            const descriptions={'builtin:sloth':'An unhurried, sharp-eyed manager with dry humor.','builtin:tifo':'An affectionate house elf who gets excited about the story.','builtin:ddini':'A wickedly playful reader with sweet sarcasm and dark humor.'};
+            desc.textContent=t(descriptions[selector.value] || 'Edit and apply the current personality, or save it as a preset.');
+        }
     };
     const title=()=>{
         const node=document.querySelector('#scp-window .scp-title');
@@ -108,6 +111,14 @@ export function setupPersonaSettings(getSettings,saveSettings) {
     });
     const bind=(key,handler)=>root.querySelector('[data-scp-persona-action="'+key+'"]').addEventListener('click',async()=>{
         try{await handler();}catch(error){globalThis.toastr?.error(error.message||String(error));}
+    });
+    bind('apply-profile',()=>{
+        const draft=read(), current=active(), id=activeId();
+        const value = findPersonaPreset(id,presetsOf(getSettings())) ? personaReference(id,draft) : {...current,humanName:draft.humanName,humanInfo:draft.humanInfo};
+        const settings=getSettings();
+        if(JSON.stringify(settings.slothPersona)!==JSON.stringify(value)){settings.slothPersona=value;saveSettings();}
+        // Saving Human information does not discard an unfinished personality edit.
+        redraw(id);title();notice('Personality applied.');
     });
     bind('apply',()=>{
         const draft=read(),id=activeId(),p=findPersonaPreset(id,presetsOf(getSettings()));

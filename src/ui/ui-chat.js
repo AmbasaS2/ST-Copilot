@@ -1,3 +1,4 @@
+import { t as uiText } from '../utils/sloth-i18n.js';
 import { icon } from './ui-icons.js';
 import { openTextDiffModal } from '../utils/util-diff.js';
 import { t } from '../utils/sloth-i18n.js';
@@ -290,10 +291,10 @@ export function createHTMLBlockEl(code) {
     label.textContent = 'HTML';
     const previewBtn = document.createElement('button');
     previewBtn.className = 'scp-html-block-btn active';
-    previewBtn.textContent = 'Preview';
+    previewBtn.textContent = uiText('Preview');
     const codeBtn = document.createElement('button');
     codeBtn.className = 'scp-html-block-btn';
-    codeBtn.textContent = 'Code';
+    codeBtn.textContent = uiText('Code');
     const copyBtn = document.createElement('button');
     copyBtn.className = 'scp-html-block-btn';
     copyBtn.innerHTML = '<i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy</span>';
@@ -359,10 +360,10 @@ export function postProcessHTMLBlocks(el, inertHTML = false) {
             if (!code) return;
             try {
                 if (!await copyText(code.textContent)) return;
-                button.querySelector('span').textContent = 'Copied';
+                button.querySelector('span').textContent = uiText('Copied');
                 button.querySelector('i').className = 'fa-solid fa-check';
                 setTimeout(() => {
-                    button.querySelector('span').textContent = 'Copy';
+                    button.querySelector('span').textContent = uiText('Copy');
                     button.querySelector('i').className = 'fa-regular fa-copy';
                 }, 1600);
             } catch (_) { globalThis.toastr?.error('Could not copy code.'); }
@@ -601,7 +602,7 @@ export function _renderMsgBodyContent(msgEl, msg) {
             const rm = document.createElement('button');
             rm.className = 'scp-msg-att-remove';
             rm.type = 'button';
-            rm.title = 'Remove attachment';
+            rm.title = uiText('Remove attachment');
             rm.textContent = '✕';
             rm.addEventListener('click', e => {
                 e.stopPropagation();
@@ -805,7 +806,7 @@ export function createMsgEl(msg, onCopy, onEdit, onDelete, onRegen) {
         const prevBtn = document.createElement('button');
         prevBtn.className = 'scp-swipe-btn scp-swipe-prev';
         prevBtn.innerHTML = I.chevronLeft;
-        prevBtn.title = 'Previous swipe';
+        prevBtn.title = uiText('Previous swipe');
         prevBtn.disabled = true;
 
         const counter = document.createElement('span');
@@ -814,7 +815,7 @@ export function createMsgEl(msg, onCopy, onEdit, onDelete, onRegen) {
         const nextBtn = document.createElement('button');
         nextBtn.className = 'scp-swipe-btn scp-swipe-next';
         nextBtn.innerHTML = I.chevronRight;
-        nextBtn.title = 'New swipe (regenerate)';
+        nextBtn.title = uiText('New swipe (regenerate)');
 
         prevBtn.addEventListener('click', async () => {
             if (prevBtn.disabled || state.generating) return;
@@ -982,7 +983,7 @@ export async function handleDeleteSwipe(wrap, msg) {
         msg.swipes[msg.swipeIndex || 0] !== swipe || !deleteCurrentSwipe(session, msg.id)) return;
     _renderMsgBodyContent(wrap, msg);
     updateSwipeBar(wrap, session, msg.id);
-    toastr.success('Current swipe deleted.');
+    toastr.success(uiText('Current swipe deleted.'));
 }
 
 export function updateSwipeBar(msgEl, session, msgId) {
@@ -1446,7 +1447,7 @@ export function handleEdit(wrapEl, msg) {
     const commitEdit = (newText, resend = false) => {
         if (getSessionActivationToken() !== activation || getCurrentSession() !== session) return false;
         const sessionObj = session.messages.find(m => m.id === msg.id);
-        if (!sessionObj || sessionObj.content !== original) { toastr.warning('The message changed while editing. Reopen the editor.'); return false; }
+        if (!sessionObj || sessionObj.content !== original) { toastr.warning(uiText('The message changed while editing. Reopen the editor.')); return false; }
         let receipt;
         if (newText !== original) {
             receipt = recordChangeProposalEvent(session, { id: genId('manual_message'), source: 'copilot-message', sourceMessageId: msg.id,
@@ -1661,7 +1662,7 @@ export function renderSession(session) {
                 <div class="scp-empty-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7" /><ellipse cx="12" cy="12" rx="11" ry="3" transform="rotate(-25 12 12)" /><circle cx="21.5" cy="7.5" r="1.5" fill="currentColor" stroke="none" /></svg>
                 </div>
-                <div class="scp-empty-title">${t('New Session')}</div>
+                <div class="scp-empty-title">${t('Start a conversation')}</div>
                 <div class="scp-empty-sub">${t('Ask anything about your roleplay — continuity checks, character analysis, writing feedback, worldbuilding, and more.')}</div>
             </div>`;
         updateMsgCount(session);
@@ -1916,7 +1917,7 @@ export function openChangeJournal() {
     const messages = new Map(Array.from(document.getElementById('scp-messages')?.querySelectorAll('.scp-msg') || [], el => [el.dataset.id, el]));
     if (!rows.length) {
         const empty = document.createElement('div'); empty.className = 'scp-journal-empty';
-        empty.textContent = 'No proposed changes in this Copilot session.'; list.appendChild(empty);
+        empty.textContent = uiText('No proposed changes in this Copilot session.'); list.appendChild(empty);
     }
     for (const row of rows) {
         const card = document.createElement('article'); card.className = 'scp-journal-entry';
@@ -1938,7 +1939,7 @@ export function openChangeJournal() {
         meta.textContent = [row.source || row.kind, row.scope, row.timestamp ? new Date(row.timestamp).toLocaleString() : '', row.manualApplyRequested ? '' : row.history.join(' → ')].filter(Boolean).join(' · '); card.appendChild(meta);
         if (row.reason) { const reason = document.createElement('div'); reason.className = 'scp-journal-entry-reason'; reason.textContent = row.reason; card.appendChild(reason); }
         const actions = document.createElement('div'); actions.className = 'scp-journal-entry-actions';
-        const diff = document.createElement('button'); diff.type = 'button'; diff.textContent = 'Diff';
+        const diff = document.createElement('button'); diff.type = 'button'; diff.textContent = uiText('Diff');
         diff.addEventListener('click', async () => {
             const event = row.event;
             const data = event.undoData || event.diffData;
@@ -1954,7 +1955,7 @@ export function openChangeJournal() {
                     before = row.source === 'lorebook' ? data.beforeEntry : data.beforeSettings ?? data.before;
                     after = row.source === 'lorebook' ? data.afterEntry : data.afterSettings ?? data.after;
                 } else if (row.status === 'pending') { before = ''; after = row.preview; }
-                else throw new Error('Historical Before/After snapshots were not captured for this legacy entry.');
+                else throw new Error(uiText('Historical Before/After snapshots were not captured for this legacy entry.'));
                 if(event.historical){before=event.historical.before;after=event.historical.after;}
                 if (getCurrentSession() !== session || getSessionActivationToken() !== activationToken) return;
                 openTextDiffModal('Historical change: ' + row.target, journalText(before) ?? '', journalText(after) ?? '');
@@ -1965,7 +1966,7 @@ export function openChangeJournal() {
         if (row.sourceMessageId) {
             const message = messages.get(row.sourceMessageId);
             if (message) {
-                const jump = document.createElement('button'); jump.type = 'button'; jump.textContent = 'View in chat';
+                const jump = document.createElement('button'); jump.type = 'button'; jump.textContent = uiText('View in chat');
                 jump.addEventListener('click', () => {
                     if (getSessionActivationToken() !== activationToken || getCurrentSession() !== session) return;
                     if (row.source === 'native-prompt') {
@@ -1984,23 +1985,23 @@ export function openChangeJournal() {
             }
         }
         if (row.canReject) {
-            const reject = document.createElement('button'); reject.type = 'button'; reject.textContent = 'Reject';
+            const reject = document.createElement('button'); reject.type = 'button'; reject.textContent = uiText('Reject');
             reject.addEventListener('click', async () => {
                 if (row.kind === 'change' && isChangeProposalOperationLive(getChangeJournal(session).find(event => event.id === row.id))) {
                     reject.disabled = true;
-                    reject.title = 'An operation for this proposal is being saved. Wait for its result.';
+                    reject.title = uiText('An operation for this proposal is being saved. Wait for its result.');
                     return;
                 }
                 reject.disabled = true;
                 const saved = row.kind === 'prompt' ? await rejectPromptProposalFromJournal(session, row.id) : await transitionChangeProposalEvent(session, row.id, 'rejected');
                 if (getCurrentSession() !== session || generation !== _journalGeneration) return;
-                if (!saved) { reject.disabled = false; reject.title = 'The session file did not confirm this rejection.'; return; }
+                if (!saved) { reject.disabled = false; reject.title = uiText('The session file did not confirm this rejection.'); return; }
                 renderSession(session); openChangeJournal();
             });
             actions.appendChild(reject);
         }
         if (row.canUndo) {
-            const undo = document.createElement('button'); undo.type = 'button'; undo.textContent = 'Undo';
+            const undo = document.createElement('button'); undo.type = 'button'; undo.textContent = uiText('Undo');
             undo.addEventListener('click', async () => {
                 const approved = await showCustomDialog({ type: 'confirm', title: 'Undo proposed change', message: `Restore the captured prior value for ${row.target}? The value is restored only if the current target still matches the proposal.` });
                 if (!approved || getCurrentSession() !== session || getSessionActivationToken() !== activationToken || generation !== _journalGeneration) return;
@@ -2059,7 +2060,7 @@ export function openChangeJournal() {
         cards.push({ row, card });
     }
     const feedback = document.getElementById('scp-journal-status');
-    const noMatches = document.createElement('div'); noMatches.className = 'scp-journal-empty'; noMatches.textContent = 'No changes match these filters.';
+    const noMatches = document.createElement('div'); noMatches.className = 'scp-journal-empty'; noMatches.textContent = uiText('No changes match these filters.');
     filterJournal = () => {
         const q = search?.value.trim().toLowerCase() || '';
         let visible = 0;
@@ -2091,7 +2092,7 @@ export function updateMsgCount(session) {
     clearTimeout(_tokenCalcTid);
     if (document.getElementById('scp-window')?.style.display !== 'flex') return;
     const el = document.getElementById('scp-msg-count');
-    if (el) el.textContent = session ? `${session.messages.length} msgs` : '';
+    if (el) el.textContent = session ? t('{count} messages').replace('{count}',String(session.messages.length)) : '';
     if (!session) { const token = document.getElementById('scp-token-count'); if (token) token.textContent = ''; }
 
     const tel = document.getElementById('scp-token-count');
@@ -2126,7 +2127,7 @@ export function updateMsgCount(session) {
                         const fullText = builtMsgs.map(m => m.content).join('\n');
                         const tokens = await apiMod.estimateTokens(fullText, { localOnly: true });
                         const node = document.getElementById('scp-token-count');
-                        if (node && revision === _tokenCalcRevision && document.getElementById('scp-window')?.style.display === 'flex' && getActiveSession(false) === originalSession) node.textContent = `~${tokens} tkns`;
+                        if (node && revision === _tokenCalcRevision && document.getElementById('scp-window')?.style.display === 'flex' && getActiveSession(false) === originalSession) node.textContent = t('~{count} tokens').replace('{count}',String(tokens));
                         return;
                     } catch (e) {
                         console.warn('ST-Copilot: Exact token calculation failed, falling back', e);
@@ -2166,7 +2167,7 @@ export function updateMsgCount(session) {
                 totalChars += currentInput.length;
                 const count = Math.ceil(totalChars / 3.5);
                 const node = document.getElementById('scp-token-count');
-                if (node && revision === _tokenCalcRevision && document.getElementById('scp-window')?.style.display === 'flex' && getActiveSession(false) === originalSession) node.textContent = `~${count} tkns`;
+                if (node && revision === _tokenCalcRevision && document.getElementById('scp-window')?.style.display === 'flex' && getActiveSession(false) === originalSession) node.textContent = t('~{count} tokens').replace('{count}',String(count));
             } finally {
                 _isTokenCalculating = false;
                 if (_pendingTokenCalc) { _pendingTokenCalc = false; updateMsgCount(getActiveSession(false)); }
@@ -2606,7 +2607,7 @@ export function setGeneratingState(on) {
         bar.style.display = on ? 'flex' : 'none';
         if (on) {
             const t = document.getElementById('scp-thinking-text');
-            if (t) t.textContent = 'Thinking…';
+            if (t) t.textContent = uiText('Thinking…');
         }
     }
     if (sendBtn) sendBtn.disabled = on;
@@ -2781,7 +2782,7 @@ export function setupDepthClickEdit() {
 
             const span = document.createElement('span');
             span.className = 'scp-depth-val scp-depth-clickable'; span.id = 'scp-depth-val';
-            span.title = 'Click to enter exact value'; span.textContent = val;
+            span.title = uiText('Click to enter exact value'); span.textContent = val;
 
             input.parentNode.replaceChild(span, input);
             setupDepthClickEdit();

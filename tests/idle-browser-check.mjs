@@ -41,7 +41,7 @@ const fixture = "(" + (async function fixtureMain(){
  check(report.stages.at(-1).storage.verify===0&&report.stages.at(-1).storage.read===0,'closed navigation touched files');
  document.getElementById('scp-wand-btn').click();await app.ensureCopilotChat();await pause(450);
  check(document.getElementById('scp-window').style.display==='flex','window failed to open');
- check(document.getElementById('scp-sess-name').textContent==='No Sessions'||document.getElementById('scp-sess-name').textContent==='세션 없음','empty session display: '+document.getElementById('scp-sess-name').textContent);
+ check(document.getElementById('scp-sess-name').textContent==='No Sessions'||document.getElementById('scp-sess-name').textContent==='대화방 없음','empty session display: '+document.getElementById('scp-sess-name').textContent);
  for(let i=0;i<40;i++){ctx.chat.push({mes:'RP '+i,name:'Fixture',send_date:String(i)});await emit('MESSAGE_RECEIVED');}
  await pause(1000);await stage('open empty + 40 messages');
  check(s.contextDepth===15,'context depth grew');check(!ctx.chatMetadata.st_copilot,'empty view wrote metadata');

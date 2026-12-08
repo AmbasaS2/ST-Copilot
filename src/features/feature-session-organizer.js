@@ -1,3 +1,5 @@
+import { localizedAction, localizedModal } from '../ui/ui-expansion.js';
+import { t as uiText } from '../utils/sloth-i18n.js';
 import { getCopilotData, requireCopilotData, saveCopilotData, ensureCopilotData, isCopilotDataReady } from '../session.js';
 import {
     getSettings,
@@ -43,7 +45,7 @@ export function sortSessions(sessions) {
 export async function showSession(session, messageId) {
     const bucket = getChatBucket(),
         activation = getSessionActivationToken();
-    if (!bucket.sessions.includes(session)) throw new Error('This session is no longer available.');
+    if (!bucket.sessions.includes(session)) throw new Error(uiText('This session is no longer available.'));
     const current = getCurrentSession();
     if (
         current !== session &&
@@ -56,7 +58,7 @@ export async function showSession(session, messageId) {
     )
         return;
     if (getChatBucket() !== bucket || getSessionActivationToken() !== activation)
-        throw new Error('The active chat or session changed. Reopen the session list.');
+        throw new Error(uiText('The active chat or session changed. Reopen the session list.'));
     setActiveSession(session.id);
     const selectedActivation = getSessionActivationToken();
     const [chat, app, windowUI] = await Promise.all([
@@ -98,7 +100,7 @@ export async function branchFromMessage(messageId) {
     )
         return;
     if (source !== getCurrentSession() || activation !== getSessionActivationToken())
-        throw new Error('The active session changed.');
+        throw new Error(uiText('The active session changed.'));
     const branch = branchSessionAtMessage(source, messageId);
     await showSession(branch);
 }
@@ -147,7 +149,7 @@ function getSessionPreview(session) {
 }
 
 export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
-    const view = modal('scp-session-organizer', tagsOnly ? 'Session tags' : 'Copilot sessions');
+    const view = localizedModal('scp-session-organizer', tagsOnly ? 'Session tags' : 'Copilot sessions');
     view.dialog?.classList?.add('scp-so-dialog');
     const bucket = getChatBucket();
     const valid = () => getChatBucket() === bucket;
@@ -191,8 +193,8 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
 
     if (!tagsOnly) {
         const newSessionBtn = decorateAction(
-            action('New session', async () => {
-                if (!valid()) throw new Error('Chat changed.');
+            localizedAction('New session', async () => {
+                if (!valid()) throw new Error(uiText('Chat changed.'));
                 const current = getCurrentSession();
                 if (current?.isTemporary) {
                     const ok = await showCustomDialog({
@@ -222,7 +224,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
     let closePicker;
     const editTag = (id) => {
         const tag = getSessionTags()[id],
-            editor = modal('scp-tag-edit', tag ? 'Edit tag' : 'Create tag', {
+            editor = localizedModal('scp-tag-edit', tag ? 'Edit tag' : 'Create tag', {
                 isCurrent: valid,
                 onClose: () => {
                     closePicker?.();
@@ -239,7 +241,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
             preview.style.borderColor = colors.background;
         };
         const color = decorateAction(
-            action('Choose color', () => {
+            localizedAction('Choose color', () => {
                 closePicker = showColorPicker(color, value, (next) => {
                     value = next;
                     paint();
@@ -251,13 +253,13 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
         name.addEventListener('input', paint);
         paint();
         editor.body.append(
-            field('Tag name', name),
-            el('small', 'Tags help you find related conversations.', 'scp-x-muted'),
+            field(uiText('Tag name'), name),
+            el('small', uiText('Tags help you find related conversations.'), 'scp-x-muted'),
             preview,
             color,
-            action('Save', () => {
-                if (!valid()) throw new Error('Chat changed.');
-                if (!name.value.trim()) throw new Error('Enter a tag name.');
+            localizedAction('Save', () => {
+                if (!valid()) throw new Error(uiText('Chat changed.'));
+                if (!name.value.trim()) throw new Error(uiText('Enter a tag name.'));
                 getSessionTags()[id || createId()] = { name: name.value.trim(), color: value };
                 saveCopilotData();
                 editor.close();
@@ -268,7 +270,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
     };
     toolbar.append(
         decorateAction(
-            action('Create tag', () => editTag()),
+            localizedAction('Create tag', () => editTag()),
             'tag',
         ),
     );
@@ -281,7 +283,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
             const row = el('div', null, 'scp-x-toolbar scp-so-tag-assign-row');
             row.append(
                 toggle(tag.name, (session.tags || []).includes(id), (checked) => {
-                    if (!valid()) throw new Error('Chat changed.');
+                    if (!valid()) throw new Error(uiText('Chat changed.'));
                     session.tags = checked
                         ? [...new Set([...(session.tags || []), id])]
                         : (session.tags || []).filter((t) => t !== id);
@@ -291,8 +293,8 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
             );
             row.prepend(sessionTagBadges({ tags: [id] }));
             row.append(
-                action('Edit tag', () => editTag(id)),
-                action('Delete tag', async () => {
+                localizedAction('Edit tag', () => editTag(id)),
+                localizedAction('Delete tag', async () => {
                     if (
                         !(await showCustomDialog({
                             type: 'confirm',
@@ -301,7 +303,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
                         }))
                     )
                         return;
-                    if (!valid()) throw new Error('Chat changed.');
+                    if (!valid()) throw new Error(uiText('Chat changed.'));
                     deleteSessionTag(id);
                     edit.close();
                     redrawFilters();
@@ -310,7 +312,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
             );
             edit.body.append(row);
         }
-        if (!edit.body.childNodes.length) edit.body.append(el('p', 'Create a tag first to organize your sessions.', 'scp-x-empty'));
+        if (!edit.body.childNodes.length) edit.body.append(el('p', uiText('Create a tag first to organize your sessions.'), 'scp-x-empty'));
     };
 
     const buildSessionCard = (session) => {
@@ -336,10 +338,10 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
         const nameEl = el('span', session.name, 'scp-so-name');
         titleRow.append(iconWrap, nameEl);
 
-        if (isActive) titleRow.append(el('span', 'Active', 'scp-so-badge scp-so-badge-active'));
-        if (session.isTemporary) titleRow.append(el('span', 'Temp', 'scp-so-badge scp-so-badge-temp'));
+        if (isActive) titleRow.append(el('span', uiText('Active'), 'scp-so-badge scp-so-badge-active'));
+        if (session.isTemporary) titleRow.append(el('span', uiText('Temp'), 'scp-so-badge scp-so-badge-temp'));
         if (session.overrides && Object.keys(session.overrides).length > 0) {
-            titleRow.append(el('span', 'Custom', 'scp-so-badge scp-so-badge-custom'));
+            titleRow.append(el('span', uiText('Custom'), 'scp-so-badge scp-so-badge-custom'));
         }
 
         const previewText = getSessionPreview(session);
@@ -360,7 +362,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
         mainBtn.append(titleRow, previewEl, metaRow);
 
         const actions = el('div', null, 'scp-so-actions');
-        const pinBtn = action(session.pinned ? 'Unpin' : 'Pin', () => {
+        const pinBtn = localizedAction(session.pinned ? 'Unpin' : 'Pin', () => {
             session.pinned = !session.pinned;
             saveSessionsToMetadata();
             render();
@@ -368,10 +370,10 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
         pinBtn.classList.add('scp-so-act-btn');
         if (session.pinned) pinBtn.classList.add('is-pinned');
 
-        const tagsBtn = action('Tags', () => editTags(session));
+        const tagsBtn = localizedAction('Tags', () => editTags(session));
         tagsBtn.classList.add('scp-so-act-btn');
 
-        const renameBtn = action('Rename', async () => {
+        const renameBtn = localizedAction('Rename', async () => {
             const name = await showCustomDialog({
                 type: 'prompt',
                 title: 'Rename session',
@@ -413,7 +415,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
     const render = () => {
         list.replaceChildren();
         if (!valid()) {
-            list.append(el('p', 'The chat changed. Reopen the session list.', 'scp-x-empty'));
+            list.append(el('p', uiText('The chat changed. Reopen the session list.'), 'scp-x-empty'));
             return;
         }
         if (tagsOnly) {
@@ -430,8 +432,8 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
                 );
                 const right = el('div', null, 'scp-so-actions');
                 right.append(
-                    action('Edit tag', () => editTag(id)),
-                    action('Delete tag', async () => {
+                    localizedAction('Edit tag', () => editTag(id)),
+                    localizedAction('Delete tag', async () => {
                         if (
                             await showCustomDialog({
                                 type: 'confirm',
@@ -453,7 +455,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
                 list.append(
                     el(
                         'p',
-                        'Create your first tag, then assign it from a session’s Tags button.',
+                        uiText('Create your first tag, then assign it from a session’s Tags button.'),
                         'scp-x-empty',
                     ),
                 );

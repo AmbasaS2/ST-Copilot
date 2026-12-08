@@ -135,3 +135,71 @@ body.scp-sloth-theme.scp-perf-mode :is(#scp-window, #scp-settings-overlay .scp-s
     #scp-char-overlay .scp-char-sidebar { width: 100% !important; max-height: 140px !important; border-right: none !important; border-bottom: 1px solid var(--SmartThemeBorderColor) !important; }
     #scp-char-overlay .scp-char-main { flex: 1 !important; min-height: 0 !important; overflow-y: auto !important; }
 }
+
+/* Compact shared settings layout. No animation, observer or persistent fold state. */
+#scp-settings-overlay .scp-sp-group, .st-copilot-settings .scp-settings-flat-section {
+    padding: 10px 12px !important; border-radius: 8px !important; margin-bottom: 8px !important;
+}
+#scp-settings-overlay .scp-sp-group-title, .st-copilot-settings .scp-settings-flat-title {
+    font-size: 13px !important; font-weight: 650 !important; line-height: 1.45; gap: 8px;
+}
+.scp-fold-toggle {
+    display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%;
+    border:0; padding:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer;
+}
+.scp-fold-toggle:focus-visible, .scp-sloth-detail > summary:focus-visible {
+    outline:2px solid var(--scp-accent, var(--SmartThemeQuoteColor)); outline-offset:3px;
+}
+.scp-fold-label { display:flex; align-items:center; gap:7px; min-width:0; }
+.scp-fold-chevron { width:13px; height:13px; flex:none; transform:rotate(180deg); }
+.scp-folded .scp-fold-chevron { transform:none; }
+#scp-settings-overlay:not(.scp-sp-searching) .scp-folded > :not(.scp-sp-group-title),
+.st-copilot-settings .scp-folded > :not(.scp-settings-flat-title) { display:none !important; }
+#scp-settings-overlay:not(.scp-sp-searching) .scp-folded > .scp-sp-group-title,
+.st-copilot-settings .scp-folded > .scp-settings-flat-title { margin:0 !important; padding-bottom:0 !important; border-bottom:0 !important; }
+#scp-settings-overlay .scp-sp-hint, .st-copilot-settings .scp-sp-hint {
+    font-size:11.5px; line-height:1.55; margin:5px 0 8px; overflow-wrap:anywhere; word-break:keep-all;
+}
+#scp-settings-overlay .scp-sp-label { font-size:12px; }
+#scp-settings-overlay .scp-sp-field { min-width:0; margin-bottom:8px; }
+#scp-settings-overlay .scp-sp-row { min-width:0; flex-wrap:wrap; }
+.scp-sloth-detail {
+    border:var(--scp-border, 1px solid var(--SmartThemeBorderColor)); border-radius:7px;
+    padding:8px 10px; margin:7px 0; background:var(--scp-header-bg,var(--SmartThemeChatTintColor));
+}
+.scp-sloth-detail > summary { cursor:pointer; font-size:12px; font-weight:600; line-height:1.4; }
+.scp-sloth-detail[open] > summary { margin-bottom:10px; }
+.scp-persona-description { white-space:normal; }
+#scp-sloth-persona-settings [data-scp-persona-status]:empty { display:none; }
+.scp-sloth-button-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.scp-sloth-button-row > button { flex:1 1 auto; min-width:0; white-space:normal; word-break:keep-all; }
+.scp-sloth-storage { display:grid; gap:7px; padding:8px; border:var(--scp-border); border-radius:7px; margin:6px 0; }
+.scp-storage-state-label { font-size:12px; line-height:1.4; color:var(--scp-text); }
+.scp-sloth-storage [hidden] { display:none !important; }
+body.scp-sloth-theme :is(#scp-settings-overlay,.st-copilot-settings) :is(.scp-sp-group-title,.scp-settings-flat-title) { color:var(--SmartThemeBodyColor) !important; }
+body.scp-sloth-theme .scp-sp-group :is(.scp-sp-hint,.scp-tool-toggle-desc) { color:var(--SmartThemeEmColor) !important; }
+body.scp-sloth-theme :is(.scp-modal-overlay,.scp-lb-overlay,.scp-char-overlay,.scp-settings-overlay) { background:transparent !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+#scp-window .scp-empty-state { padding:16px; gap:8px; }
+#scp-window .scp-empty-icon svg { width:30px; height:30px; }
+#scp-window .scp-empty-title { font-size:14px; }
+#scp-window .scp-empty-sub { max-width:260px; line-height:1.55; word-break:keep-all; overflow-wrap:anywhere; }
+#scp-settings-overlay .scp-sp-tabs { gap:3px; overflow-x:auto; }
+#scp-settings-overlay .scp-sp-tab { min-width:max-content; white-space:nowrap; }
+@media (max-width:600px) {
+    #scp-settings-overlay.scp-settings-overlay { padding:8px !important; }
+    #scp-settings-overlay .scp-settings-panel {
+        width:calc(100vw - 16px) !important; max-width:calc(100vw - 16px) !important;
+        max-height:calc(100dvh - 16px) !important; border-radius:10px !important; min-width:0 !important;
+    }
+    #scp-settings-overlay .scp-sp-body { padding:8px !important; min-width:0; }
+    #scp-settings-overlay .scp-sp-group { padding:9px !important; }
+    #scp-settings-overlay .scp-sp-header-top { flex-wrap:wrap; gap:6px; }
+    #scp-settings-overlay .scp-sp-header-right { min-width:0; flex:1; }
+    #scp-settings-overlay .scp-sp-search-wrap { min-width:0; flex:1; }
+    #scp-settings-overlay .scp-sp-search-input { min-width:0; width:100%; }
+    #scp-settings-overlay .scp-sp-tab { padding:7px 9px !important; }
+    #scp-window .scp-toolbar { gap:4px; }
+    #scp-window .scp-depth-label { font-size:10px; white-space:nowrap; }
+    #scp-window .scp-depth-slider { min-width:32px !important; flex:1; }
+    #scp-window .scp-action-btn { white-space:nowrap; }
+}

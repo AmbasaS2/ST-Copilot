@@ -19,7 +19,7 @@
       <div class="scp-sp-tabs" role="tablist" aria-label="Settings sections">
         <button type="button" class="scp-sp-tab active" role="tab" aria-selected="true" data-sptab="global">
           <svg class="scp-sp-tab-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-          <span>Global</span>
+          <span>Common settings</span>
         </button>
         <button type="button" class="scp-sp-tab" role="tab" aria-selected="false" data-sptab="prompts">
           <svg class="scp-sp-tab-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
@@ -58,7 +58,9 @@
         <div class="scp-sp-group" id="scp-sloth-persona-settings">
           <div class="scp-sp-group-title"><i class="fa-solid fa-user"></i> Copilot personality</div>
           <label class="scp-sp-field"><span class="scp-sp-label">Personality presets</span><select class="scp-sp-select" data-scp-persona-presets></select></label>
-          <div class="scp-sp-hint" data-scp-persona-description></div>
+          <div class="scp-sp-hint scp-persona-description" data-scp-persona-description></div>
+          <details class="scp-sloth-detail" data-scp-persona-editor>
+            <summary>Customize personality</summary>
           <label class="scp-sp-field"><span class="scp-sp-label">Copilot name</span><input type="text" class="scp-sp-input" data-scp-persona-field="name" maxlength="80"></label>
           <label class="scp-sp-field"><span class="scp-sp-label">Personality and speaking style</span><textarea class="scp-sp-textarea" data-scp-persona-field="personality" rows="5" maxlength="4000"></textarea></label>
           <div class="scp-sp-row" style="flex-wrap:wrap">
@@ -67,16 +69,21 @@
             <button type="button" class="scp-action-btn" data-scp-persona-action="delete">Delete preset</button>
             <button type="button" class="scp-action-btn" data-scp-persona-action="reset">Restore default personality</button>
           </div>
-          <p class="scp-sp-hint">Your actual user information is shared across Copilot personalities, independent of your RP persona.</p>
+          </details>
+          <details class="scp-sloth-detail" data-scp-persona-profile>
+            <summary>My information</summary>
+            <p class="scp-sp-hint">Your actual user information is shared across Copilot personalities, independent of your RP persona.</p>
           <label class="scp-sp-field"><span class="scp-sp-label">Name to call you</span><input type="text" class="scp-sp-input" data-scp-persona-field="humanName" maxlength="80" placeholder="Optional"></label>
           <label class="scp-sp-field"><span class="scp-sp-label">About the real user (optional)</span><textarea class="scp-sp-textarea" data-scp-persona-field="humanInfo" rows="3" maxlength="4000" placeholder="Preferences, creative interests, and conversation style. Not your RP persona."></textarea></label>
-          <div class="scp-sp-hint" data-scp-persona-status role="status"></div>
+            <button type="button" class="scp-action-btn" data-scp-persona-action="apply-profile">Save my information</button>
+          </details>
+          <div class="scp-sp-hint" data-scp-persona-status role="status" aria-live="polite"></div>
         </div>
 
         
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title"><i class="fa-solid fa-sliders"></i> General</div>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-sliders"></i> Common settings</div>
           <div class="scp-sloth-options">
   <label class="scp-sloth-language"><span>Interface language</span><select data-scp-sloth-setting="slothLanguage" class="text_pole scp-sp-select"><option value="auto">Follow SillyTavern</option><option value="ko">한국어</option><option value="en">English</option></select></label>
   <label class="scp-sloth-option"><input type="checkbox" data-scp-sloth-setting="slothThemeSync"><span>Follow SillyTavern theme</span></label>
@@ -336,11 +343,13 @@
         </div>
 
         <div class="scp-sp-group">
-          <div class="scp-sp-group-title" style="color:var(--scp-danger)"><i class="fa-solid fa-triangle-exclamation"></i> Danger Zone</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button class="scp-action-btn scp-sp-danger-btn" id="scp-sp-clear-sessions" style="flex:1">${I.trash}<span>Clear All Sessions</span></button>
+          <div class="scp-sp-group-title"><i class="fa-solid fa-database"></i> Data management</div>
+          <div data-scp-storage-controls></div>
+          <p class="scp-sp-hint">Inspect old files, export diagnostics, or clear conversations in this chat.</p>
+          <div class="scp-sloth-button-row">
+            <button class="scp-action-btn scp-sp-danger-btn" id="scp-sp-clear-sessions" style="flex:1">${I.trash}<span>Clear conversations in this chat</span></button>
             <button class="scp-action-btn" id="scp-sp-cleanup-files" style="flex:1" title="Find and delete leftover empty Copilot session files in user/files"><i class="fa-solid fa-trash-can-arrow-up"></i><span>Clean Up Files</span></button>
-            <button class="scp-action-btn" id="scp-sp-download-debug" style="flex:1" title="Download full debug log as text file"><i class="fa-solid fa-bug"></i><span>Download Debug Log</span></button>
+            <button class="scp-action-btn" id="scp-sp-download-debug" style="flex:1" title="Download full debug log as text file"><i class="fa-solid fa-bug"></i><span>Export debug log</span></button>
           </div>
         </div>
 
@@ -664,7 +673,8 @@
           <div class="scp-sp-group-title"><i class="fa-solid fa-screwdriver-wrench"></i> Tool Calls</div>
           <label class="scp-sp-check"><input type="checkbox" id="scp-sp-tools-enabled"><span>Enable tool calls for Copilot</span></label>
           <div class="scp-sp-field" style="margin-top:8px">
-            <label class="scp-sp-label">Max tool call rounds per generation</label>
+            <label class="scp-sp-label">Max additional tool rounds</label>
+            <p class="scp-sp-hint">Independent lookups are grouped. Repeated lookups are skipped. The model may still need a later round for missing information.</p>
             <input type="number" class="scp-sp-input" id="scp-sp-tools-max-rounds" min="1" max="10" placeholder="3" style="width:64px">
           </div>
           <div class="scp-sp-field">

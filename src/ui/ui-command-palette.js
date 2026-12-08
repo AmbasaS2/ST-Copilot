@@ -1,3 +1,5 @@
+import { localizedModal } from './ui-expansion.js';
+import { t as uiText } from '../utils/sloth-i18n.js';
 import {
     getSettings,
     saveSettings,
@@ -50,7 +52,7 @@ async function openEntry(book, uid) {
     await ui.openLorebookManager();
     await ui.viewLorebookEntries(book);
     const entry = wiEntriesToArray(await fetchWorldInfoBook(book)).find((e) => String(e.uid) === String(uid));
-    if (!entry) throw new Error('This entry is no longer available.');
+    if (!entry) throw new Error(uiText('This entry is no longer available.'));
     ui.showEntryDetail(entry, book);
 }
 function commands() {
@@ -117,7 +119,7 @@ function commands() {
             session?.pinned ? 'Session: Unpin Current Session' : 'Session: Pin Current Session',
             'pin закрепить',
             () => {
-                if (!session) throw new Error('No active session.');
+                if (!session) throw new Error(uiText('No active session.'));
                 session.pinned = !session.pinned;
                 return import('../session.js').then((m) => m.saveSessionsToMetadata());
             },
@@ -261,10 +263,10 @@ function commands() {
     }));
 }
 async function chooseBranch() {
-    const view = modal('scp-branch-select', 'Choose a message to branch from'),
+    const view = localizedModal('scp-branch-select', 'Choose a message to branch from'),
         session = getCurrentSession();
     if (!session?.messages.length) {
-        view.body.append(el('p', 'This session has no messages.'));
+        view.body.append(el('p', uiText('This session has no messages.')));
         return;
     }
     for (const message of session.messages) {
@@ -280,7 +282,7 @@ async function chooseBranch() {
     }
 }
 async function chooseGraphNode() {
-    const view = modal('scp-graph-node-select', 'Choose a graph entry'),
+    const view = localizedModal('scp-graph-node-select', 'Choose a graph entry'),
         search = input('', 'search'),
         list = el('div', null, 'scp-x-body'),
         rows = [];
@@ -364,7 +366,7 @@ export async function localSearchRecords(mode = '') {
                 prompt.label,
                 prompt.text,
                 async () => {
-                    if (state.generating) throw new Error('Wait for generation to finish.');
+                    if (state.generating) throw new Error(uiText('Wait for generation to finish.'));
                     const ui = await import('./ui-window.js');
                     ui.showWindow();
                     const box = document.getElementById('scp-input');
@@ -441,13 +443,13 @@ let paletteRevision = 0;
 export async function openCommandPalette(initial = '') {
     await import('../index.js').then(m => m.ensureCopilotChat());
     const revision = ++paletteRevision,
-        view = modal('scp-command-palette', 'Search & Command Palette', { animate: true }),
+        view = localizedModal('scp-command-palette', 'Search & Command Palette', { animate: true }),
         identity = getChatStorageIdentity(),
         activation = getSessionActivationToken();
     view.overlay.classList.add('scp-palette');
     const box = input(initial);
     box.classList.add('scp-palette-input');
-    box.placeholder = 'Search anything, or > @ # $ !';
+    box.placeholder = uiText('Search anything, or > @ # $ !');
     box.setAttribute('role', 'combobox');
     box.setAttribute('aria-expanded', 'true');
     box.setAttribute('aria-controls', 'scp-palette-results');
@@ -552,7 +554,7 @@ export async function openCommandPalette(initial = '') {
                 highlighted(row.label, box.value.trim().replace(/^[>@#$!]\s*/, '')),
             );
             if ((getSettings().recentCommands || []).includes(row.id))
-                labelRow.append(el('small', 'Recent', 'scp-palette-recent'));
+                labelRow.append(el('small', uiText('Recent'), 'scp-palette-recent'));
             button.append(labelRow);
             button.addEventListener('pointerenter', () => {
                 selection = index;
@@ -572,13 +574,13 @@ export async function openCommandPalette(initial = '') {
             list.append(button);
         });
         if (!current.length)
-            list.append(el('p', 'No matches. Try another search or a prefix.', 'scp-x-empty'));
+            list.append(el('p', uiText('No matches. Try another search or a prefix.'), 'scp-x-empty'));
         updateSelection();
     };
     const execute = async (row) => {
         if (row.disabled) throw new Error(row.detail);
         if (identity !== getChatStorageIdentity() || activation !== getSessionActivationToken())
-            throw new Error('The active chat or session changed. Reopen the palette.');
+            throw new Error(uiText('The active chat or session changed. Reopen the palette.'));
         const recent = (getSettings().recentCommands ||= []);
         getSettings().recentCommands = [row.id, ...recent.filter((id) => id !== row.id)].slice(0, 20);
         saveSettings();

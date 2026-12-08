@@ -1,3 +1,4 @@
+import { t as uiText } from '../utils/sloth-i18n.js';
 import { t } from '../utils/sloth-i18n.js';
 import { CHANGELOG, THEME_PRESETS, THEME_VAR_DEFS, THEME_CSS_MAP, EXT_DISPLAY, DEFAULT_SYSTEM_PROMPT, DEFAULT_CHAR_EDIT_DIRECTIVE, DEFAULT_LB_MANAGE_PROMPT, DEFAULT_CHAT_EDIT_DIRECTIVE, TOOL_DEFINITIONS, DEFAULT_TOOLS_PROMPT, DEFAULT_MEMORY_PROMPT, I, DEFAULT_QP_ICON, getQPIconLabel, renderQPIcon } from '../constants.js';
 import { mountSupporters } from '../features/feature-supporters.js';
@@ -899,7 +900,7 @@ export function updateSessionOverrideIndicator() {
     document.getElementById('scp-ext-settings-btn')?.classList.toggle('scp-has-overrides', has);
     updateSPOverrideIndicators();
     const info = document.getElementById('scp-sp-footer-info');
-    if (info) { const count = Object.keys(getSessionOverrides()).length; info.textContent = count ? `${count} session override${count !== 1 ? 's' : ''} active` : ''; }
+    if (info) { const count = Object.keys(getSessionOverrides()).length; info.textContent = count ? t('Session overrides: {count}').replace('{count}',String(count)) : ''; }
     const ov = getSessionOverrides(); const hasDepthOv = 'contextDepth' in ov;
     document.getElementById('scp-depth-slider')?.classList.toggle('scp-slider-overridden', hasDepthOv);
     document.getElementById('scp-depth-val')?.classList.toggle('scp-depth-val-overridden', hasDepthOv);
@@ -939,7 +940,7 @@ let _activeSettingsTab = 'global';
 let _searchLazyInitPromise = null;
 
 const _TAB_LABELS = {
-    global: 'Global',
+    global: 'Common settings',
     prompts: 'Quick Prompts',
     session: 'Session',
     memory: 'Memory',
@@ -963,7 +964,7 @@ function _hydrateAboutTab() {
     const pane = document.getElementById('scp-sp-pane-about');
     if (!pane) return;
     mountSupporters(document.getElementById('scp-about-supporters'));
-    const extVersion = CHANGELOG[0]?.version;
+    const extVersion = document.getElementById('scp-about-version')?.dataset.slothVersion || CHANGELOG[0]?.version;
     const verEl = document.getElementById('scp-about-version');
     if (verEl && extVersion && extVersion !== '?') {
         verEl.textContent = extVersion.startsWith('v') ? extVersion : `v${extVersion}`;
@@ -1087,6 +1088,10 @@ function _applySettingsSearch(query) {
     overlay.querySelectorAll('.scp-sp-search-hidden').forEach(el => el.classList.remove('scp-sp-search-hidden'));
     if (body) _clearSearchHighlights(body);
     overlay.classList.toggle('scp-sp-searching', tokens.length > 0);
+    for (const detail of overlay.querySelectorAll('.scp-sloth-detail')) {
+        if (tokens.length && detail.dataset.searchOpen === undefined) { detail.dataset.searchOpen = String(detail.open); detail.open = true; }
+        else if (!tokens.length && detail.dataset.searchOpen !== undefined) { detail.open = detail.dataset.searchOpen === 'true'; delete detail.dataset.searchOpen; }
+    }
 
     const panes = [...overlay.querySelectorAll('.scp-sp-tab-pane')];
     if (!tokens.length) {
@@ -1112,8 +1117,8 @@ function _applySettingsSearch(query) {
 
     for (const pane of panes) {
         const tabKey = pane.id.replace('scp-sp-pane-', '');
-        const tabLabel = _TAB_LABELS[tabKey] || tabKey;
-        const tabLabelLower = tabLabel.toLocaleLowerCase();
+        const tabLabel = t(_TAB_LABELS[tabKey] || tabKey);
+        const tabLabelLower = (tabLabel + ' ' + (_TAB_LABELS[tabKey] || '')).toLocaleLowerCase();
         const groups = [...pane.querySelectorAll(':scope > .scp-sp-group')];
         if (!groups.length) {
             const hit = matchesAll((pane.textContent || '').toLocaleLowerCase() + ' ' + tabLabelLower);
@@ -1184,11 +1189,11 @@ function _applySettingsSearch(query) {
         if (matchedTabs > 0) {
             const banner = document.createElement('div');
             banner.className = 'scp-sp-search-banner';
-            banner.innerHTML = `<span>Found <strong>${matchedItems}</strong> matching setting${matchedItems === 1 ? '' : 's'} across <strong>${matchedTabs}</strong> tab${matchedTabs === 1 ? '' : 's'}</span>`;
+            banner.textContent = t('Matching settings: {count}').replace('{count}',String(matchedItems));
             const resetBtn = document.createElement('button');
             resetBtn.type = 'button';
             resetBtn.className = 'scp-sp-search-banner-clear';
-            resetBtn.textContent = 'Clear';
+            resetBtn.textContent = t('Clear search');
             resetBtn.addEventListener('click', () => {
                 const inp = document.getElementById('scp-sp-search');
                 if (inp) { inp.value = ''; inp.focus(); }
@@ -1200,7 +1205,7 @@ function _applySettingsSearch(query) {
         } else {
             const empty = document.createElement('div');
             empty.className = 'scp-sp-search-empty';
-            empty.textContent = `No settings matching "${rawQ}". Try keywords like opacity, macro, lorebook, hotkey, memory, streaming, or theme.`;
+            empty.textContent = t('No matching settings. Try a shorter search.');
             body.prepend(empty);
         }
     }
@@ -1327,7 +1332,7 @@ export function setupSettingsHandlers() {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Prompt', message: 'Reset memory prompt to default?' }); if (!ok) return;
         getSettings().memoryManagePrompt = ''; saveSettings();
         ['scp-memory-prompt', 'scp-sp-memory-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_MEMORY_PROMPT; });
-        import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession())); toastr.success('Prompt reset.', EXT_DISPLAY);
+        import('./ui-chat.js').then(m => m.updateMsgCount(getCurrentSession())); toastr.success(uiText('Prompt reset.'), EXT_DISPLAY);
     });
 
     // ── Profile management (ST drawer) ──
@@ -1545,7 +1550,7 @@ export function setupSettingsPanelListeners() {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Prompt', message: 'Reset memory prompt to default?' }); if (!ok) return;
         getSettings().memoryManagePrompt = ''; saveSettings();
         ['scp-sp-memory-prompt', 'scp-memory-prompt'].forEach(id => { const el = document.getElementById(id); if (el) el.value = DEFAULT_MEMORY_PROMPT; });
-        toastr.success('Prompt reset.', EXT_DISPLAY);
+        toastr.success(uiText('Prompt reset.'), EXT_DISPLAY);
     });
     document.getElementById('scp-sp-tools-reset')?.addEventListener('click', async () => {
         const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Prompt', message: 'Reset tools prompt to default?' }); if (!ok) return;
@@ -1772,13 +1777,13 @@ export function buildQPSettingsUI(container) {
                     mod.renderQuickPromptsBar();
                 });
             });
-            const labelInput = document.createElement('input'); labelInput.type = 'text'; labelInput.className = 'scp-qp-settings-label-input scp-sp-input'; labelInput.placeholder = 'Label'; labelInput.value = qp.label || '';
+            const labelInput = document.createElement('input'); labelInput.type = 'text'; labelInput.className = 'scp-qp-settings-label-input scp-sp-input'; labelInput.placeholder = uiText('Label'); labelInput.value = qp.label || '';
             labelInput.addEventListener('input', () => { getSettings().quickPrompts[idx].label = labelInput.value; saveSettings(); import('./ui-widgets.js').then(m => m.renderQuickPromptsBar()); });
             const moveUpBtn = document.createElement('button'); moveUpBtn.className = 'scp-qp-settings-move'; moveUpBtn.textContent = '↑'; moveUpBtn.title = 'Move up'; moveUpBtn.disabled = idx === 0;
             moveUpBtn.addEventListener('click', () => { if (idx === 0) return; const arr = getSettings().quickPrompts; [arr[idx-1], arr[idx]] = [arr[idx], arr[idx-1]]; saveSettings(); renderList(); import('./ui-widgets.js').then(m => m.renderQuickPromptsBar()); });
             const moveDnBtn = document.createElement('button'); moveDnBtn.className = 'scp-qp-settings-move'; moveDnBtn.textContent = '↓'; moveDnBtn.title = 'Move down'; moveDnBtn.disabled = idx === prompts.length - 1;
             moveDnBtn.addEventListener('click', () => { const arr = getSettings().quickPrompts; if (idx >= arr.length - 1) return; [arr[idx], arr[idx+1]] = [arr[idx+1], arr[idx]]; saveSettings(); renderList(); import('./ui-widgets.js').then(m => m.renderQuickPromptsBar()); });
-            const delBtn = document.createElement('button'); delBtn.className = 'scp-qp-settings-del'; delBtn.innerHTML = I.trash; delBtn.title = 'Delete';
+            const delBtn = document.createElement('button'); delBtn.className = 'scp-qp-settings-del'; delBtn.innerHTML = I.trash; delBtn.title = uiText('Delete');
             delBtn.addEventListener('click', async () => { const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Prompt', message: `Delete "${qp.label || 'this prompt'}"?` }); if (!ok) return; getSettings().quickPrompts.splice(idx, 1); saveSettings(); renderList(); import('./ui-widgets.js').then(m => m.renderQuickPromptsBar()); });
             const textArea = document.createElement('textarea'); textArea.className = 'scp-qp-settings-text scp-sp-textarea'; textArea.placeholder = 'Prompt text… (supports {{user}}, {{char}} macros)'; textArea.rows = 2; textArea.value = qp.text || '';
             textArea.addEventListener('input', () => { getSettings().quickPrompts[idx].text = textArea.value; saveSettings(); });
