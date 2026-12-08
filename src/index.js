@@ -359,7 +359,9 @@ function attachWindowListeners() {
     document.getElementById('scp-fav-close')?.addEventListener('click', () => closeFavoritesPanel());
 
     document.getElementById('scp-qp-toggle-btn')?.addEventListener('click', () => {
-        const s = getSettings(); s.quickPromptsVisible = !s.quickPromptsVisible; saveSettings();
+        const s = getSettings();
+        if (!s.quickPrompts?.length) { openSettingsPanel('prompts'); return; }
+        s.quickPromptsVisible = !s.quickPromptsVisible; saveSettings();
         import('./ui/ui-widgets.js').then(m => m.renderQuickPromptsBar());
     });
 

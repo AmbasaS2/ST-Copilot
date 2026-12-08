@@ -43,7 +43,11 @@ export function renderQuickPromptsBar() {
     } else {
         bar.classList.remove('scp-qp-bar--open');
     }
-    if (toggleBtn) toggleBtn.classList.toggle('active', s.quickPromptsVisible);
+    if (toggleBtn) {
+        toggleBtn.classList.toggle('active',visible);
+        toggleBtn.setAttribute('aria-pressed',String(visible));
+        toggleBtn.title=uiText(prompts.length ? (visible?'Hide quick prompts':'Show quick prompts') : 'Set up quick prompts');
+    }
 }
 
 const QP_ICON_PICKER_ID = 'scp-qp-icon-picker';

@@ -124,7 +124,7 @@ export function setupToolsSettingsUI() {
         const settings=getSettings(),streamingOff=settings.forceStreaming==='off',query=search.value.toLocaleLowerCase().trim();let visible=0,enabled=0,unavailableCount=0;
         for(const {tool,row,box,status,description} of cards){
             const unavailable=tool.id==='ask_user'&&streamingOff;
-            box.disabled=unavailable;box.checked=settings[tool.settingKey]!==false;
+            box.disabled=unavailable||!settings.toolsEnabled;box.checked=settings[tool.settingKey]!==false;
             row.classList.toggle('is-enabled',settings.toolsEnabled&&box.checked&&!unavailable);row.classList.toggle('is-unavailable',unavailable||!settings.toolsEnabled);
             status.textContent=t(!settings.toolsEnabled?'Tools off':unavailable?'Needs streaming':box.checked?'Enabled':'Disabled');
             description.textContent=t(unavailable?'Enable streaming to let Copilot pause and ask you a question.':tool.description);
@@ -137,11 +137,12 @@ export function setupToolsSettingsUI() {
         const row=document.createElement('div');row.className='scp-tool-toggle-row scp-tool-card';
         row.innerHTML='<span class="scp-tool-card-icon" aria-hidden="true"><i class="fa-solid '+tool.icon+'"></i></span><span class="scp-tool-card-content"><span class="scp-tool-toggle-name">'+escHtml(t(tool.label))+'</span><span class="scp-tool-toggle-desc"></span><span class="scp-tool-card-status"></span></span><span class="scp-tool-card-switch"><input type="checkbox" id="scp-sp-tool-'+tool.id+'" aria-label="'+escHtml(t(tool.label))+'"><span aria-hidden="true"></span></span>';
         const box=row.querySelector('input'),status=row.querySelector('.scp-tool-card-status'),description=row.querySelector('.scp-tool-toggle-desc');
-        box.addEventListener('change',()=>{getSettings()[tool.settingKey]=box.checked;saveSettings();update();});
+        box.addEventListener('change',()=>{getSettings()[tool.settingKey]=box.checked;saveSettings();});
         const details = document.createElement('button');
-        details.type = 'button'; details.className = 'scp-action-btn scp-tool-reference-btn';
+        details.type = 'button'; details.className = 'scp-action-btn scp-tool-reference-btn scp-purpose-info';
         details.title = t('View sent parameters and returned fields'); details.setAttribute('aria-label', t(tool.label) + ': ' + t('Parameters'));
-        details.innerHTML = '<i class="fa-solid fa-code" aria-hidden="true"></i><span>'+escHtml(t('Parameters'))+'</span>';
+        details.innerHTML = '<i class="fa-solid fa-circle-info" aria-hidden="true"></i>';
+
         details.addEventListener('click', event => { event.stopPropagation(); openToolReference(tool.name); });
         const actions = document.createElement('div'); actions.className = 'scp-tool-card-actions';
         actions.append(row.querySelector('.scp-tool-card-switch'), details);
@@ -150,7 +151,7 @@ export function setupToolsSettingsUI() {
         cards.push({tool,row,box,status,description});listEl.append(row);
     }
     search.addEventListener('input',update);
-    document.getElementById('scp-sp-tools-enabled')?.addEventListener('change',update);
+    document.addEventListener('scp-settings-updated',()=>{ if(listEl.getClientRects().length)update(); });
     for(const button of document.querySelectorAll('.scp-stream-btn:not(.scp-ov-stream-btn)'))button.addEventListener('click',update);
     catalogUpdates.set(listEl, update);
     update();

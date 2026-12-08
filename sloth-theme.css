@@ -353,7 +353,7 @@ body.scp-perf-mode :is(#scp-window,.scp-settings-panel,.scp-modal,.scp-lb-panel,
 #scp-window #scp-menu-trigger { width:auto; min-width:26px; padding:0 6px; gap:4px; white-space:nowrap; }
 #scp-window #scp-menu-trigger > span { font-size:11px; }
 #scp-window .scp-compose-status { padding:3px 10px; border-top:0; background:transparent; justify-content:flex-end; min-height:0; }
-#scp-window .scp-compose-status:has(.scp-token-count:empty):has(.scp-msg-count:empty) { display:none; }
+
 #scp-window .scp-input-row { gap:6px; padding:7px 9px; }
 #scp-window .scp-input { min-width:0; }
 #scp-window .scp-menu-item.active { background:var(--scp-accent-bg); }
@@ -461,7 +461,45 @@ body:is(.scp-sloth-theme,.scp-custom-theme) :is(#scp-graph-modal .scp-graph-stag
     #scp-ctx-modal .scp-ctx-inspector.scp-ctx-nav-open .scp-ctx-nav { visibility:visible; }
 }
 @media(max-width:600px) {
-    #scp-settings-overlay .scp-sp-tabs { display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px !important; overflow:visible !important; }
+    #scp-settings-overlay .scp-sp-tabs { display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-flow:row; gap:3px !important; overflow:visible !important; }
     #scp-settings-overlay .scp-sp-tab { min-width:0 !important; padding:6px 3px !important; font-size:11px !important; white-space:normal !important; justify-content:center; }
     #scp-settings-overlay .scp-sp-tab-icon { flex:none; }
 }
+
+/* Purpose-first navigation: no secondary accordion around frequently used controls. */
+#scp-settings-overlay .scp-purpose-intro { margin:0 0 3px; font-size:12px; line-height:1.5; color:var(--scp-ui-muted); }
+#scp-settings-overlay.scp-sp-searching .scp-purpose-intro { display:none; }
+#scp-settings-overlay .scp-purpose-status { font-size:12px; line-height:1.5; margin:0; padding:8px 10px; border-radius:6px; color:var(--scp-text); background:var(--scp-ui-tint); }
+#scp-settings-overlay .scp-purpose-status[hidden] { display:none !important; }
+#scp-settings-overlay .scp-purpose-dependent { border:0; padding:0; margin:0; display:flex; flex-direction:column; gap:7px; min-width:0; }
+#scp-settings-overlay .scp-purpose-dependent:disabled { opacity:.65; }
+#scp-settings-overlay .scp-purpose-info { width:28px !important; min-width:28px !important; padding:0 !important; }
+#scp-settings-overlay .scp-sp-group-title { background:color-mix(in srgb,var(--scp-ui-bg) 73%,var(--scp-section-tint,var(--scp-palette-section-primary)) 27%) !important; }
+#scp-settings-overlay :is(#scp-sp-pane-memory,#scp-sp-pane-session) .scp-sp-group { --scp-section-tint:var(--scp-palette-section-context); }
+#scp-settings-overlay :is(#scp-sp-pane-appearance,#scp-sp-pane-about) .scp-sp-group { --scp-section-tint:var(--scp-palette-section-secondary); }
+#scp-settings-overlay .scp-sp-tab.active { background:var(--scp-ui-tint) !important; border:1px solid var(--scp-accent-dim) !important; }
+#scp-settings-overlay .scp-sp-tab { min-width:0; }
+#scp-window .scp-compose-status { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px; padding:4px 8px; }
+#scp-window .scp-direct-actions { display:flex; flex-wrap:wrap; gap:3px; min-width:0; align-items:center; }
+#scp-window .scp-direct-btn { display:inline-flex; align-items:center; justify-content:center; gap:4px; min-height:27px; min-width:0; padding:3px 6px; font-size:11.5px; font-family:inherit; color:var(--scp-text); border:1px solid transparent; border-radius:5px; background:transparent; white-space:nowrap; cursor:pointer; }
+#scp-window .scp-direct-btn svg { width:13px; height:13px; flex:none; }
+#scp-window .scp-direct-btn:is(:hover,.active) { background:var(--scp-ui-tint); border-color:var(--scp-ui-border); }
+#scp-window .scp-direct-btn:disabled { opacity:.45; cursor:default; }
+#scp-window .scp-compose-counts { margin-left:auto; display:flex; gap:5px; align-items:center; font-size:11px; min-width:0; }
+@media(max-width:600px) {
+    #scp-settings-overlay .scp-sp-tabs { grid-template-columns:repeat(4,minmax(0,1fr)) !important; }
+    #scp-settings-overlay .scp-sp-tabs .scp-sp-tab { width:100% !important; min-width:0 !important; max-width:none !important; padding:6px 2px !important; gap:3px !important; }
+    #scp-settings-overlay .scp-sp-tabs .scp-sp-tab > span { min-width:0; white-space:normal; line-height:1.3; word-break:keep-all; }
+    #scp-window .scp-direct-btn { font-size:11px; padding-inline:5px; }
+}
+#scp-settings-overlay details.scp-sloth-detail:not([open]) > :not(summary) { display:none !important; }
+
+#scp-settings-overlay .scp-purpose-empty { color:var(--scp-text-muted); font-size:12px; line-height:1.6; padding:8px 4px; text-align:left; }
+#scp-settings-overlay .scp-memory-open-btn { align-self:flex-start; }
+#scp-sp-tools-list .scp-tool-card { grid-template-columns:26px minmax(0,1fr) auto; grid-template-rows:auto; padding:10px; gap:8px; border-radius:8px; }
+#scp-sp-tools-list .scp-tool-card-icon { width:26px; height:26px; border-radius:6px; }
+#scp-sp-tools-list .scp-tool-card-content { gap:3px; }
+#scp-sp-tools-list .scp-tool-card-actions { grid-column:auto; flex-direction:column; align-self:center; justify-content:center; gap:5px; margin:0; }
+#scp-sp-tools-list .scp-tool-card-switch > span { background:var(--scp-ui-border); }
+#scp-sp-tools-list .scp-tool-card-switch input:disabled + span { opacity:.5; }
+#scp-sp-tools-list .scp-tools-catalog-count { white-space:normal; word-break:keep-all; }

@@ -903,6 +903,7 @@ export function syncSPFromSettings() {
         import('../features/feature-character-ui.js').then(m => m.refreshAltGreetingsPickers());
     }
     updateSPOverrideIndicators();
+    syncPurposeDependencies();
     buildThemeEditor(document.getElementById('scp-sp-theme-section'));
     buildBackgroundSettingsUI(document.getElementById('scp-sp-bg-settings'));
     import('./ui-window.js').then(m => m._setupBgUpload('scp-sp-bg-upload-btn', 'scp-sp-bg-url', () => _syncBgToOverlay()));
@@ -964,13 +965,14 @@ let _activeSettingsTab = 'global';
 let _searchLazyInitPromise = null;
 
 const _TAB_LABELS = {
-    global: 'Settings',
+    global: 'AI basics',
+    appearance: 'Appearance settings',
     prompts: 'Quick Prompts',
-    session: 'Session',
+    session: 'Current conversation',
     memory: 'Memory',
     tools: 'Tools',
     stats: 'Usage',
-    about: 'About',
+    about: 'Manage',
 };
 
 let _aboutHydrated = false;
@@ -1195,11 +1197,10 @@ export function selectSettingsTab(pane) {
         const isActive = t.dataset.sptab === pane;
         t.classList.toggle('active', isActive);
         t.setAttribute('aria-selected', String(isActive));
-        if (isActive && typeof t.scrollIntoView === 'function') {
-            t.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
-        }
+
     });
     overlay.querySelectorAll('.scp-sp-tab-pane').forEach(p => { p.style.display = p.id === `scp-sp-pane-${pane}` ? '' : 'none'; });
+    const body=overlay.querySelector('.scp-sp-body'); if(body)body.scrollTop=0;
     if (pane === 'stats') import('../features/feature-stats.js').then(m => { const c = document.getElementById('scp-sp-stats-container'); if (c) m.renderStatsPane(c); });
     if (pane === 'memory') return import('../features/feature-memory.js').then(m => m.setupMemorySettingsUI());
     if (pane === 'tools') return import('../features/feature-tools-ui.js').then(m => m.setupToolsSettingsUI());
@@ -1378,8 +1379,19 @@ export function setupSettingsHandlers() {
     refreshSPProfilesDropdown();
 }
 
+export function syncPurposeDependencies() {
+    const settings=getSettings();
+    for (const [id,key,notice] of [['scp-memory-dependent','memoryEnabled','scp-memory-paused'],['scp-tools-dependent','toolsEnabled','scp-tools-paused']]) {
+        const group=document.getElementById(id),message=document.getElementById(notice),off=!settings[key];
+        if(group && group.disabled!==off)group.disabled=off;
+        if(message && message.hidden===off)message.hidden=!off;
+    }
+}
+
 export function setupSettingsPanelListeners() {
     setupDefaultPromptPreviews();
+    document.addEventListener('scp-settings-updated', syncPurposeDependencies);
+    syncPurposeDependencies();
     const overlay = document.getElementById('scp-settings-overlay'); if (!overlay) return;
 
     document.getElementById('scp-sp-close')?.addEventListener('click', () => closeSettingsPanel());

@@ -65,14 +65,16 @@ const fixture = "(" + (async function fixtureMain(){
  const menuTrigger=document.getElementById('scp-menu-trigger'),menu=document.getElementById('scp-menu-panel');
  menuTrigger.click();await pause(120);
  const items=[...menu.querySelectorAll('.scp-menu-item')];
- check(menu.classList.contains('open')&&items.length===14,'menu not open or missing feature');
+ check(menu.classList.contains('open')&&items.length===11,'menu not open or missing feature');
  check(items.every(item=>item.querySelector('.scp-menu-label')?.textContent.trim()&&item.querySelector('.scp-menu-description')?.textContent.trim()),'menu feature lacks explanation');
  check(items.some(item=>item.querySelector('.scp-menu-label').textContent==='로어북 관계도'),'Korean menu labels missing');
  const mr=menu.getBoundingClientRect();
  check(mr.width>0&&mr.left>=-1&&mr.right<=innerWidth+1,'menu exceeds viewport: '+JSON.stringify({left:mr.left,right:mr.right,width:innerWidth}));
- const buttons=['scp-inspect-btn','scp-regen-btn','scp-qp-toggle-btn','scp-fav-btn'].map(id=>document.getElementById(id));
- check(buttons.every(button=>menu.contains(button)&&button.querySelector('.scp-menu-label')&&button.querySelector('.scp-menu-description')),'conversation actions not consolidated');
- check(!document.querySelector('#scp-window .scp-compose-status button'),'old action strip remains');
+ const buttons=['scp-inspect-btn','scp-regen-btn','scp-qp-toggle-btn'].map(id=>document.getElementById(id));
+ const direct=document.querySelector('#scp-window .scp-direct-actions');
+ check(buttons.every(button=>direct.contains(button)&&button.getClientRects().length&&button.querySelector('span').textContent.trim()&&button.scrollWidth<=button.clientWidth+2),'direct action missing or clipped');
+ check(direct.querySelectorAll('button').length===3&&menu.contains(document.getElementById('scp-fav-btn')),'direct actions duplicated');
+ check(buttons.every(b=>document.querySelectorAll('#'+b.id).length===1),'duplicate action id');
  check(getComputedStyle(document.querySelector('#scp-window .scp-toolbar')).flexWrap==='nowrap','toolbar unexpectedly wrapped');
  report.menu={features:items.length,width:Math.round(mr.width),nativeQuickLaunch:true,descriptions:true};
  menuTrigger.click();
@@ -89,8 +91,13 @@ const fixture = "(" + (async function fixtureMain(){
  const common=document.getElementById('scp-sp-enabled').closest('.scp-sp-group');
  const connection=document.getElementById('scp-sp-conn-source').closest('.scp-sp-group');
  const persona=document.getElementById('scp-sloth-persona-settings');
- check(pane.children[0]===common&&pane.children[1]===connection&&pane.children[2]===persona,'settings priority order');
+ const mainGroups=[...pane.querySelectorAll(':scope > .scp-sp-group')];
+ check(mainGroups[0]===common&&mainGroups[1]===persona&&mainGroups[2]===connection,'settings priority order');
+ check(document.getElementById('scp-sp-pane-appearance').contains(document.getElementById('scp-sp-opacity-slider'))&&!pane.contains(document.getElementById('scp-sp-opacity-slider')),'appearance setting not separated');
+ check(document.getElementById('scp-sp-pane-about').contains(document.getElementById('scp-sp-clear-sessions'))&&!pane.contains(document.getElementById('scp-sp-clear-sessions')),'data management not separated');
  check(common.querySelector('.scp-fold-toggle').getAttribute('aria-expanded')==='true','common settings collapsed');
+ check(connection.classList.contains('scp-folded'),'API details crowding initial view');
+ check(!persona.classList.contains('scp-folded'),'persona not immediately available');
  check(!persona.querySelector('[data-scp-persona-editor]').open&&!persona.querySelector('[data-scp-persona-profile]').open,'persona editor opened by default');
  const initialOptions=[...persona.querySelector('[data-scp-persona-presets]').options];
  check(initialOptions.length===3&&initialOptions.every(o=>o.textContent.startsWith(['🦥','🧝','😈'][initialOptions.indexOf(o)])),'persona emoji labels or spurious empty preset');
@@ -101,10 +108,15 @@ const fixture = "(" + (async function fixtureMain(){
  const fold=advanced.querySelector('.scp-fold-toggle');
  check(fold.getAttribute('aria-expanded')==='false','advanced prompt group open by default');
  check(!document.getElementById('scp-sp-lb-manage-prompt').getClientRects().length,'collapsed prompt is visible');
- fold.click(); check(fold.getAttribute('aria-expanded')==='true'&&document.getElementById('scp-sp-lb-manage-prompt').getClientRects().length>0,'cannot expand advanced prompt');
+ fold.click();
+ const advancedDetails=document.getElementById('scp-sp-lb-manage-prompt').closest('details');
+ check(fold.getAttribute('aria-expanded')==='true'&&!advancedDetails.open&&!document.getElementById('scp-sp-lb-manage-prompt').getClientRects().length,'raw prompt exposed without explicit action');
+ advancedDetails.querySelector('summary').click();
+ check(document.getElementById('scp-sp-lb-manage-prompt').getClientRects().length>0,'cannot expand advanced prompt');
  const promptButtons=[...advanced.querySelectorAll('.scp-prompt-actions > button')];
  check(promptButtons.length>=2&&promptButtons.every(b=>b.scrollWidth<=b.clientWidth+2&&getComputedStyle(b).whiteSpace==='nowrap'),'prompt action label wraps or overflows');
 
+ advancedDetails.open=false;
  fold.click();
  const search=document.getElementById('scp-sp-search');
  search.value='로어북 수정';search.dispatchEvent(new Event('input',{bubbles:true}));await pause(250);
@@ -116,14 +128,15 @@ const fixture = "(" + (async function fixtureMain(){
  const themeRoot=document.getElementById('scp-sp-theme-section');
  check(themeRoot.querySelector('.scp-native-theme-note')&&!themeRoot.querySelector('select'),'native theme shows custom preset');
  const themeGroup=themeRoot.closest('.scp-sp-group');
- themeGroup.querySelector('.scp-fold-toggle').click();
+ overlay.querySelector('[data-sptab="appearance"]').click();await pause(80);
+ if(themeGroup.classList.contains('scp-folded'))themeGroup.querySelector('.scp-fold-toggle').click();
  check(themeRoot.getClientRects().length>0,'theme note unavailable');
  const cv=document.createElement('canvas');cv.width=cv.height=1;const cx=cv.getContext('2d',{willReadFrequently:true});
  function rgb(v){cx.clearRect(0,0,1,1);cx.fillStyle=v;cx.fillRect(0,0,1,1);return Array.from(cx.getImageData(0,0,1,1).data).slice(0,3)}
  function luminance(v){return v.map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0)}
  function contrast(el,bg){const a=luminance(rgb(getComputedStyle(el).color)),b=luminance(rgb(getComputedStyle(bg).backgroundColor));return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)}
  const panelForContrast=overlay.querySelector('.scp-settings-panel');
- const tab=overlay.querySelector('[data-sptab="global"]');
+ const tab=overlay.querySelector('[data-sptab="appearance"]');
  const light={tab:contrast(tab,tab),note:contrast(themeRoot.querySelector('p'),themeGroup)};
  const getBg=el=>getComputedStyle(el).backgroundColor;
  check(getBg(panelForContrast)!==getBg(themeGroup),'native theme has no surface hierarchy');
@@ -145,7 +158,7 @@ const fixture = "(" + (async function fixtureMain(){
  check(overlay.querySelector('.scp-usage-intro').textContent.includes('Copilot'),'usage scope missing');
  overlay.querySelector('[data-sptab="about"]').click();
  check(overlay.querySelector('.scp-about-simple')&&!overlay.querySelector('.scp-about-stage,.scp-supporters'),'old about artwork or leaderboard remains');
- check(overlay.querySelector('#scp-about-version').textContent.includes('ambasa.11'),'about version incorrect');
+ check(overlay.querySelector('#scp-about-version').textContent.includes('ambasa.12'),'about version incorrect');
  overlay.querySelector('[data-sptab="global"]').click();
  report.themeContrast={light,dark};
  const panel=overlay.querySelector('.scp-settings-panel'),rect=panel.getBoundingClientRect();
@@ -230,6 +243,7 @@ const fixture = "(" + (async function fixtureMain(){
 
  document.getElementById('scp-ext-settings-btn').click();
  await until(()=>document.getElementById('scp-settings-overlay').style.display==='flex','theme settings reopen');
+ overlay.querySelector('[data-sptab="appearance"]').click();await pause(80);
  const themeSwitch=document.querySelector('[data-scp-sloth-setting="slothThemeSync"]');
  const oldCustom=JSON.stringify(s.customTheme);
  const writesBeforeTheme=report.settingsWrites;
@@ -277,7 +291,7 @@ const fixture = "(" + (async function fixtureMain(){
  // Rebuild editor and confirm a modified built-in does not claim to be Dark Sky.
  document.getElementById('scp-sp-close').click();await pause(80);
  document.getElementById('scp-ext-settings-btn').click();await until(()=>overlay.style.display==='flex','reopen edited theme');
- await pause(100);
+ overlay.querySelector('[data-sptab="appearance"]').click();await pause(100);
  check(themeSelector().value==='__current__','modified theme falsely labeled as built-in on reopen');
  themeRoot.closest('.scp-sp-group').scrollIntoView({block:'start'});await snap('custom-theme-settings');
  const oldThemeAfterEdit=JSON.stringify(s.customTheme);
@@ -299,14 +313,21 @@ const fixture = "(" + (async function fixtureMain(){
  selectTab('tools');await pause(100);selectTab('memory');await pause(100);
  check(mem===document.getElementById('scp-sp-memory-enabled'),'memory controls replaced on reopen');
  let writes=report.settingsWrites;
+ const memoryDep=document.getElementById('scp-memory-dependent'),memoryNotice=document.getElementById('scp-memory-paused');
+ const subordinate=[s.memoryInject,s.requireMemoryApproval,s.memoryNotify];
  mem.click();await pause(30);check(s.memoryEnabled!==memInitial&&report.settingsWrites-writes===1,'memory toggle not single-write');
- writes=report.settingsWrites;mem.click();await pause(30);check(s.memoryEnabled===memInitial&&report.settingsWrites-writes===1,'memory restore not single-write');
+ check(memoryDep.disabled===!s.memoryEnabled&&memoryNotice.hidden===s.memoryEnabled&&document.getElementById('scp-sp-memory-inject').matches(':disabled')===!s.memoryEnabled,'memory state not reflected');
+ check(JSON.stringify(subordinate)===JSON.stringify([s.memoryInject,s.requireMemoryApproval,s.memoryNotify]),'memory choices were changed');
+ writes=report.settingsWrites;mem.click();await pause(30);check(s.memoryEnabled===memInitial&&report.settingsWrites-writes===1&&memoryDep.disabled===!memInitial,'memory restore not single-write');
  selectTab('tools');await pause(100);
  const enabled=document.getElementById('scp-sp-tools-enabled'),enabledInitial=enabled.checked;
  writes=report.settingsWrites;enabled.click();await pause(30);
  check(s.toolsEnabled!==enabledInitial&&report.settingsWrites-writes===1,'tools toggle not single-write');
+ const toolsDep=document.getElementById('scp-tools-dependent'),toolNotice=document.getElementById('scp-tools-paused');
+ check(toolsDep.disabled===!s.toolsEnabled&&toolNotice.hidden===s.toolsEnabled,'tool state not reflected');
+ if(!s.toolsEnabled)check([...document.querySelectorAll('#scp-sp-tools-list input[type=checkbox]')].every(n=>n.disabled),'disabled tool still editable');
  writes=report.settingsWrites;enabled.click();await pause(30);
- check(s.toolsEnabled===enabledInitial&&report.settingsWrites-writes===1,'tools restore not single-write');
+ check(s.toolsEnabled===enabledInitial&&report.settingsWrites-writes===1&&toolsDep.disabled===!enabledInitial,'tools restore not single-write');
  const rounds=document.getElementById('scp-sp-tools-max-rounds'),oldRounds=rounds.value;
  rounds.value='100';rounds.dispatchEvent(new Event('change',{bubbles:true}));
  check(rounds.value==='10'&&s.toolsMaxRounds===10,'round limit not normalized');
@@ -331,11 +352,14 @@ const fixture = "(" + (async function fixtureMain(){
    return {english:[...english].slice(0,90),overflows:overflows.slice(0,45),width:Math.round(bounds.width),height:Math.round(bounds.height),controls:[...node.querySelectorAll('button,input,select,textarea,summary')].filter(visible).length};
  };
  const getView=()=>overlay.querySelector('.scp-settings-panel');
+ const tabBounds=getView().querySelector('.scp-sp-tabs').getBoundingClientRect();
+ check([...getView().querySelectorAll('.scp-sp-tab')].every(n=>{const b=n.getBoundingClientRect();return b.left>=tabBounds.left-2&&b.right<=tabBounds.right+2}),'settings tabs not all reachable');
  for(const tabButton of overlay.querySelectorAll('.scp-sp-tab')){
     const id=tabButton.dataset.sptab;
     tabButton.click();await pause(220);
     const pane=document.getElementById('scp-sp-pane-'+id);
     if(!pane||!pane.getClientRects().length){report.fullUI.issues.push('Tab unavailable: '+id);continue;}
+    await snap('purpose-tab-'+id);
     const groups=[...pane.querySelectorAll('.scp-sp-group.scp-folded .scp-fold-toggle')];
     groups.forEach(b=>b.click());
     const details=[...pane.querySelectorAll('details.scp-sloth-detail')];details.forEach(d=>d.open=true);
@@ -346,14 +370,16 @@ const fixture = "(" + (async function fixtureMain(){
     details.forEach(d=>d.open=false);
  }
  document.getElementById('scp-sp-close').click();await pause(120);
- const menuLabels=[...menu.querySelectorAll('.scp-menu-item')].map((b,i)=>({i,id:b.id,label:b.querySelector('.scp-menu-label')?.textContent}));
- const ids=['scp-ctx-modal',null,null,'scp-fav-panel','scp-char-overlay','scp-lb-overlay','scp-memory-manager','scp-pm-modal','scp-graph-modal','scp-activation-modal','scp-context-pins','scp-journal-modal','scp-command-palette','scp-session-organizer'];
- const labels=['inspect','regen','quick','favorites','characters','lorebooks','memory','prompts','graph','activation','pins','journal','search','sessions'];
+ const directActions=['scp-inspect-btn','scp-regen-btn','scp-qp-toggle-btn'].map(id=>document.getElementById(id));
+ const menuActions=[...menu.querySelectorAll('.scp-menu-item')];
+ const actionList=[...directActions,...menuActions];
+ const labels=['inspect','regen','quick','characters','lorebooks','memory','prompts','graph','activation','pins','favorites','journal','search','sessions'];
+ const ids=['scp-ctx-modal',null,null,'scp-char-overlay','scp-lb-overlay','scp-memory-manager','scp-pm-modal','scp-graph-modal','scp-activation-modal','scp-context-pins','scp-fav-panel','scp-journal-modal','scp-command-palette','scp-session-organizer'];
  const modelBefore=(await (await fetch('/counts')).json()).models;
- for(const entry of menuLabels){
-    const b=menu.querySelectorAll('.scp-menu-item')[entry.i],key=labels[entry.i],before=new Set([...document.querySelectorAll('.scp-x-overlay,.scp-modal-overlay,.scp-lb-overlay,.scp-char-overlay')].filter(e=>e.getClientRects().length));
-    if(!menu.classList.contains('open'))menuTrigger.click();
-    check([...menu.querySelectorAll('.scp-menu-copy')].every(n=>n.scrollWidth<=n.clientWidth+2),'menu copy clipped');
+ for(const [i,b] of actionList.entries()){
+    const key=labels[i],entry={i,label:b.querySelector('.scp-menu-label,span')?.textContent},before=new Set([...document.querySelectorAll('.scp-x-overlay,.scp-modal-overlay,.scp-lb-overlay,.scp-char-overlay')].filter(e=>e.getClientRects().length));
+    if(menu.contains(b)&&!menu.classList.contains('open'))menuTrigger.click();
+    if(menu.contains(b))check([...menu.querySelectorAll('.scp-menu-copy')].every(n=>n.scrollWidth<=n.clientWidth+2),'menu copy clipped');
     const previousErrors=report.errors.length;
     b.click();await pause(key==='regen'?1000:300);
     check(!menu.classList.contains('open')&&getComputedStyle(menu).display==='none','menu stays open after '+key);
@@ -377,8 +403,9 @@ const fixture = "(" + (async function fixtureMain(){
  report.fullUI.modelCalls=(await (await fetch('/counts')).json()).models-modelBefore;
  report.fullUI.issues.push(...Object.entries(report.fullUI.menus).filter(([k,v])=>!v.opened||v.errorCount).map(([k,v])=>k+': '+JSON.stringify(v)));
 
- check(Object.keys(report.fullUI.tabs).length===7&&Object.keys(report.fullUI.menus).length===14&&report.fullUI.issues.length===0,'UI sweep failed: '+JSON.stringify(report.fullUI.issues));
+ check(Object.keys(report.fullUI.tabs).length===8&&Object.keys(report.fullUI.menus).length===14&&report.fullUI.issues.length===0,'UI sweep failed: '+JSON.stringify(report.fullUI.issues));
  check(report.fullUI.modelCalls===1,'unexpected model calls in menu sweep');
+ check(Object.values(report.fullUI.tabs).every(v=>!v.overflows.length),'settings control overflow: '+JSON.stringify(Object.entries(report.fullUI.tabs).filter(([k,v])=>v.overflows.length).map(([k,v])=>[k,v.overflows])));
  check(report.errors.length===0,'browser errors: '+report.errors.join(' | '));report.pass=true;
  }catch(e){report.pass=false;report.failure=e.stack||String(e)}
  await fetch('/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(report)});

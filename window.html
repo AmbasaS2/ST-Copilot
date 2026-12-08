@@ -59,9 +59,6 @@
         <div class="scp-menu-dropdown" id="scp-menu-dropdown">
             <button class="scp-tbtn" id="scp-menu-trigger" title="Menu" aria-label="Features">${I.menu}<span>Menu</span></button>
             <div class="scp-menu-panel" id="scp-menu-panel">
-                <button class="scp-menu-item" id="scp-inspect-btn" title="View raw context payload" aria-label="View raw context payload">${I.search}<span>Inspect</span></button>
-                <button class="scp-menu-item" id="scp-regen-btn" title="Regenerate last response" aria-label="Regenerate last response">${I.refresh}<span>Regen</span></button>
-                <button class="scp-menu-item" id="scp-qp-toggle-btn" title="Quick Prompts" aria-label="Quick Prompts">${I.lightning}</button>
                 <button class="scp-menu-item" id="scp-fav-btn" title="Starred Messages" aria-label="Starred Messages">${I.star}</button>
                 <button class="scp-menu-item" id="scp-menu-lb-item">${I.book}<span>Lorebook Manager</span></button>
                 <button class="scp-menu-item" id="scp-menu-char-item">${I.user}<span>Character Manager</span></button>
@@ -90,8 +87,15 @@
     </div>
 
     <div class="scp-actions-bar scp-compose-status">
+        <div class="scp-direct-actions">
+            <button class="scp-direct-btn" type="button" id="scp-inspect-btn" title="View raw context payload" aria-label="View raw context payload">${I.search}<span>Inspect</span></button>
+            <button class="scp-direct-btn" type="button" id="scp-regen-btn" title="Regenerate last response" aria-label="Regenerate last response">${I.refresh}<span>Regen</span></button>
+            <button class="scp-direct-btn" type="button" id="scp-qp-toggle-btn" title="Quick Prompts" aria-label="Quick Prompts" aria-pressed="false">${I.lightning}<span>Quick Prompts</span></button>
+        </div>
+        <div class="scp-compose-counts">
         <span class="scp-token-count" id="scp-token-count" title="Estimated payload tokens"></span>
         <span class="scp-msg-count" id="scp-msg-count"></span>
+        </div>
     </div>
 
     <div class="scp-qp-bar" id="scp-qp-bar"></div>

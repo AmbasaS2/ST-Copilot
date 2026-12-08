@@ -28,10 +28,9 @@ export function setupExpansion() {
     const menu = document.getElementById('scp-menu-panel');
     const groups = {};
     for (const [key, title] of [
-        ['conversation', 'Conversation tools'],
-        ['managers', 'Managers'],
-        ['context', 'Context & world'],
-        ['history', 'History & actions'],
+        ['managers', 'Manage story material'],
+        ['context', 'Understand AI references'],
+        ['history', 'Review and find'],
     ]) {
         const group = el('section', null, 'scp-menu-section');
         group.append(el('div', t(title), 'scp-menu-section-title'));
@@ -48,15 +47,7 @@ export function setupExpansion() {
         button.replaceChildren(icon(name), menuLabel(label, description));
         groups[group].append(button);
     };
-    for (const [id, label, glyph, description] of [
-        ['scp-inspect-btn', 'Inspect', 'search', 'See exactly what will be sent to the AI.'],
-        ['scp-regen-btn', 'Regen', 'reset', 'Generate another answer to the last Copilot message.'],
-        ['scp-qp-toggle-btn', 'Quick Prompts', 'plus', 'Show or hide saved quick prompts near the input.'],
-        ['scp-fav-btn', 'Favorites', 'pin', 'View messages you have starred.'],
-    ]) {
-        existing(id, label, glyph, 'conversation', description);
-        document.getElementById(id)?.addEventListener('click', () => setCopilotMenuOpen(false));
-    }
+    existing('scp-fav-btn', 'Favorites', 'pin', 'history', 'View messages you have starred.');
     existing('scp-menu-char-item', 'Character Manager', 'user', 'managers', 'View and edit character cards.');
     existing('scp-menu-lb-item', 'Lorebook Manager', 'book', 'managers', 'View and edit lorebook entries.');
     existing('scp-menu-journal-item', 'Journal', 'history', 'history', 'Review changes, proposals, and undo history.');
@@ -74,13 +65,13 @@ export function setupExpansion() {
     };
     addMenu('Memory Manager', 'memory', 'managers', 'Manage information remembered by Copilot.', () => openMemoryManager());
     existing('scp-menu-prompt-item', 'Prompt Manager', 'file', 'managers', 'View and edit SillyTavern preset prompts.');
-    addMenu('Lorebook Knowledge Graph', 'graph', 'context', 'Explore connections between lorebook entries.', () =>
+    addMenu('Lorebook Knowledge Graph', 'graph', 'context', 'See inferred connections between lorebook entries (no AI request).', () =>
         import('./feature-lorebook-graph.js').then((m) => m.openLorebookGraph()),
     );
-    addMenu('Activation Inspector', 'activity', 'context', 'Inspect lorebook keywords and activation conditions.', () =>
+    addMenu('Activation Inspector', 'activity', 'context', 'See why lorebook entries were activated or not.', () =>
         import('./feature-activation-inspector.js').then((m) => m.openActivationInspector()),
     );
-    addMenu('Context Pins', 'pin', 'context', 'Keep selected messages and entries in the AI context.', () => openContextPins());
+    addMenu('Context Pins', 'pin', 'context', 'Always include selected reference material in Copilot requests.', () => openContextPins());
     addMenu('Command Palette', 'terminal', 'history', 'Search conversations and open tools by name.', () => openCommandPalette());
     addMenu('Sessions & Tags', 'tag', 'history', 'Organize Copilot conversations with tags.', () => openSessionOrganizer());
 
@@ -138,9 +129,9 @@ export function setupExpansion() {
         );
     const memoryPane = document.getElementById('scp-sp-memory-list-group');
     if (memoryPane) {
-        memoryPane.append(
-            localizedAction('Open Memory Manager', () => openMemoryManager()),
-        );
+        const button=localizedAction('Open Memory Manager', () => openMemoryManager());
+        button.classList.add('scp-memory-open-btn');
+        memoryPane.querySelector('.scp-sp-group-title')?.after(button);
     }
     const updateViewport = () => {
         const viewport = window.visualViewport;

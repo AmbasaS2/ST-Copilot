@@ -1225,6 +1225,50 @@ Object.assign(ko, {
   "{entries} entries / {links} inferred or manual relations / local analysis, no AI request": "항목 {entries}개 / 관계 {links}개 / 로컬 분석 (AI 호출 없음)"
 });
 Object.assign(ko, {"No pending proposals match these filters.": "조건에 맞는 대기 중인 제안이 없습니다.", "{count} selected": "{count}개 선택", "Custom Backgrounds": "사용자 배경", "Test": "테스트"});
+Object.assign(ko, {
+  "AI basics": "AI 기본",
+  "Appearance settings": "화면",
+  "Current conversation": "현재 대화",
+  "Manage": "관리",
+  "Enable and language": "활성화 및 언어",
+  "Window and controls": "창 표시 및 조작",
+  "Updates and help": "업데이트 및 도움말",
+  "Project information": "프로젝트 정보",
+  "AI reference material": "AI에 보낼 자료",
+  "Character editing permission": "캐릭터 수정 권한",
+  "Lorebook reading and editing": "로어북 읽기 및 수정",
+  "Chat editing permission": "채팅 수정 권한",
+  "Preset reading and editing": "프리셋 읽기 및 수정",
+  "AI settings profiles": "AI 설정 묶음",
+  "Message selection and attachments": "메시지 선택 및 첨부",
+  "Delete stored memories": "저장된 기억 삭제",
+  "Only this Copilot conversation uses these overrides. Other conversations keep the common settings.": "현재 Copilot 대화방에만 적용됩니다. 다른 대화방은 공통 설정을 따릅니다.",
+  "Restore common settings": "공통 설정으로 복원",
+  "Common AI settings apply unless a conversation has its own settings.": "모든 Copilot 대화방에 기본으로 적용되는 AI 설정입니다.",
+  "Change Copilot appearance and window behavior without affecting SillyTavern itself.": "Copilot 창의 색상, 배경과 조작 방식을 설정합니다.",
+  "Use this page only when the current Copilot conversation needs different settings.": "이 대화방만 다른 모델이나 참고 자료를 사용할 때 설정하세요.",
+  "Manage what Copilot remembers outside the RP story.": "RP 사건이 아닌 Copilot 자체 기억을 관리합니다.",
+  "Choose the information Copilot can look up during a reply.": "답변에 필요한 정보를 어떤 도구로 찾아올지 정합니다.",
+  "Keep frequently used requests ready to insert into the chat input.": "자주 쓰는 요청을 입력창에 바로 넣을 수 있도록 준비합니다.",
+  "Manage files, help and project information.": "저장 데이터, 도움말과 프로젝트 정보를 관리합니다.",
+  "Automatic memory is off. Stored memories are retained and can still be managed.": "자동 기억이 꺼져 있습니다. 기존 기억은 삭제되지 않으며 아래에서 관리할 수 있습니다.",
+  "Tools are off. Your choices are retained; turn tools on to edit them.": "도구 호출이 꺼져 있습니다. 개별 설정은 유지되며 활성화하면 다시 수정할 수 있습니다.",
+  "Maximum lookup rounds": "최대 추가 조회 횟수",
+  "Maximum extra lookup rounds for one answer. Several lookups can share one round. Repeated lookups are skipped.": "한 답변에서 추가 조회를 몇 번까지 할지 정합니다. 여러 조회를 한 번에 묶고 중복 조회는 생략합니다.",
+  "Add a memory yourself, or enable automatic memory.": "직접 기억을 추가하거나 자동 기억 기능을 켜세요.",
+  "Save a set of frequently used requests. Quick prompts insert text into the input box without sending it.": "자주 쓰는 요청을 묶음으로 저장합니다. 빠른 프롬프트는 전송하지 않고 입력창에 문구만 넣습니다.",
+  "Manage story material": "자료 관리 및 수정",
+  "Understand AI references": "AI 참고 자료 확인",
+  "Review and find": "기록 및 검색",
+  "See inferred connections between lorebook entries (no AI request).": "로어북 항목 사이의 추론된 관계를 확인합니다. AI 호출은 없습니다.",
+  "See why lorebook entries were activated or not.": "로어북 항목의 발동 여부와 이유를 확인합니다.",
+  "Always include selected reference material in Copilot requests.": "선택한 자료를 Copilot 요청에 고정합니다.",
+  "Hide quick prompts": "빠른 프롬프트 숨기기",
+  "Show quick prompts": "빠른 프롬프트 표시",
+  "Set up quick prompts": "빠른 프롬프트 설정",
+  "Inspect": "전송 내용",
+  "Regen": "다시 답변"
+});
 const en = { "ST-Copilot": "Copilot", "Copilot (Sloth)": "Copilot", "Enable ST-Copilot": "Enable Copilot", "Find and delete leftover empty Copilot session files in user/files": "Scan for potentially unreferenced session files; never deletes automatically." };
 let locale = 'en';
 export function configureLocale(preference) {
