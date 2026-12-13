@@ -174,3 +174,13 @@ test('IME confirmation supports native and legacy composing events without block
     assert.equal(isComposingKey({key:'Enter',keyCode:13}),false);
     assert.equal(isComposingKey({key:'Escape'}),false);
 });
+
+test('partial execution only keeps self-contained read-only lookups',()=>{
+    const search={name:'search_chat',input:{queries:['letter']}}, stats={name:'get_chat_stats',input:{}};
+    const bad={name:'get_lorebooks',input:3};
+    const parse=calls=>parseCompleteToolCalls(block(JSON.stringify(calls)));
+    assert.deepEqual(parse([search,bad,stats]),[search,stats]);
+    assert.deepEqual(parse([bad,{name:'search_chat'},stats]),[stats]);
+    for(const other of [{name:'update_character'},{name:'unknown'},{...stats,dependsOn:1},{name:'ask_user'}])
+        assert.deepEqual(parse([stats,bad,other]),[]);
+});

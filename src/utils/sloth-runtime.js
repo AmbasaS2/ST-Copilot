@@ -5,8 +5,15 @@ export function parseCompleteToolCalls(text) {
         (call.input === undefined || (call.input && typeof call.input === 'object' && !Array.isArray(call.input)));
     const add = value => {
         const calls = Array.isArray(value) ? value : [value];
-        if (!calls.every(valid)) return;
-        for (const call of calls) results.push({ name: call.name, input: call.input || {} });
+        const complete = calls.every(valid);
+        // Only a self-contained array of known, independent lookups can
+        // tolerate an invalid sibling. Never split mutations or references.
+        if (!complete && !calls.every(call => READ_ONLY_LOOKUPS.has(call?.name) &&
+            Object.keys(call).every(k => k === 'name' || k === 'input'))) return;
+        for (const call of calls) {
+            if (!complete && (!valid(call) || !standaloneLookup(call))) continue;
+            results.push({ name: call.name, input: call.input || {} });
+        }
     };
     const re = /```tool_call[ \t]*\r?\n?([\s\S]*?)```/gi;
     for (const match of String(text || '').matchAll(re)) {
@@ -16,6 +23,18 @@ export function parseCompleteToolCalls(text) {
         try { add(raw.split(/\r?\n/).filter(line => line.trim()).map(line => JSON.parse(line))); } catch {}
     }
     return results;
+}
+function standaloneLookup({name, input = {}}) {
+    const text = value => typeof value === 'string' && !!value.trim();
+    const list = values => Array.isArray(values) && values.length > 0 && values.every(text);
+    if ('dependsOn' in input || 'depends_on' in input || '$ref' in input) return false;
+    switch (name) {
+        case 'search_lorebook_entry':
+        case 'search_chat': return input.queries !== undefined ? list(input.queries) : list(input.query) || text(input.query);
+        case 'get_char_info': return list(input.fields);
+        case 'get_extension_readme': return text(input.extension);
+        default: return true;
+    }
 }
 export function normalizeLanguage(preference, hostLanguage) {
     return String(preference === 'auto' || !preference ? hostLanguage || 'en' : preference).toLowerCase().startsWith('ko') ? 'ko' : 'en';
