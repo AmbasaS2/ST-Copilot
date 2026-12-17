@@ -1,7 +1,7 @@
 import { copilotNotice, copilotNoticeFormat, copilotNoticeDetail } from "../utils/sloth-i18n.js";
 import { EXT_DISPLAY, CHAT_EDIT_FORMAT_BLOCK, DEFAULT_CHAT_EDIT_DIRECTIVE } from '../constants.js';
 import { getSettings, getCurrentSession, addMessage, captureChangeTargetGuard, getChatStorageIdentity, prepareChangeProposalEvent, expandReadOnlyPromptMacros } from '../session.js';
-import { applySearchReplaceToField, applyBulkReplacement, _repairJSON } from '../utils/util-text.js';
+import { applyChatPatch, applyBulkReplacement, _repairJSON } from '../utils/util-text.js';
 import { escHtml } from '../utils/util-dom.js';
 
 /** Absolute indices of the last `depth` messages (never negative, never past the start). */
@@ -703,7 +703,7 @@ export async function applyChatChanges(changes, afterMsgId = null, { deferReport
                     } else if (change.action === 'replace') {
                         let matched = true;
                         for (const patch of (change.patches || [])) {
-                            const { result, matched: m, reason } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
+                            const { result, matched: m, reason } = applyChatPatch(content, patch.search || patch.anchor || '', patch.replace || '');
                             if (!m) { copilotNotice.warning(copilotNoticeFormat("[ChatEdit] ANCHOR {0} in #{1}: \"{2}\"", (copilotNoticeDetail(reason === 'ambiguous' ? 'is ambiguous (matches several places)' : 'not found')), (idx), ((patch.search || patch.anchor || '').slice(0, 60))), EXT_DISPLAY, { timeOut: 8000 }); matched = false; break; }
                             content = result;
                         }
@@ -756,7 +756,7 @@ export async function applyChatChanges(changes, afterMsgId = null, { deferReport
             } else if (change.action === 'replace') {
                 let allMatched = true;
                 for (const patch of (change.patches || [])) {
-                    const { result, matched, reason } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
+                    const { result, matched, reason } = applyChatPatch(content, patch.search || patch.anchor || '', patch.replace || '');
                     if (!matched) {
                         copilotNotice.warning(copilotNoticeFormat("[ChatEdit] ANCHOR {0} in message {1}: \"{2}\"", (copilotNoticeDetail(reason === 'ambiguous' ? 'is ambiguous (matches several places)' : 'not found')), (change.msg_index ?? change.msg_id), ((patch.search || patch.anchor || '').slice(0, 60))), EXT_DISPLAY, { timeOut: 8000 });
                         allMatched = false; break;

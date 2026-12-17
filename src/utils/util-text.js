@@ -1,3 +1,4 @@
+import { subjectHits } from './subject-anchor.js';
 import { _dbgAdd } from './util-debug.js';
 
 export function _repairJSON(raw) {
@@ -197,13 +198,14 @@ function _findFuzzy(srcText, queryText, minScore = FUZZY_MIN_SCORE) {
 }
 
 /** literal hits, else fuzzy hits. */
-function _locatePart(text, query) {
+function _locatePart(text, query, chat) {
     const lit = _findLiteral(text, query);
     if (lit.length) return lit;
-    return _findFuzzy(text, query);
+    const recovered = chat ? subjectHits(text, query) : [];
+    return recovered.length ? recovered : _findFuzzy(text, query);
 }
 
-export function locateAnchor(src, searchText) {
+export function locateAnchor(src, searchText, chat = false) {
     const srch = String(searchText ?? '');
     if (!srch.trim()) return { reason: 'not_found' };
 
@@ -217,28 +219,32 @@ export function locateAnchor(src, searchText) {
         const first = srch.slice(0, sepIdx).trim();
         const last = srch.slice(sepIdx + sepLen).trim();
         if (first && last) {
-            const fh = _locatePart(src, first);
+            const fh = _locatePart(src, first, chat);
             if (fh.length === 0) return { reason: 'not_found' };
             if (fh.length > 1) return { reason: 'ambiguous' };
             const rest = src.slice(fh[0].end);
-            const lh = _locatePart(rest, last);
+            const lh = _locatePart(rest, last, chat);
             if (lh.length === 0) return { reason: 'not_found' };
             if (lh.length > 1) return { reason: 'ambiguous' };
             return { hit: { start: fh[0].start, end: fh[0].end + lh[0].end } };
         }
     }
 
-    const fuzzy = _findFuzzy(src, srch.trim());
+    const fuzzy = _locatePart(src, srch.trim(), chat);
     if (fuzzy.length === 0) return { reason: 'not_found' };
     if (fuzzy.length > 1) return { reason: 'ambiguous' };
     return { hit: fuzzy[0] };
 }
 
-export function applySearchReplaceToField(fieldContent, searchText, replaceText) {
+export function applyChatPatch(content, search, replacement) {
+    return applySearchReplaceToField(content, search, replacement, true);
+}
+
+export function applySearchReplaceToField(fieldContent, searchText, replaceText, chat = false) {
     if (!fieldContent) return { result: replaceText || '', matched: true };
     const src = fieldContent;
     const repl = replaceText || '';
-    const found = locateAnchor(src, searchText);
+    const found = locateAnchor(src, searchText, chat);
     if (found.hit) {
         return {
             result: src.slice(0, found.hit.start) + repl + src.slice(found.hit.end),

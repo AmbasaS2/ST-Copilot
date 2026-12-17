@@ -3,7 +3,7 @@ import { EXT_DISPLAY, I } from '../constants.js';
 import { getSettings, saveSettings, getCurrentSession, addMessage, saveSessionsToMetadata, genId, claimChangeProposalOperations, releaseChangeProposalOperation, isChangeProposalOperationLive, getProposalSwipeIdentity, getAcknowledgedChangeJournal, getChangeJournal, recordChangeProposalEvent, prepareChangeProposalEvent, transitionChangeProposalEvent, captureChangeTargetGuard, isChangeProposalIdUnique } from '../session.js';
 import { bindProposalItemVersion, isProposalSourceIdentityBlocked } from './feature-lorebook-ui.js';
 import { escHtml } from '../utils/util-dom.js';
-import { applySearchReplaceToField, applyBulkReplacement } from '../utils/util-text.js';
+import { applyChatPatch, applyBulkReplacement } from '../utils/util-text.js';
 import { openTextDiffModal } from '../utils/util-diff.js';
 import { stripChatChangesBlock, reconstructChatChangesBlock, parseChatChangesFromText, hasUnknownChatChangeItems, insertChatChangesBeforeOpenTail, replaceChatChangesAtSourceSlots, _resolveStMsgByIndexOrId, captureChatChangePreview } from './feature-chatedit-engine.js';
 import { bringWindowToFront } from '../ui/ui-window.js';
@@ -220,7 +220,7 @@ export function renderChatProposalCard(changes, msgEl) {
                     for (const idx of change.msg_indices) {
                         let content = stMsgs[idx].mes || '';
                         for (const patch of (change.patches || [])) {
-                            const { matched, reason } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
+                            const { matched, reason } = applyChatPatch(content, patch.search || patch.anchor || '', patch.replace || '');
                             if (!matched) return { valid: false, reason: `ANCHOR ${reason === 'ambiguous' ? 'ambiguous (matches several places)' : 'not found'} in #${idx}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."` };
                         }
                     }
@@ -233,7 +233,7 @@ export function renderChatProposalCard(changes, msgEl) {
             if (change.action === 'replace') {
                 let content = resolved.msg.mes || '';
                 for (const patch of (change.patches || [])) {
-                    const { matched, reason } = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
+                    const { matched, reason } = applyChatPatch(content, patch.search || patch.anchor || '', patch.replace || '');
                     if (!matched) return { valid: false, reason: `ANCHOR ${reason === 'ambiguous' ? 'ambiguous (matches several places)' : 'not found'}: "${(patch.search || patch.anchor || '').slice(0, 40)}..."` };
                 }
             }
@@ -246,7 +246,7 @@ export function renderChatProposalCard(changes, msgEl) {
         if (change.action === 'replace') {
             let c = content;
             for (const p of (change.patches || [])) {
-                const { result } = applySearchReplaceToField(c, p.search || p.anchor || '', p.replace || '');
+                const { result } = applyChatPatch(c, p.search || p.anchor || '', p.replace || '');
                 c = result;
             }
             return c;
