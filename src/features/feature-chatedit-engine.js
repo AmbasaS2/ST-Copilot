@@ -2,6 +2,7 @@ import { copilotNotice, copilotNoticeFormat, copilotNoticeDetail } from "../util
 import { EXT_DISPLAY, CHAT_EDIT_FORMAT_BLOCK, DEFAULT_CHAT_EDIT_DIRECTIVE } from '../constants.js';
 import { getSettings, getCurrentSession, addMessage, captureChangeTargetGuard, getChatStorageIdentity, prepareChangeProposalEvent, expandReadOnlyPromptMacros } from '../session.js';
 import { applyChatPatch, applyBulkReplacement, _repairJSON } from '../utils/util-text.js';
+import { ST_Host } from '../index.js';
 import { escHtml } from '../utils/util-dom.js';
 
 /** Absolute indices of the last `depth` messages (never negative, never past the start). */
@@ -380,8 +381,15 @@ export function _resolveStMsgByIndexOrId(change) {
     return null;
 }
 
+function assertChatReady() {
+    if (ST_Host?.chatLoadFailed || ST_Host?.isChatLoading) {
+        throw new Error('Wait for the chat to load before editing it.');
+    }
+}
+
 export async function _saveChatMessage(ctx, idx, msg) {
     try {
+        assertChatReady();
         if (typeof ctx.saveChat === 'function') await ctx.saveChat();
         else if (typeof window.saveChat === 'function') await window.saveChat();
         else throw new Error('Chat save API is unavailable.');
@@ -395,6 +403,7 @@ export async function _saveChatMessage(ctx, idx, msg) {
 }
 
 export async function _saveChatAfterDelete(ctx) {
+    assertChatReady();
     if (typeof ctx.saveChat === 'function') await ctx.saveChat();
     else if (typeof window.saveChat === 'function') await window.saveChat();
     else throw new Error('Chat save API is unavailable.');
@@ -500,7 +509,7 @@ export async function applyChatChanges(changes, afterMsgId = null, { deferReport
     if (!msgs) { copilotNotice.error('[ChatEdit] No active chat.', EXT_DISPLAY); return []; }
     const successLog = [];
     const current = captureChangeTargetGuard();
-    const assertCurrent = () => { if (!current()) throw new Error('The active chat changed. Remaining targets were left untouched.'); };
+    const assertCurrent = () => { assertChatReady(); if (!current()) throw new Error('The active chat changed. Remaining targets were left untouched.'); };
 
     for (const change of changes) {
         let writeProgress = { attempted: false, persisted: 0 };
@@ -847,6 +856,7 @@ export function previewChatUndo(data) {
 }
 
 export async function undoChatProposal(data) {
+    if (ST_Host?.chatLoadFailed || ST_Host?.isChatLoading) return { status: 'conflict' };
     if (!data?.before || !data?.after || inspectChatProposal(data) !== 'after') return { status: 'conflict' };
     const current = captureChangeTargetGuard(), ctx = SillyTavern.getContext();
     const previous = [...ctx.chat];

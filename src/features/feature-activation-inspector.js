@@ -4,7 +4,7 @@ import { icon, decorateAction } from '../ui/ui-icons.js';
 import { activationViewModel, activationId, activationAncestors, ACTIVATION_TYPES } from './feature-activation-view.js';
 import { createReadOnlyRegexTransform } from './feature-activation-regex.js';
 import { evaluateNativeLorebook } from './feature-native-activation.js';
-import { ST_WorldInfo } from '../index.js';
+import { ST_Host, ST_WorldInfo } from '../index.js';
 import { state } from '../state.js';
 import {
     getSettings,
@@ -91,19 +91,17 @@ export async function evaluateLorebooks(
     });
     let regexModule = null,
         chatsModule = null,
-        reasoningModule = null,
-        hostModule = null;
+        reasoningModule = null;
+    const hostModule = ST_Host;
     if (ST_WorldInfo?.worldInfoCache) {
         try {
             const regexPath = '/scripts/extensions/regex/engine.js',
                 chatsPath = '/scripts/chats.js',
                 reasoningPath = '/scripts/reasoning.js';
-            const hostPath = '/script.js';
-            [regexModule, chatsModule, reasoningModule, hostModule] = await Promise.all([
+            [regexModule, chatsModule, reasoningModule] = await Promise.all([
                 import(regexPath),
                 import(chatsPath),
                 import(reasoningPath),
-                import(hostPath),
             ]);
         } catch (_) {}
     }
@@ -228,7 +226,22 @@ export async function evaluateLorebooks(
               .map((m) => m.content)
               .join('\n')
         : '';
-    const extraPrompts = structuredClone(ctx.extensionPrompts || {});
+    const modern = ST_WorldInfo?.newWorldInfoEntryDefinition?.characterFilter?.type === 'array';
+    const filterPath = '/scripts/world-info-character-filter.js', personaPath = '/scripts/personas.js';
+    const characterFilters = modern ? await import(filterPath) : null;
+    const extraPrompts = {};
+    if (testText === undefined) {
+        for (const [name, prompt] of Object.entries(ctx.extensionPrompts || {})) {
+            if (!prompt?.scan) continue;
+            // Callback filters cannot be cloned. Scan only what the host permits.
+            let value = prompt.value;
+            if (typeof prompt.filter === 'function') {
+                if (hostModule?.getExtensionPromptByName) value = await hostModule.getExtensionPromptByName(name);
+                else if (!await prompt.filter()) continue;
+            }
+            if (value) extraPrompts[name] = { value, scan: true };
+        }
+    }
     if (copilot && testText === undefined) extraPrompts.copilot = { value: copilot, scan: true };
     let tokenize = async (text) => Math.ceil(text.length / 3.5);
     if (typeof ctx.getTokenCountAsync === 'function') tokenize = ctx.getTokenCountAsync;
@@ -264,6 +277,8 @@ export async function evaluateLorebooks(
             groupId: ctx.groupId,
             groups: ctx.groups,
             characterFilename: char?.avatar?.replace(/\.[^.]+$/, ''),
+            characterFilters,
+            persona: modern ? (await import(personaPath)).user_avatar : undefined,
             tagMap: ctx.tagMap,
             extensionPrompts: testText === undefined ? extraPrompts : {},
         },

@@ -799,7 +799,18 @@ export async function evaluateNativeLorebook(options) {
                     }
                 }
 
-                if (entry.characterFilter && entry.characterFilter?.names?.length > 0) {
+                if (context.characterFilters && Array.isArray(entry.characterFilter) && entry.characterFilter.length) {
+                    const tags = context.tagMap?.[getTagKeyForEntity(this_chid)];
+                    const result = context.characterFilters.evaluateCharacterFilter(entry.characterFilter, {
+                        character: getCharaFilename(),
+                        tags: Array.isArray(tags) ? tags : [],
+                        persona: context.persona,
+                    });
+                    if (!result.pass) {
+                        log(`filtered out by character filter (${result.reason})`);
+                        continue;
+                    }
+                } else if (entry.characterFilter?.names?.length > 0) {
                     const nameIncluded = entry.characterFilter.names.includes(getCharaFilename());
                     const filtered = entry.characterFilter.isExclude ? nameIncluded : !nameIncluded;
 
@@ -1547,7 +1558,9 @@ export async function evaluateNativeLorebook(options) {
                 entry.keysecondary = [];
             }
 
-            if (
+            if (context.characterFilters) {
+                context.characterFilters.migrateCharacterFilter(entry);
+            } else if (
                 !entry.characterFilter ||
                 typeof entry.characterFilter !== 'object' ||
                 Array.isArray(entry.characterFilter)
